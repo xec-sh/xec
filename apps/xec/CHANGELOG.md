@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- On normal shutdown, the CLI finishes writing stdout and stderr before it returns the command's exit code. Slow pipe readers receive complete script output.
+
 ## [0.13.0] - 2026-11-15
 
 - Local TypeScript commands and deferred imports keep their authored paths through the shared Loader graph. CLI cleanup releases graph hooks after command actions and resource cleanup, without changing root-help laziness.

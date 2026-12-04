@@ -1,7 +1,11 @@
+import type { Readable } from 'node:stream';
+
 import * as path from 'node:path';
+import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import { spawn, spawnSync } from 'node:child_process';
+import { setTimeout as delay } from 'node:timers/promises';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BIN = path.join(ROOT, 'bin/xec');
@@ -101,6 +105,30 @@ describe('the entry point ends the process', () => {
 
     expect(source).not.toMatch(/import\(join\(/);
     expect(source).toMatch(/import\(pathToFileURL\(/);
+  });
+
+  it('drains both pipes before reporting the script exit code to a slow reader', async () => {
+    const bytes = 1024 * 1024;
+    const script = [
+      `process.stdout.write('o'.repeat(${bytes}))`,
+      `process.stderr.write('e'.repeat(${bytes}))`,
+      'process.exitCode = 7',
+    ].join('\n');
+    const child = spawn(process.execPath, [BIN, '--quiet', 'run', '-e', script], {
+      stdio: ['ignore', 'pipe', 'pipe'], signal: AbortSignal.timeout(20_000),
+    });
+    const readSlowly = async (stream: Readable) => {
+      const chunks: Buffer[] = [];
+      for await (const chunk of stream) {
+        chunks.push(chunk);
+        await delay(8);
+      }
+      return Buffer.concat(chunks);
+    };
+    const [[code], stdout, stderr] = await Promise.all([once(child, 'close'), readSlowly(child.stdout), readSlowly(child.stderr)]);
+    expect(code).toBe(7);
+    expect(stdout.equals(Buffer.alloc(bytes, 'o'))).toBe(true);
+    expect(stderr.equals(Buffer.alloc(bytes, 'e'))).toBe(true);
   });
 
   it('exits on its own when the command is done', async () => {

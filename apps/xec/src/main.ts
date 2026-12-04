@@ -1,6 +1,9 @@
+import type { Writable } from 'node:stream';
+
 import fs from 'node:fs';
 import process from 'node:process';
 import { Command } from 'commander';
+import { finished } from 'node:stream/promises';
 import { join, dirname, delimiter } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { within, dispose, getExecutionSignal, checkForCommandTypo } from '@xec-sh/core';
@@ -467,6 +470,27 @@ async function runViaRunCommand(
   await command.execute([...positionals, fullOptions]);
 }
 
+// A queued write completes after earlier writes, including those accepted by
+// write() while a parent process is still reading a pipe. Keep stdio open.
+async function flushOutput(stream: Writable): Promise<void> {
+  if (stream.errored) throw stream.errored;
+  if (stream.writableEnded || stream.destroyed) {
+    await finished(stream, { readable: false, cleanup: true });
+    return;
+  }
+  if (!stream.writableLength) return;
+  await new Promise<void>((resolve, reject) => {
+    stream.once('error', reject);
+    stream.write('', error => {
+      if (error) reject(error);
+      else {
+        stream.off('error', reject);
+        resolve();
+      }
+    });
+  });
+}
+
 /** Own the CLI's cancellation, action settlement and final resource disposal. */
 export async function main(argv: string[] = process.argv): Promise<void> {
   const cancellation = new AbortController();
@@ -500,9 +524,11 @@ export async function main(argv: string[] = process.argv): Promise<void> {
     } finally {
       disposeCliCommands();
       clearInterval(cleanupProgress);
-      process.removeListener('SIGINT', onInterrupt);
-      process.removeListener('SIGTERM', onTerminate);
     }
+    const outputs = await Promise.allSettled([process.stdout, process.stderr].map(flushOutput));
+    if (outputs.some(output => output.status === 'rejected')) process.exitCode ||= 1;
+    process.removeListener('SIGINT', onInterrupt);
+    process.removeListener('SIGTERM', onTerminate);
     process.exit(code());
   })();
   const interrupt = (signal: 'SIGINT' | 'SIGTERM') => {
