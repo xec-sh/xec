@@ -7,6 +7,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { releaseCommand, acquireReleaseLock } from '@xec-sh/ops/release';
 import { rm, mkdir, access, mkdtemp, readdir, symlink, copyFile, readFile, writeFile } from 'node:fs/promises';
 
+import { resolveTypeScriptCompiler } from '../lib/typescript-compiler.js';
+
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const require = createRequire(join(root, 'package.json'));
 const cli = join(dirname(require.resolve('@xec-sh/cli/package.json')), 'bin/xec');
@@ -73,6 +75,15 @@ async function cleanOwnership(pkg) {
     []
   );
 }
+
+test('a configuration failure reports the compiler diagnostic and releases its writer', async () => {
+  const { directory, pkg } = await fixture();
+  await assert.rejects(invoke(directory, ['build', pkg, '--project', 'missing.json']), (error) => {
+    assert.match(error.stderr + error.stdout, /TS5058/);
+    return true;
+  });
+  await cleanOwnership(pkg);
+});
 
 test('the published driver builds actual TypeScript, retains old dist on failure and cleans only generated output', async () => {
   const { directory, pkg } = await fixture();
@@ -161,5 +172,36 @@ test('rejects compiler outputs that escape staging before changing the prior art
     await assert.rejects(access(join(directory, 'packages/foreign-types')), { code: 'ENOENT' });
     await assert.rejects(access(join(directory, 'packages/foreign.js')), { code: 'ENOENT' });
     await cleanOwnership(pkg);
+  }
+});
+
+test('native compiler cache requires identical launcher, binary and standard library', async () => {
+  const path = await mkdtemp(join(tmpdir(), 'xec-package-build-'));
+  directories.push(path);
+  const local = join(path, 'local');
+  const cache = join(path, 'cache');
+  const platform = `@typescript/typescript-${process.platform}-${process.arch}`;
+  const launcher = '@typescript/native';
+  const entry = join('node_modules', launcher, 'bin/tsc');
+  for (const base of [local, cache]) {
+    const pkg = join(base, 'node_modules', launcher);
+    const native = join(base, 'node_modules', platform);
+    await mkdir(join(pkg, 'bin'), { recursive: true });
+    await mkdir(join(native, 'lib'), { recursive: true });
+    await writeFile(join(pkg, 'package.json'), JSON.stringify({ bin: { tsc: 'bin/tsc' }, optionalDependencies: { [platform]: '7.0.2' } }));
+    await writeFile(join(base, entry), 'launcher');
+    await writeFile(join(native, 'package.json'), '{}');
+    await writeFile(join(native, 'lib/tsc'), 'executable');
+    await writeFile(join(native, 'lib/lib.d.ts'), 'standard library');
+  }
+  assert.equal(resolveTypeScriptCompiler(local, ''), join(local, entry));
+  assert.equal(resolveTypeScriptCompiler(local, cache), join(cache, entry));
+  assert.throws(() => resolveTypeScriptCompiler(local, './cache'), /must be absolute/);
+  for (const relative of [entry, ...['tsc', 'lib.d.ts'].map((file) => join('node_modules', platform, 'lib', file))]) {
+    const file = join(cache, relative);
+    const previous = await readFile(file);
+    await writeFile(file, Buffer.alloc(previous.length, 'x'));
+    assert.throws(() => resolveTypeScriptCompiler(local, cache), /differs/);
+    await writeFile(file, previous);
   }
 });

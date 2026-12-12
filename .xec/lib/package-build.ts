@@ -192,7 +192,13 @@ export async function buildPackage(directory: string, options: PackageBuildOptio
       throw new Error(
         result.steps
           .filter((step) => !step.success && !step.skipped)
-          .map((step) => `${step.name}: ${step.error ?? `exit ${step.exitCode}`}`)
+          .map((step) => {
+            const message = `${step.name}: ${step.error ?? `exit ${step.exitCode}`}`;
+            // Only successful showConfig output is private to the validation step.
+            if (step.name !== 'configuration') return message;
+            const diagnostic = (step.stderr.trim() || step.stdout.trim()).slice(0, 2048);
+            return diagnostic ? `${message}\n${diagnostic}` : message;
+          })
           .join('\n') || `Build ${result.status}`
       );
   } catch (error) {
