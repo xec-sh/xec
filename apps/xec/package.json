@@ -40,7 +40,7 @@
     "scripting"
   ],
   "scripts": {
-    "build": "pnpm --dir ../.. exec xec package build apps/xec",
+    "build": "pnpm --dir ../.. run package:build apps/xec",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",

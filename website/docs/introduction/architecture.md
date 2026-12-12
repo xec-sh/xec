@@ -400,7 +400,9 @@ commands have a separate type check in `.xec/tsconfig.json` and are linted with
 the package sources.
 
 Each package script calls the published driver from the repository root:
-`pnpm --dir ../.. exec xec package build packages/core`, for example. The common
+`pnpm --dir ../.. run package:build packages/core`, for example. The root script
+uses Node to run the pinned Xec CLI directly, including in an isolated release
+snapshot with freshly installed dependencies. The common
 Ops pipeline validates the compiler configuration, emits to a private sibling
 of `dist`, optionally bundles Kit with Bun, and checks the output before replacing
 `dist`. It preserves source-map paths and excludes compiler cache files from the

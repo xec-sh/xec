@@ -24,7 +24,7 @@
     "!dist/**/*.map"
   ],
   "scripts": {
-    "build": "pnpm --dir ../.. exec xec package build packages/ssh",
+    "build": "pnpm --dir ../.. run package:build packages/ssh",
     "clean": "pnpm --dir ../.. exec xec package clean packages/ssh",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

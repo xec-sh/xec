@@ -52,7 +52,7 @@
     "xec"
   ],
   "scripts": {
-    "build": "pnpm --dir ../.. exec xec package build packages/kit --project tsconfig.build.json --bundle src/index.ts",
+    "build": "pnpm --dir ../.. run package:build packages/kit --project tsconfig.build.json --bundle src/index.ts",
     "build:watch": "pnpm --dir ../.. exec xec watch local \"packages/kit/src/**/*.ts\" --initial --command \"xec package build packages/kit --project tsconfig.build.json --bundle src/index.ts --development\"",
     "typecheck": "tsc --noEmit",
     "test": "FORCE_COLOR=1 vitest run",

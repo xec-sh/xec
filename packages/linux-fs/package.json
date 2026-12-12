@@ -30,7 +30,7 @@
     "registry": "https://registry.omnitron.dev/"
   },
   "scripts": {
-    "build": "pnpm --dir ../.. exec xec package build packages/linux-fs",
+    "build": "pnpm --dir ../.. run package:build packages/linux-fs",
     "test": "node --test test/rename.test.mjs"
   },
   "repository": {

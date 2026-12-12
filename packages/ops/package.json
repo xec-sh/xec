@@ -69,7 +69,7 @@
     "!dist/**/*.map"
   ],
   "scripts": {
-    "build": "pnpm --dir ../.. exec xec package build packages/ops",
+    "build": "pnpm --dir ../.. run package:build packages/ops",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "clean": "pnpm --dir ../.. exec xec package clean packages/ops"

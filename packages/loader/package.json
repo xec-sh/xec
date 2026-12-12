@@ -32,7 +32,7 @@
     "!dist/**/*.map"
   ],
   "scripts": {
-    "build": "pnpm --dir ../.. exec xec package build packages/loader",
+    "build": "pnpm --dir ../.. run package:build packages/loader",
     "dev": "tsc --watch",
     "test": "vitest run",
     "test:watch": "vitest",

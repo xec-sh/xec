@@ -15,7 +15,7 @@
     "./package.json": "./package.json"
   },
   "scripts": {
-    "build": "pnpm --dir ../.. exec xec package build packages/testing",
+    "build": "pnpm --dir ../.. run package:build packages/testing",
     "clean": "pnpm --dir ../.. exec xec package clean packages/testing",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"

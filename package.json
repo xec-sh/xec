@@ -5,6 +5,7 @@
   "scripts": {
     "preinstall": "node .xec/lib/require-pnpm.js",
     "build": "xec run build",
+    "package:build": "node node_modules/@xec-sh/cli/bin/xec package build",
     "build:full": "xec run build:full",
     "dev": "xec run dev",
     "test": "xec run test",
