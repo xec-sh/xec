@@ -1,6 +1,6 @@
 {
   "name": "@xec-sh/linux-fs",
-  "version": "0.13.2",
+  "version": "0.13.3",
   "description": "Atomic no-replace publication on a local Linux filesystem",
   "type": "module",
   "license": "MIT",
