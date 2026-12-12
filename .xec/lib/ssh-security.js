@@ -48,11 +48,12 @@ export async function checkSSHSecurity(
       })
     );
     if (manager === 'npm') {
+      await writeFile(join(consumer, '.npmrc'), 'registry=https://registry.omnitron.dev/\n');
       await run(consumer, 'npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund'], { timeoutMs: 120_000 });
     } else {
       await writeFile(
         join(consumer, 'pnpm-workspace.yaml'),
-        `packages: []\noverrides:\n  '@xec-sh/ssh': ${JSON.stringify(`file:${ssh.file}`)}\n`
+        `packages: []\nregistries:\n  https://registry.omnitron.dev/:\n    scopes: ["@"]\noverrides:\n  '@xec-sh/ssh': ${JSON.stringify(`file:${ssh.file}`)}\n`
       );
       await run(consumer, 'pnpm', ['install', '--ignore-scripts'], { timeoutMs: 120_000 });
     }

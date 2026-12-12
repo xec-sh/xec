@@ -1,5 +1,8 @@
 overrides:
-  "minimatch@10": "^11.0.3"
+  "minimatch@10": "11.0.12"
+  "minimatch@11": "11.0.12"
+  "cross-spawn@7": "7.1.2"
+  "terser@5": "5.51.3"
   "joi@17": "^17.13.9"
   "katex@<0.18.2": "^0.18.2"
   "sockjs>uuid": "^11.1.1"
@@ -27,7 +30,7 @@ overrides:
   ws@>=7.0.0 <7.5.11: ">=7.5.11 <8.0.0"
   ws@>=8.0.0 <8.21.0: ">=8.21.0 <9.0.0"
   mermaid@11: ">=11.15.0 <12.0.0"
-  dompurify@3: ">=3.4.12 <4.0.0"
+  dompurify@3: "3.5.1"
   webpack-dev-server@5: ">=5.2.6 <6.0.0"
   qs@>=6.11.1 <6.15.2: ">=6.15.2 <7.0.0"
   uuid@<11.1.1: ">=11.1.1 <12.0.0"
@@ -83,3 +86,7 @@ minimumReleaseAgeExclude:
 patchedDependencies:
   node-pty@1.1.0: patches/node-pty@1.1.0.patch
   picomatch@4.0.7: patches/picomatch@4.0.7.patch
+
+registries:
+  https://registry.omnitron.dev/:
+    scopes: ["@", "@omnitron-dev", "@xec-sh", "@kysera"]

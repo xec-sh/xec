@@ -114,5 +114,9 @@
   },
   "engines": {
     "node": ">=20.0.0"
+  },
+  "publishConfig": {
+    "access": "restricted",
+    "registry": "https://registry.omnitron.dev/"
   }
 }

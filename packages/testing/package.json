@@ -51,5 +51,9 @@
   },
   "peerDependencies": {
     "vitest": "^5.1.0"
+  },
+  "publishConfig": {
+    "access": "restricted",
+    "registry": "https://registry.omnitron.dev/"
   }
 }

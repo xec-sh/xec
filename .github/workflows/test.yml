@@ -44,13 +44,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # pnpm before setup-node: the store cache needs the binary on PATH.
-      - uses: pnpm/action-setup@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-          cache: pnpm
+      - name: Install locked pnpm from the private registry
+        env:
+          OMNITRON_REGISTRY_READ_PASSWORD: ${{ secrets.OMNITRON_REGISTRY_READ_PASSWORD }}
+        run: node --experimental-strip-types .github/registry.ts
 
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
         with:
@@ -69,7 +69,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: Audit locked dependencies
-        run: pnpm audit --audit-level low
+        run: pnpm run audit:deps
 
       - name: Published Xec bootstrap before building candidate packages
         run: |
@@ -202,12 +202,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-          cache: pnpm
+      - name: Install locked pnpm from the private registry
+        env:
+          OMNITRON_REGISTRY_READ_PASSWORD: ${{ secrets.OMNITRON_REGISTRY_READ_PASSWORD }}
+        run: node --experimental-strip-types .github/registry.ts
 
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
         with:

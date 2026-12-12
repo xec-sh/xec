@@ -47,13 +47,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # pnpm before setup-node: the store cache needs the binary on PATH.
-      - uses: pnpm/action-setup@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-          cache: pnpm
+      - name: Install locked pnpm from the private registry
+        env:
+          OMNITRON_REGISTRY_READ_PASSWORD: ${{ secrets.OMNITRON_REGISTRY_READ_PASSWORD }}
+        run: node --experimental-strip-types .github/registry.ts
 
       # Bun is a build dependency: @xec-sh/kit uses the shared Xec package pipeline with Bun bundling.
       # No Deno here — test.yml carries it for the runtime smoke, which is
@@ -151,12 +151,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-          cache: pnpm
+      - name: Install locked pnpm from the private registry
+        env:
+          OMNITRON_REGISTRY_READ_PASSWORD: ${{ secrets.OMNITRON_REGISTRY_READ_PASSWORD }}
+        run: node --experimental-strip-types .github/registry.ts
 
       - uses: oven-sh/setup-bun@v2
 

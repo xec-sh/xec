@@ -150,7 +150,7 @@ test('pnpm acceptance pins the exact SSH archive in its owning workspace setting
     assert.deepEqual(args, ['install', '--ignore-scripts']);
     assert.equal(
       await readFile(join(cwd, 'pnpm-workspace.yaml'), 'utf8'),
-      `packages: []\noverrides:\n  '@xec-sh/ssh': ${JSON.stringify(`file:${sshArchive}`)}\n`
+      `packages: []\nregistries:\n  https://registry.omnitron.dev/:\n    scopes: ["@"]\noverrides:\n  '@xec-sh/ssh': ${JSON.stringify(`file:${sshArchive}`)}\n`
     );
     const manifest = JSON.parse(await readFile(join(cwd, 'package.json'), 'utf8'));
     assert.equal(manifest.pnpm, undefined);

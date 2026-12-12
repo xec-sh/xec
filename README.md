@@ -10,10 +10,46 @@ verified SSH identities, controlled diagnostics and reviewable release artifacts
 See the [security and privacy contract](website/docs/introduction/security-and-privacy.md)
 for the implementation boundary and the remaining external dependencies.
 
+## Private packages
+
+This workspace installs dependencies from [registry.omnitron.dev](https://registry.omnitron.dev/).
+Ask the registry administrator for a read-only account. Create a session in
+your user profile. Keep credentials out of Git and build images.
+
+```sh
+npm login --auth-type=legacy --registry=https://registry.omnitron.dev/
+npm whoami --registry=https://registry.omnitron.dev/
+pnpm install --frozen-lockfile
+```
+
+Sessions last two hours. Sign in again if the registry returns HTTP 401.
+A missing version must be reviewed and imported by the registry operator.
+There is no public fallback. CI uses its own reader via the
+`OMNITRON_REGISTRY_READ_PASSWORD` Actions secret. Fork jobs have no
+access to that secret. Never run unreviewed changes with a registry credential.
+Dependency checks send only locked names and versions to the [OSV API](https://google.github.io/osv.dev/post-v1-querybatch/).
+A finding or an incomplete response fails the check.
+
+### Publish a tagged batch
+
+From a clean checkout, prepare the release with read access. Review the
+commit, local tag and archive digests. Only the publisher can run the
+second command. Use a separate npm user configuration for that step.
+These commands leave remote Git refs unchanged.
+
+```sh
+pnpm exec xec release "$VERSION" --prepare
+pnpm exec xec release "$VERSION" --resume --registry-only
+```
+
+For an interrupted publication, repeat the second command with the same
+version and sealed archives. Verify the downloaded bytes before announcing
+the release.
+
 ## Get started
 
 ```sh
-npm install -g @xec-sh/cli
+npm install --registry=https://registry.omnitron.dev/ -g @xec-sh/cli
 xec --help
 xec run check.ts
 ```

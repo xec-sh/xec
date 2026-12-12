@@ -81,5 +81,9 @@
   "homepage": "https://xec.sh",
   "engines": {
     "node": ">=22.18.0"
+  },
+  "publishConfig": {
+    "access": "restricted",
+    "registry": "https://registry.omnitron.dev/"
   }
 }

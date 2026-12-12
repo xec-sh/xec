@@ -22,11 +22,12 @@
     "native/rename-noreplace.c"
   ],
   "publishConfig": {
-    "access": "public",
+    "access": "restricted",
     "executableFiles": [
       "./dist/rename-noreplace-x64",
       "./dist/rename-noreplace-arm64"
-    ]
+    ],
+    "registry": "https://registry.omnitron.dev/"
   },
   "scripts": {
     "build": "pnpm --dir ../.. exec xec package build packages/linux-fs",

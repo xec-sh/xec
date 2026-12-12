@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "preinstall": "npx only-allow pnpm",
+    "preinstall": "node .xec/lib/require-pnpm.js",
     "build": "xec run build",
     "build:full": "xec run build:full",
     "dev": "xec run dev",
@@ -25,7 +25,8 @@
     "docs:deploy": "gh workflow run deploy-website.yml",
     "typecheck": "xec run typecheck",
     "check:lockfile": "xec run check:lockfile",
-    "check:ssh-security": "xec run check:ssh-security"
+    "check:ssh-security": "xec run check:ssh-security",
+    "audit:deps": "xec run .xec/lib/audit-dependencies.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -56,7 +57,8 @@
     "tsx": "^4.23.15",
     "turbo": "^2.11.11",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "typescript-eslint": "8.72.2"
+    "typescript-eslint": "8.72.2",
+    "yaml": "2.9.1"
   },
   "packageManager": "pnpm@12.18.0",
   "engines": {
