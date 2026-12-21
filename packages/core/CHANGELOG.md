@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [0.13.4] - 2026-12-21
+
 - Docker container identity lookups now request only names and full IDs. Concurrent removal of another container can release its writable layer without interrupting this lookup.
 
 ## [0.13.2] - 2026-11-17

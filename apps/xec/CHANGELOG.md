@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [0.13.4] - 2026-12-21
+
 - On normal shutdown, the CLI finishes writing stdout and stderr before it returns the command's exit code. Slow pipe readers receive complete script output.
 
 ## [0.13.0] - 2026-11-15
