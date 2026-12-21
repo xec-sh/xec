@@ -1,4 +1,5 @@
 overrides:
+  vite@>=8.0.0 <8.4.2: "8.4.2"
   "minimatch@10": "11.0.12"
   "minimatch@11": "11.0.12"
   "cross-spawn@7": "7.1.2"
