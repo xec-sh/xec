@@ -78,6 +78,8 @@ See [the SSH library guide](../ssh/overview.md) and
 
 The development branch includes an optional package for publishing a synced regular file on Linux x64 and arm64. `renameNoReplace` takes an open directory handle and two names in that directory. An existing destination returns `EEXIST`. A failed directory sync reports that publication already occurred. Callers can use that distinction to reconcile a record after an interruption.
 
+`describeLinuxTree` records a trusted source tree before delivery. `linuxTreeVerifierPath` locates the independent static verifier for x64 or arm64. A receiving administrator can verify a complete staged Linux tree before running an installer. The verifier checks ownership, permissions, content and internal symbolic links. Keep the verifier outside the transfer and authenticate it separately.
+
 ### @xec-sh/ops {#xec-shops}
 The DevOps operations library. Use it standalone in any project — no CLI required.
 

@@ -136,6 +136,18 @@ export async function buildPackage(directory: string, options: PackageBuildOptio
           timeout: 300_000,
         });
         publishAfter.push(step);
+        const verify = `linux-tree-${arch}`;
+        pipeline.step(verify, {
+          dependsOn: [step],
+          run: {
+            command: 'zig', shell: false, cwd: directory,
+            args: ['build-exe', 'native/verify-tree.zig', '-target', target, '-lc', '-static', '-O', 'ReleaseSmall',
+              '-fstrip', '-cflags', '-std=c11', '-Wall', '-Wextra', '-Werror', '--', 'native/verify-tree.c',
+              '-femit-bin=' + join(output, `verify-tree-${arch}`)],
+          },
+          timeout: 300_000,
+        });
+        publishAfter.push(verify);
       }
     }
     pipeline.step('publish', {

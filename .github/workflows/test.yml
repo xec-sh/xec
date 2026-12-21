@@ -33,6 +33,8 @@ concurrency:
 
 jobs:
   unit:
+    outputs:
+      linux-fs-id: ${{ steps.linux-archive.outputs.artifact-id }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -89,6 +91,7 @@ jobs:
           pnpm --dir packages/linux-fs pack --pack-destination "$RUNNER_TEMP/linux-fs-archive"
 
       - uses: actions/upload-artifact@v4
+        id: linux-archive
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         with:
           name: linux-fs-packed
@@ -162,9 +165,14 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: pnpm --filter @xec-sh/cli test test/runtime-smoke.test.ts
 
-  linux-fs-arm64:
+  linux-fs-consumer:
     needs: unit
-    runs-on: ubuntu-24.04-arm
+    if: ${{ !cancelled() && needs.unit.outputs.linux-fs-id != '' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
@@ -175,14 +183,21 @@ jobs:
         with:
           name: linux-fs-packed
           path: ${{ runner.temp }}/linux-fs-archive
-      - name: Exercise the same archive on native arm64
+      - name: Exercise the same archive on native Linux
         run: |
           if ! command -v strace >/dev/null; then sudo apt-get update && sudo apt-get install -y strace; fi
           mkdir "$RUNNER_TEMP/linux-fs-consumer"
           cp packages/linux-fs/test/*.mjs "$RUNNER_TEMP/linux-fs-consumer/"
           cd "$RUNNER_TEMP/linux-fs-consumer"
           npm install --offline --ignore-scripts --no-audit --no-fund "$RUNNER_TEMP"/linux-fs-archive/*.tgz
-          node --test rename.test.mjs faults.test.mjs
+          node --test rename.test.mjs faults.test.mjs tree.test.mjs
+      - name: Verify the installed helper under a private administrative directory
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          cd "$RUNNER_TEMP/linux-fs-consumer"
+          root=$(sudo -n mktemp -d /var/lib/xec-tree.XXXXXXXX)
+          trap 'sudo -n rmdir -- "$root"' EXIT
+          sudo -n env -i PATH=/usr/bin:/bin XEC_LINUX_TREE_TEST_ROOT="$root" "$(command -v node)" --test tree.test.mjs
 
   # Windows is not a platform this project has ever tested, and it is one
   # the code claims: core picks `cmd` quoting from `platform() === 'win32'`,

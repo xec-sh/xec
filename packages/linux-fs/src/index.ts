@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import { getSystemErrorName } from 'node:util';
 
+export { describeLinuxTree, linuxTreeVerifierPath } from './tree.js';
+
 export type RenameOutcome = 'not-published' | 'published-not-synced' | 'unknown';
 
 export class RenameNoReplaceError extends Error {

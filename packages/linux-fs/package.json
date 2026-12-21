@@ -1,7 +1,7 @@
 {
   "name": "@xec-sh/linux-fs",
   "version": "0.13.3",
-  "description": "Atomic no-replace publication on a local Linux filesystem",
+  "description": "Atomic no-replace file publication and independent Linux tree verification",
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -19,19 +19,23 @@
   "files": [
     "dist",
     "!dist/**/*.map",
-    "native/rename-noreplace.c"
+    "native/rename-noreplace.c",
+    "native/verify-tree.c",
+    "native/verify-tree.zig"
   ],
   "publishConfig": {
     "access": "restricted",
     "executableFiles": [
       "./dist/rename-noreplace-x64",
-      "./dist/rename-noreplace-arm64"
+      "./dist/rename-noreplace-arm64",
+      "./dist/verify-tree-x64",
+      "./dist/verify-tree-arm64"
     ],
     "registry": "https://registry.omnitron.dev/"
   },
   "scripts": {
     "build": "pnpm --dir ../.. run package:build packages/linux-fs",
-    "test": "node --test test/rename.test.mjs"
+    "test": "node --test test/rename.test.mjs test/tree.test.mjs"
   },
   "repository": {
     "type": "git",
