@@ -37,24 +37,16 @@ describe('importing the library does not hijack the host process', () => {
     await fs.rm(dir, { recursive: true, force: true });
   });
 
-  /** Run a snippet as a real script and return its stdout and exit code. */
-  async function runScript(name: string, source: string): Promise<{ stdout: string; code: number }> {
+  /** Run the locked loader in this Node runtime. Preserve child failures and diagnostics. */
+  async function runScript(name: string, source: string): Promise<{ stdout: string }> {
     const file = path.join(dir, `${name}.ts`);
     await fs.writeFile(file, source);
 
-    try {
-      // `shell` on Windows, where `npx` is `npx.cmd` and execFile cannot
-      // start a batch file on its own.
-      const { stdout } = await run('npx', ['tsx', file], {
-        cwd: PACKAGE_ROOT,
-        timeout: 60_000,
-        shell: process.platform === 'win32',
-      });
-      return { stdout, code: 0 };
-    } catch (error) {
-      const failure = error as { stdout?: string; code?: number };
-      return { stdout: failure.stdout ?? '', code: failure.code ?? 1 };
-    }
+    return run(process.execPath, ['--import', 'tsx', file], {
+      cwd: PACKAGE_ROOT,
+      timeout: 60_000,
+      shell: false,
+    });
   }
 
   it('installs no process-global handlers on import', async () => {
