@@ -46,6 +46,14 @@ For an interrupted publication, repeat the second command with the same
 version and sealed archives. Verify the downloaded bytes before announcing
 the release.
 
+On a managed Omnitron controller, keep the reader profile active for preparation
+and verification. For a stable local release, use
+`pnpm exec xec release "$VERSION" --resume --registry-only --managed-registry`.
+Only the upload of an approved `@xec-sh` archive receives a temporary publisher
+configuration. This mode requires the installed controller and its publisher
+role. CI, other workspaces, unscoped packages and alternate registries are refused.
+Use `--dry-run` to inspect the plan without contacting the publisher.
+
 ## Get started
 
 ```sh

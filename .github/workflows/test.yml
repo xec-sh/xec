@@ -75,7 +75,7 @@ jobs:
 
       - name: Published Xec bootstrap before building candidate packages
         run: |
-          node --test scripts/test/repository-bootstrap.test.js .xec/tests/package-build.test.js
+          node --test scripts/test/repository-bootstrap.test.js .xec/tests/package-build.test.js .xec/tests/managed-publisher.test.js
 
       - name: build
         id: build

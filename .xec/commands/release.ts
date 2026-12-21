@@ -15,27 +15,28 @@ import {
 
 import { checkSSHSecurity } from '../lib/ssh-security.js';
 import { checkLinuxFsArchive } from '../lib/linux-fs-archive.ts';
+import { managedUploads, privateRegistry as projectRegistry } from '../lib/managed-publisher.ts';
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const projectRegistry = 'https://registry.omnitron.dev/';
 
 // The pinned release driver supplies npm arguments. Enforce the repository's
 // access policy at its command boundary, including every verification read.
-const registryCommand: ReleaseCommand = (cwd, program, args, options) => {
-  if (program !== 'npm') return releaseCommand(cwd, program, args, options);
+const registryCommand = (run: ReleaseCommand): ReleaseCommand => (cwd, program, args, options) => {
+  if (program !== 'npm') return run(cwd, program, args, options);
   if (!args.includes('--registry') || args[args.indexOf('--registry') + 1] !== projectRegistry ||
       !args.includes('--@xec-sh:registry=' + projectRegistry)) {
     throw new Error('Unbound registry operation');
   }
-  if (args[0] !== 'publish') return releaseCommand(cwd, program, args, options);
+  if (args[0] !== 'publish') return run(cwd, program, args, options);
   const position = args.indexOf('--access');
   if (position < 0 || !args[position + 1]) throw new Error('Missing npm access policy');
   const restricted = [...args];
   restricted[position + 1] = 'restricted';
-  return releaseCommand(cwd, program, restricted, options);
+  return run(cwd, program, restricted, options);
 };
 
 interface ReleaseOptions {
+  managedRegistry?: boolean;
   registryOnly?: boolean;
   dryRun?: boolean;
   prepare?: boolean;
@@ -54,6 +55,9 @@ interface ReleaseOptions {
 
 async function runRelease(version: string | undefined, values: ReleaseOptions): Promise<void> {
   if (values.registry !== projectRegistry) throw new Error('Xec packages require ' + projectRegistry);
+  if (values.managedRegistry && (!values.registryOnly || !values.resume || values.workspace ||
+      process.env.CI || process.env.GITHUB_ACTIONS || !version || !/^\d+\.\d+\.\d+$/.test(version)))
+    throw new Error('--managed-registry needs a stable local --resume --registry-only release outside CI');
   if (values.registryOnly) {
     if (!values.resume) throw new Error('--registry-only requires --resume on an exact local tag');
     values.push = false;
@@ -80,6 +84,7 @@ async function runRelease(version: string | undefined, values: ReleaseOptions): 
   const plan = { version, registry: projectRegistry, access: 'restricted', tag: evidence.tag, npmTag: evidence.npmTag, source: evidence.commit, blockers: evidence.blockers, remoteState: 'not checked by dry-run',
     mode: values.prepare ? 'prepare' : values.resume ? 'resume' : values.githubOnly ? 'github-only' : 'release',
     notesFrom: values.notesFrom ?? null,
+    managedRegistry: values.managedRegistry === true,
     packages: packages.map(pkg => ({ name: pkg.name, path: pkg.path, from: pkg.version, to: version })),
     build: values.resume || values.githubOnly ? false : 'isolated committed snapshot', push: values.push !== false && !values.prepare,
     npm: !values.skipNpm && !values.prepare && !values.githubOnly, github: !values.skipGithub && !values.prepare };
@@ -93,6 +98,7 @@ async function runRelease(version: string | undefined, values: ReleaseOptions): 
   }
   const unlock = await acquireReleaseLock(root);
   try {
+    let publishRun = releaseCommand;
     await assertCleanReleaseTree(root);
     const tagExists = await assertReleaseHead(root, version);
     if ((values.workspace || values.registryOnly) && !tagExists) throw new Error('A tagged release checkout is required');
@@ -106,7 +112,10 @@ async function runRelease(version: string | undefined, values: ReleaseOptions): 
       await assertCleanReleaseTree(root);
     }
     if (!values.githubOnly) {
-      if (values.resume) await loadPreparedRelease(root, version);
+      if (values.resume) {
+        const batch = await loadPreparedRelease(root, version);
+        if (values.managedRegistry) publishRun = managedUploads(root, batch, releaseCommand);
+      }
       else {
         for (const name of ['@xec-sh/core', '@xec-sh/ssh']) {
           if (!packages.some(pkg => pkg.name === name)) throw new Error('SSH release acceptance requires both Core and SSH packages');
@@ -144,7 +153,8 @@ async function runRelease(version: string | undefined, values: ReleaseOptions): 
     const push = values.push === false ? undefined : () => pushReleaseRefs(root, version);
     if (values.skipNpm || values.githubOnly) await push?.();
     else await publishPreparedRelease(root, version, {
-      registry: projectRegistry, run: registryCommand, progress: console.log, beforeUpload: push,
+      registry: projectRegistry, run: registryCommand(publishRun), progress: console.log, beforeUpload: push,
+      ...(values.managedRegistry ? { interactive: false } : {}),
       otp: async () => {
         if (!process.stdin.isTTY) throw new Error('npm requires an OTP; resume interactively or configure an automation credential');
         const value = await password({ message: 'npm one-time password' });
@@ -181,6 +191,7 @@ export function command(program: Command): void {
     .option('--no-push', 'Leave the exact branch/tag push to the operator')
     .option('--offline', 'Install isolated build dependencies from the local pnpm store')
     .option('--registry <url>', 'Verify the private registry destination', projectRegistry)
+    .option('--managed-registry', 'Use the controller publisher only for local, sealed, stable registry-only uploads')
     .addOption(program.createOption('--registry-only', 'Publish the local tagged batch without writing GitHub refs')
       .conflicts(['skipNpm', 'githubOnly', 'prepare', 'notesFrom']))
     .addOption(program.createOption('--notes-from <sha>', 'Full commit of a verified published release; otherwise use full history')
