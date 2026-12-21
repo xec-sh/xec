@@ -4,7 +4,7 @@ import { join, dirname } from 'node:path';
 // the read-only password. Later steps receive a short-lived scoped session.
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
-import { mkdir, readFile, writeFile, appendFile } from 'node:fs/promises';
+import { mkdir, access, readFile, writeFile, appendFile } from 'node:fs/promises';
 
 const registry = 'https://registry.omnitron.dev/';
 const user = 'xec_ci';
@@ -51,5 +51,15 @@ execFileSync('tar', ['-xzf', 'pnpm.tgz', '-C', 'bin', '--strip-components=1', 'p
 if (execFileSync(join(bin, executable), ['--version'], { cwd: location, encoding: 'utf8', timeout: 30000 }).trim() !== version)
   throw new Error('Package manager version mismatch');
 await appendFile(GITHUB_PATH, bin + '\n');
+// The standalone pnpm executable has no node-gyp shim. Use the copy and
+// matching headers shipped by setup-node for native Linux dependencies.
+if (process.platform === 'linux') {
+  const gypBin = join(npm, 'bin/node-gyp-bin');
+  const nodeRoot = dirname(dirname(process.execPath));
+  await access(join(nodeRoot, 'include/node/node.h'));
+  execFileSync(join(gypBin, 'node-gyp'), ['--version'], { timeout: 10000 });
+  await appendFile(GITHUB_PATH, gypBin + '\n');
+  await appendFile(GITHUB_ENV, 'npm_config_nodedir=' + nodeRoot + '\n');
+}
 await appendFile(GITHUB_ENV, 'NPM_CONFIG_USERCONFIG=' + file + '\nPNPM_CONFIG_HOME=' + location +
   '\nNPM_CONFIG_REGISTRY=' + registry + '\n');
