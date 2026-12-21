@@ -1,0 +1,56 @@
+name: Released Linux filesystem helpers
+
+on:
+  push:
+    branches: [main]
+    paths: ['.github/linux-fs-release.json']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Open the CI registry reader
+        env:
+          OMNITRON_REGISTRY_READ_PASSWORD: ${{ secrets.OMNITRON_REGISTRY_READ_PASSWORD }}
+        run: node --experimental-strip-types .github/registry.ts
+      - name: Fetch and verify the released archive before extraction
+        run: |
+          version=$(node -p 'require("./.github/linux-fs-release.json").version')
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          source=$(git rev-parse --verify "refs/tags/v$version^{commit}")
+          test "$source" = "$(node -p 'require("./.github/linux-fs-release.json").source')"
+          git merge-base --is-ancestor "$source" HEAD
+          git diff --exit-code "$source" HEAD -- packages/linux-fs/test
+          echo "Testing @xec-sh/linux-fs@$version from $source"
+          target="$RUNNER_TEMP/linux-fs-archive"
+          mkdir -m 700 "$target"
+          npm pack "@xec-sh/linux-fs@$version" --ignore-scripts --registry=https://registry.omnitron.dev/ \
+            --@xec-sh:registry=https://registry.omnitron.dev/ --pack-destination "$target"
+          node --input-type=module - "$target/xec-sh-linux-fs-$version.tgz" <<'NODE'
+          import { readFileSync } from 'node:fs';
+          import { createHash } from 'node:crypto';
+          import assert from 'node:assert/strict';
+          const pin = JSON.parse(readFileSync('.github/linux-fs-release.json'));
+          const archive = readFileSync(process.argv[2]);
+          assert.equal(archive.length, pin.bytes);
+          assert.equal('sha512-' + createHash('sha512').update(archive).digest('base64'), pin.integrity);
+          console.log(pin.integrity);
+          NODE
+      - uses: ./.github/actions/linux-fs-consumer

@@ -183,21 +183,7 @@ jobs:
         with:
           name: linux-fs-packed
           path: ${{ runner.temp }}/linux-fs-archive
-      - name: Exercise the same archive on native Linux
-        run: |
-          if ! command -v strace >/dev/null; then sudo apt-get update && sudo apt-get install -y strace; fi
-          mkdir "$RUNNER_TEMP/linux-fs-consumer"
-          cp packages/linux-fs/test/*.mjs "$RUNNER_TEMP/linux-fs-consumer/"
-          cd "$RUNNER_TEMP/linux-fs-consumer"
-          npm install --offline --ignore-scripts --no-audit --no-fund "$RUNNER_TEMP"/linux-fs-archive/*.tgz
-          node --test rename.test.mjs faults.test.mjs tree.test.mjs
-      - name: Verify the installed helper under a private administrative directory
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        run: |
-          cd "$RUNNER_TEMP/linux-fs-consumer"
-          root=$(sudo -n mktemp -d /var/lib/xec-tree.XXXXXXXX)
-          trap 'sudo -n rmdir -- "$root"' EXIT
-          sudo -n env -i PATH=/usr/bin:/bin XEC_LINUX_TREE_TEST_ROOT="$root" "$(command -v node)" --test tree.test.mjs
+      - uses: ./.github/actions/linux-fs-consumer
 
   # Windows is not a platform this project has ever tested, and it is one
   # the code claims: core picks `cmd` quoting from `platform() === 'win32'`,

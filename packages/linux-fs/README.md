@@ -72,3 +72,10 @@ file capabilities.
 The npm archive includes the static executables. Installation needs no
 download or compilation. Builds use Zig 0.15.2, its standard SHA-256
 implementation and the included C and Zig sources.
+
+After a private release, copy the source commit, version, archive size and
+SHA-512 integrity from the sealed batch into `.github/linux-fs-release.json`.
+The release check on main reads the tagged archive back from the registry
+and runs the same installed consumer tests on native x64 and arm64 runners.
+It prints the installed verifier hashes for the receiving project.
+This check does not publish packages or rebuild the helpers.
