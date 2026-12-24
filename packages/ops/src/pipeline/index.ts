@@ -5,6 +5,8 @@ import { StringDecoder } from 'node:string_decoder';
 import { setTimeout as delay } from 'node:timers/promises';
 import { type Command, ExecutionEngine, getExecutionSignal, type ExecutionResult } from '@xec-sh/core';
 
+import { utf8Tail } from '../utils/utf8-tail.js';
+
 export type PipelineCommandResult = Pick<ExecutionResult, 'exitCode' | 'stdout' | 'stderr'>;
 export interface StepConfig {
   run: string | Command | ((ctx: PipelineContext) => Promise<void | PipelineCommandResult>);
@@ -70,17 +72,21 @@ export interface PipelineRunOptions {
 interface InternalStep { name: string; config: StepConfig }
 
 class OutputTail {
-  private decoder = new StringDecoder('utf8');
+  private readonly decoder = new StringDecoder('utf8');
   text = '';
   truncated = false;
   constructor(private readonly limit: number) {}
-  append(chunk: Buffer | string): string {
-    const decoded = this.decoder.write(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-    this.text += decoded;
-    if (Buffer.byteLength(this.text) > this.limit) {
-      this.text = Buffer.from(this.text).subarray(-this.limit).toString('utf8').replace(/^\uFFFD/, '');
-      this.truncated = true;
-    }
+  append(chunk: Buffer): string { return this.retain(this.decoder.write(chunk)); }
+  finish(): string { return this.retain(this.decoder.end()); }
+  useReturned(text: string): void {
+    // A stream can be nonempty even when its last character exceeds the limit.
+    if (!this.text && !this.truncated) this.append(Buffer.from(text));
+  }
+  private retain(decoded: string): string {
+    if (!decoded) return '';
+    const combined = this.text + decoded;
+    this.text = utf8Tail(combined, this.limit);
+    this.truncated ||= this.text.length < combined.length;
     return decoded;
   }
 }
@@ -135,9 +141,14 @@ export class Pipeline {
     const inherited = getExecutionSignal(options.signal);
     const signal = inherited ? AbortSignal.any([inherited, observerAbort.signal]) : observerAbort.signal;
     let observerError: unknown;
+    const failObserver = (error: unknown) => {
+      if (observerAbort.signal.aborted) return;
+      observerError = error;
+      observerAbort.abort(error);
+    };
     const emit = async (event: PipelineEvent) => {
       try { await options.onEvent?.(event); }
-      catch (error) { observerError = error; observerAbort.abort(error); throw error; }
+      catch (error) { failObserver(error); throw error; }
     };
     const declaredEnv = { ...this.globalEnv, ...context.env };
     const ctx: PipelineContext = {
@@ -171,14 +182,12 @@ export class Pipeline {
           if (!dependencies.every(d => results.has(d))) continue;
           pending.delete(step.name);
           const dependencyFailed = dependencies.some(d => results.get(d)!.some(r => !r.success));
-          if (dependencyFailed && !step.config.continueOnError) {
-            await finishGroup(step.name, [skipped(step.name, 'Skipped due to dependency failure')]);
-            continue;
-          }
           const task = (async () => {
             let value: StepResult[];
             try {
-              if (step.config.condition && !step.config.condition(ctx)) {
+              if (dependencyFailed && !step.config.continueOnError) {
+                value = [skipped(step.name, 'Skipped due to dependency failure')];
+              } else if (step.config.condition && !step.config.condition(ctx)) {
                 value = [{ ...skipped(step.name, 'Condition not met'), success: true, exitCode: 0 }];
               } else {
                 const variants = Object.entries(step.config.matrix ?? {}).reduce<Array<Record<string, string>>>(
@@ -199,7 +208,7 @@ export class Pipeline {
             await finishGroup(step.name, value);
           })();
           // Register a rejection handler immediately, even when another task wins Promise.race.
-          const tracked = task.catch(error => { observerError ??= error; observerAbort.abort(error); })
+          const tracked = task.catch(failObserver)
             .finally(() => { running.delete(step.name); });
           running.set(step.name, tracked);
         }
@@ -208,7 +217,7 @@ export class Pipeline {
         else if (pending.size) throw new Error('Pipeline graph could not make progress');
       }
       await Promise.all(running.values());
-      if (observerError !== undefined) throw observerError;
+      if (observerAbort.signal.aborted) throw observerError;
       for (const name of pending) await finishGroup(name, [skipped(name, 'Execution aborted', true)]);
       const steps = groups.flatMap(s => results.get(s.name) ?? []);
       const status = signal.aborted ? 'cancelled' : steps.every(r => r.success) ? 'success' : 'failed';
@@ -248,28 +257,37 @@ export class Pipeline {
         } else {
           const command: Command = typeof config.run === 'string' ? { command: config.run, shell: true } : config.run;
           const commandSignal = command.signal ? AbortSignal.any([signal, command.signal]) : signal;
+          const drains: Promise<void>[] = [];
           const streams = (['stdout', 'stderr'] as const).map(stream => {
             const tail = stream === 'stdout' ? stdout : stderr;
-            return new Writable({ write(chunk: Buffer, _encoding, callback) {
-              const text = tail.append(chunk);
-              emit({ type: 'step-output', step: name, at: Date.now(), attempt, stream, text })
+            let inFlight: Promise<void> | undefined;
+            const send = (text: string, callback: (error?: Error | null) => void) => {
+              if (!text) { callback(); return; }
+              inFlight = emit({ type: 'step-output', step: name, at: Date.now(), attempt, stream, text })
                 .then(() => callback(), error => callback(error instanceof Error ? error : new Error(String(error))));
-            } });
+            };
+            const destination = new Writable({
+              write(chunk: Buffer, _encoding, callback) { send(tail.append(chunk), callback); },
+              final(callback) { send(tail.finish(), callback); },
+            });
+            // A premature close can settle finished() before the active write callback.
+            drains.push(finished(destination, { cleanup: true }).finally(() => inFlight));
+            return destination;
           });
-          // Attach error handlers before handing the streams to an adapter.
-          const drained = Promise.all(streams.map(s => finished(s, { cleanup: true })));
-          void drained.catch(() => undefined);
+          const drained = Promise.allSettled(drains);
+          let streamResults: PromiseSettledResult<void>[];
           try {
             answer = await execute({ ...command, shell: command.shell ?? false, env: command.envMode === 'replace' ? { ...command.env } : { ...commandEnv, ...command.env },
               cwd: command.cwd ?? config.workingDirectory, timeout: command.timeout ?? config.timeout ?? 600_000,
               signal: commandSignal, stdout: streams[0]!, stderr: streams[1]!, throwOnNonZeroExit: false, nothrow: true });
           } finally {
             for (const stream of streams) if (!stream.writableEnded && !stream.destroyed) stream.end();
-            await drained;
+            streamResults = await drained;
           }
+          for (const result of streamResults) if (result.status === 'rejected') throw result.reason;
         }
-        if (answer?.stdout && !stdout.text) stdout.append(answer.stdout);
-        if (answer?.stderr && !stderr.text) stderr.append(answer.stderr);
+        if (answer?.stdout) stdout.useReturned(answer.stdout);
+        if (answer?.stderr) stderr.useReturned(answer.stderr);
         exitCode = answer?.exitCode ?? 0;
         signal.throwIfAborted();
         if (exitCode !== 0) throw new Error(`Command exited with code ${exitCode}`);

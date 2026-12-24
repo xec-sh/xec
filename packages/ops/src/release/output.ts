@@ -1,5 +1,7 @@
 import { StringDecoder } from 'node:string_decoder';
 
+import { utf8Tail } from '../utils/utf8-tail.js';
+
 /** Exact caller-supplied literals, including matches split across writes. */
 export class ReleaseOutput {
   private readonly decoder = new StringDecoder('utf8');
@@ -41,14 +43,9 @@ export class ReleaseOutput {
       }
     }
     this.pending = this.pending.slice(index);
-    this.text += output;
-    if (Buffer.byteLength(this.text) > this.limit) {
-      const bytes = Buffer.from(this.text).subarray(-this.limit);
-      let start = 0;
-      while (start < bytes.length && (bytes[start]! & 0xc0) === 0x80) start++;
-      this.text = bytes.subarray(start).toString('utf8');
-      this.truncated = true;
-    }
+    const combined = this.text + output;
+    this.text = utf8Tail(combined, this.limit);
+    this.truncated ||= this.text.length < combined.length;
     return output;
   }
 }

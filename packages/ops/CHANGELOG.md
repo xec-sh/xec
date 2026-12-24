@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Pipeline reports skipped dependents in reverse-declared graphs, keeps whole UTF-8 characters within each stream's byte limit and waits for both output observers before completing a step. The first observer failure rejects the run.
+
 ## [0.13.2] - 2026-11-17
 
 - Version preparation commits root and public-package changelogs with the synchronized manifests. It moves authored Unreleased entries into a dated release, maintains comparison links, rejects ambiguous history before writes, and leaves publication/resume history unchanged.

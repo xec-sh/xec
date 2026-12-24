@@ -187,6 +187,13 @@ whether content was omitted. Stream observers receive all chunks with
 backpressure. A verbose command does not fail merely because its retained log
 is full. Persist or redact output in the host according to its own policy.
 
+**Unreleased.** A failed step now propagates skips through dependents declared
+before it. The retained tail contains only complete characters and can be
+empty when the final character exceeds the byte limit. The two output streams
+can notify observers concurrently. Step completion waits for both streams
+and their outstanding callbacks, even if one stream closes prematurely.
+The first observer error rejects the run.
+
 String commands use a shell. A `Command` object defaults to direct execution,
 so use `{ command: process.execPath, args: ['script.mjs', userInput] }` when values
 must remain data. `execute` can supply the host's existing Xec engine.

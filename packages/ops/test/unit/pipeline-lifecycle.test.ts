@@ -1,4 +1,5 @@
 import { it, vi, expect, describe } from 'vitest';
+import { setImmediate } from 'node:timers/promises';
 
 import { Pipeline, type PipelineEvent } from '../../src/pipeline/index.js';
 
@@ -12,6 +13,22 @@ describe('pipeline execution lifecycle', () => {
     expect(executed).toBe(false);
     await expect(Pipeline.create('cycle').step('a', { run: 'true', dependsOn: ['b'] })
       .step('b', { run: 'true', dependsOn: ['a'] }).run()).rejects.toThrow('Circular');
+  });
+
+  it('propagates a failed dependency through reverse-declared steps exactly once', async () => {
+    const ran: string[] = [];
+    const completed: string[] = [];
+    const result = await Pipeline.create('reverse')
+      .step('report', { dependsOn: ['publish'], continueOnError: true, run: async () => { ran.push('report'); } })
+      .step('publish', { dependsOn: ['test'], run: async () => { ran.push('publish'); } })
+      .step('test', { dependsOn: ['build'], run: async () => { ran.push('test'); } })
+      .step('build', { run: async () => { ran.push('build'); throw new Error('build failed'); } })
+      .run({}, { onEvent: event => { if (event.type === 'step-complete') completed.push(event.step); } });
+    expect(result.status).toBe('failed');
+    expect(result.summary).toEqual({ total: 4, passed: 1, failed: 1, skipped: 2 });
+    expect(result.steps.map(step => step.name)).toEqual(['report', 'publish', 'test', 'build']);
+    expect(ran).toEqual(['build', 'report']);
+    expect(completed).toEqual(['build', 'test', 'publish', 'report']);
   });
 
   it('runs independent work concurrently and waits for dependencies', async () => {
@@ -57,6 +74,37 @@ describe('pipeline execution lifecycle', () => {
     expect(result.steps[0]?.outputTruncated).toBe(true);
   });
 
+  it('retains complete UTF-8 characters within the byte limit for returned output', async () => {
+    const result = await Pipeline.create('utf8').step('callback', {
+      run: async () => ({ exitCode: 0, stdout: 'x\uFFFD', stderr: '😀a' }),
+    }).run({}, { outputLimit: 3 });
+    expect(result.steps[0]).toMatchObject({ success: true, stdout: '\uFFFD', stderr: 'a', outputTruncated: true });
+  });
+
+  it.each([
+    { limit: 2, stdout: '', stderr: '', truncated: true },
+    { limit: 3, stdout: '', stderr: '\uFFFD', truncated: true },
+    { limit: 4, stdout: '😀', stderr: '\uFFFD', truncated: false },
+  ])('flushes incomplete UTF-8 within a $limit-byte limit and keeps stream precedence', async expected => {
+    const observed = { stdout: '', stderr: '' };
+    const result = await Pipeline.create('utf8').step('stream', { run: 'embedded' }).run({}, {
+      outputLimit: expected.limit,
+      execute: async ({ stdout, stderr }) => {
+        if (typeof stdout !== 'object' || typeof stderr !== 'object') throw new Error('Expected output streams');
+        const bytes = Buffer.from('😀');
+        stdout.write(bytes.subarray(0, 2));
+        stdout.write(bytes.subarray(2));
+        stderr.write(bytes.subarray(0, 2));
+        return { exitCode: 0, stdout: 'fallback', stderr: 'fallback' };
+      },
+      onEvent: event => { if (event.type === 'step-output') observed[event.stream] += event.text; },
+    });
+    expect(observed).toEqual({ stdout: '😀', stderr: '\uFFFD' });
+    expect(result.steps[0]).toMatchObject({
+      success: true, stdout: expected.stdout, stderr: expected.stderr, outputTruncated: expected.truncated,
+    });
+  });
+
   it('cancels a live process before reporting completion and skips dependents', async () => {
     const controller = new AbortController();
     let pid: number | undefined;
@@ -91,6 +139,70 @@ describe('pipeline execution lifecycle', () => {
     expect(result.success).toBe(false);
     expect(ran).toBe(false);
     expect(result.steps.at(-1)?.skipped).toBe(true);
+  });
+
+  it('settles both output observers before step completion and preserves the first failure', async () => {
+    const order: string[] = [];
+    const failure = new Error('stderr write failed');
+    const run = Pipeline.create('observer').step('stream', { run: 'embedded' }).run({}, {
+      execute: async ({ stdout, stderr }) => {
+        if (typeof stdout !== 'object' || typeof stderr !== 'object') throw new Error('Expected output streams');
+        stdout.write('slow');
+        stderr.write('fast');
+        return { exitCode: 0, stdout: '', stderr: '' };
+      },
+      onEvent: async event => {
+        if (event.type === 'step-complete') order.push('complete');
+        if (event.type !== 'step-output') return;
+        if (event.stream === 'stderr') throw failure;
+        await setImmediate();
+        order.push('stdout');
+        throw new Error('later stdout failure');
+      },
+    });
+    await expect(run).rejects.toBe(failure);
+    expect(order).toEqual(['stdout', 'complete']);
+  });
+
+  it('waits for in-flight output and closes both streams if the adapter closes one prematurely', async () => {
+    const closed = new Set<string>();
+    const order: string[] = [];
+    const result = await Pipeline.create('premature').step('stream', { run: 'embedded' }).run({}, {
+      execute: async ({ stdout, stderr }) => {
+        if (typeof stdout !== 'object' || typeof stderr !== 'object') throw new Error('Expected output streams');
+        stdout.once('close', () => closed.add('stdout'));
+        stderr.once('close', () => closed.add('stderr'));
+        stdout.write('pending');
+        stdout.destroy();
+        stderr.write('warning');
+        return { exitCode: 0, stdout: '', stderr: '' };
+      },
+      onEvent: async event => {
+        if (event.type === 'step-complete') order.push('complete');
+        if (event.type !== 'step-output' || event.stream !== 'stdout') return;
+        await setImmediate();
+        order.push('stdout');
+      },
+    });
+    expect(result.status).toBe('failed');
+    expect(result.steps[0]).toMatchObject({ success: false, stderr: 'warning' });
+    expect(closed).toEqual(new Set(['stdout', 'stderr']));
+    expect(order).toEqual(['stdout', 'complete']);
+  });
+
+  it('rejects an observer failure on the last decoded bytes even when execution throws', async () => {
+    const failure = new Error('final journal write failed');
+    const run = Pipeline.create('final').step('stream', { run: 'embedded' }).run({}, {
+      execute: async ({ stdout }) => {
+        if (typeof stdout !== 'object') throw new Error('Expected stdout');
+        stdout.write(Buffer.from([0xe2]));
+        throw new Error('execution failed');
+      },
+      onEvent: event => {
+        if (event.type === 'step-output' && event.text === '\uFFFD') throw failure;
+      },
+    });
+    await expect(run).rejects.toBe(failure);
   });
 
   it('cancels when a streaming observer fails instead of dropping the failure', async () => {
