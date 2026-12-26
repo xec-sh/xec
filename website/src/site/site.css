@@ -242,6 +242,11 @@ summary {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+.hero .install-command code span {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: top;
+}
 .hero .install-command > span:first-child {
   color: var(--xec-mint);
 }

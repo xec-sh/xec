@@ -25,7 +25,7 @@ need no credentials in GitHub Actions. Save the workflow below after running
 these commands.
 
 ```bash
-npm install --save-dev --save-exact @xec-sh/cli@0.13.6 @xec-sh/ops@0.13.6
+npm install --save-dev --save-exact @xec-sh/cli@0.13.7 @xec-sh/ops@0.13.7
 ```
 
 ```yaml
