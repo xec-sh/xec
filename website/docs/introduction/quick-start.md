@@ -7,8 +7,9 @@ description: Run a script, define a task, inspect configuration and select a tar
 
 # Quick Start {#quick-start}
 
-This guide starts with local, read-only operations. It then adds a named task
-and shows how to select a remote target explicitly. Use Node.js 22.18.0 or later.
+Use Node.js 22.18.0 or later. For a single existing command, install Xec and
+go straight to [the task example](#project-configuration). The script below
+shows how to read an argument and process the output of a command.
 
 ## Install in your project {#installation}
 
@@ -159,6 +160,8 @@ health or the eventual outcome; see the [run contract](../commands/built-in/run.
 
 ## See also {#see-also}
 
+- [Your first automation](../guides/automation/first-automation.md) runs an unattended catalog test.
+- [Design a project workflow](../guides/automation/workflow-design.md) adds an Ops check with a typed option.
 - [Core concepts](./core-concepts.md): execution, targets and ownership.
 - [Configuration](../configuration/overview.md): files, profiles and variables.
 - [Tasks](../configuration/tasks/overview.md): supported task behavior and limits.

@@ -22,27 +22,56 @@ registry=https://registry.omnitron.dev/
 @xec-sh:registry=https://registry.omnitron.dev/
 ```
 
-In a Git repository with a `package.json` and at least one commit, save the
-example below as `check.ts`. Use npm to install the CLI and Core, then run it.
+### Give an existing check a name
+
+From the directory containing `package.json`, install the published CLI.
 
 ```sh
 npm install --save-dev --save-exact @xec-sh/cli@0.13.9
-npm install --save-exact @xec-sh/core@0.13.9
-npx xec --help
-npx xec run check.ts
+npx xec --version
 ```
 
+Save this task as `.xec/config.yaml`. It runs locally and needs only Node.
+
+```yaml
+version: '1.0'
+tasks:
+  check:
+    description: Report the project runtime
+    command: node --version
+    timeout: 30s
+```
+
+```sh
+npx xec inspect tasks
+npx xec run check --dry-run
+npx xec run check
+```
+
+The preview shows the plan. The last command runs it. Replace
+`node --version` with your existing check, or follow the
+[catalog test](website/docs/guides/automation/first-automation.md) to
+see a failure stop the run. In CI, install with `npm ci` and call the same
+task with `npx --no-install xec run check`.
+
+### Choose where the next change belongs
+
+| Need | Start here |
+| --- | --- |
+| Run several tools in order | [Task steps](website/docs/guides/automation/ci-cd-pipelines.md#simple-build-pipeline) in `.xec/config.yaml` |
+| Accept typed options and print a report | [A project command](website/docs/guides/automation/workflow-design.md) in `.xec/commands/` |
+| Check a built site, audit a pnpm lock or publish packages | [Shared Ops APIs](website/docs/ops/index.md#modules) and the [workspace release command](website/docs/ops/release.md) |
+| Execute a process inside your own program | [Core](packages/core) |
+
+For example, install `@xec-sh/core@0.13.9` with `npm install --save-exact`
+and import the executor in an ES module.
+
 ```typescript
-// check.ts — also runs as a module with @xec-sh/core installed.
 import { $ } from '@xec-sh/core';
 
 try {
-  const revision = await $`git rev-parse --short HEAD`.text();
-  const result = await $.exec(process.execPath, {
-    args: ['--version'],
-    shell: false,
-  });
-  console.log({ revision, runtime: result.stdout.trim() });
+  const result = await $.exec(process.execPath, { args: ['--version'], shell: false });
+  console.log(result.stdout.trim());
 } finally {
   await $.dispose();
 }
@@ -103,11 +132,12 @@ pnpm lint
 pnpm docs:check
 ```
 
-`pnpm verify` runs the same offline checks as `pnpm exec xec verify`. They
-type-check project automation and exercise the command and managed publisher
-with local fixtures. `--ci` adds build and release fixtures that require Bun,
-Git and registry read access. `--dry-run` prints the selected steps as JSON.
-Each step has a deadline. Failure or cancellation stops the queue.
+In this checkout, `pnpm verify` and `pnpm exec xec verify` run the same
+offline checks. They check project types, exercise the bootstrap's rejection
+paths and run examples from the guides through the installed CLI. `--ci`
+adds build and release fixtures that require Bun, Git, pnpm and registry
+read access. `--dry-run` prints the selected steps as JSON. Each step has a
+deadline. Failure or cancellation stops the queue.
 
 `check:ssh` runs the SSH contracts, native transport checks and packed security checks through one Xec task. A failed step stops the task on every platform.
 
@@ -123,7 +153,7 @@ scope mappings. Keep credentials out of Git, build images and untrusted jobs.
 The [CI bootstrap](.github/actions/setup-pnpm/action.yml) verifies the pnpm archive against
 the lockfile before running it. Publishing requires a separate identity.
 
-Dependency checks send only locked names and versions to the [OSV API](https://google.github.io/osv.dev/post-v1-querybatch/).
+`pnpm exec xec verify --audit` sends locked package names and versions to the [OSV API](https://google.github.io/osv.dev/post-v1-querybatch/).
 A finding or an incomplete response fails the check.
 
 ### Publish a tagged batch
@@ -135,6 +165,7 @@ Review the inventory and plan before confirming each operation.
 pnpm exec xec release --list-packages
 pnpm exec xec release "$VERSION" --prepare --dry-run
 pnpm exec xec release "$VERSION" --prepare --yes
+pnpm exec xec release "$VERSION" --push --dry-run
 pnpm exec xec release "$VERSION" --push --yes
 # Wait for the configured push workflow at this exact commit.
 pnpm exec xec release "$VERSION" --ship --managed-registry --yes

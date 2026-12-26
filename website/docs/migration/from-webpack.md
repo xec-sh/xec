@@ -735,80 +735,34 @@ await $`webpack --config webpack.config.generated.js`;
 
 ### GitHub Actions with Webpack and Xec {#github-actions-with-webpack-and-xec}
 
-```yaml
-# .github/workflows/build.yml
-name: Build and Deploy
-
-on:
-  push:
-    branches: [main]
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-
-    steps:
-    - uses: actions/checkout@v3
-
-    - name: Setup Node.js
-      uses: actions/setup-node@v3
-      with:
-        node-version: '24'
-        cache: 'npm'
-
-    - name: Install dependencies
-      run: npm ci
-
-    - name: Install Xec
-      run: npm install -g --registry=https://registry.omnitron.dev/ @xec-sh/cli@0.13.9
-
-    - name: Build application
-      run: xec build:production
-
-    - name: Run tests
-      run: xec test:e2e
-
-    - name: Deploy
-      run: xec deploy:staging
-      env:
-        AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-        AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-```
+Use the [GitHub Actions recipe](../recipes/integration/github-actions.md#complete-cicd-workflow)
+with the `ci` task below. Keep the existing Webpack configuration and
+Playwright project. Install the CLI and build tools as locked project
+dependencies so the same executables are available locally and on the runner.
 
 ### Xec Task Configuration {#xec-task-configuration}
 
+Save this sequence in `.xec/config.yaml`. Configure Playwright's web server
+to serve the built output during the end-to-end suite.
+
 ```yaml
-# .xec/config.yaml
+version: '1.0'
 tasks:
   build:production:
-    description: Production build with webpack
-    steps:
-      - name: Clean
-        command: rm -rf dist
-      - name: Build
-        command: webpack --mode production
-      - name: Optimize
-        script: scripts/optimize.ts
-      - name: Generate reports
-        parallel: true
-        steps:
-          - command: webpack-bundle-analyzer stats.json -m static
-          - command: lighthouse http://localhost:8080 --output=json
-
+    command: pnpm exec webpack --mode production
   test:e2e:
-    description: End-to-end tests
-    needs: [build:production]
-    command: playwright test
-
-  deploy:staging:
-    description: Deploy to staging
-    needs: [test:e2e]
+    command: pnpm exec playwright test
+  ci:
     steps:
-      - name: Upload to S3
-        command: aws s3 sync dist/ s3://staging-bucket/
-      - name: Invalidate CloudFront
-        command: aws cloudfront create-invalidation --distribution-id $DIST_ID
+      - name: Build the application
+        task: build:production
+      - name: Test the generated output
+        task: test:e2e
 ```
+
+Run `pnpm exec xec run ci`. A failure in Webpack stops the sequence before
+the browser tests. Archive the verified build once and deploy those same
+bytes from a protected job. Keep deployment credentials outside the build.
 
 ## Migration Strategy {#migration-strategy}
 

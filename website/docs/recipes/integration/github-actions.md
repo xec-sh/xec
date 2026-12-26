@@ -55,10 +55,10 @@ configuration. For native dependencies on Linux, set `node-gyp: 'true'`
 under `with` to use the shim and headers shipped with the selected Node
 runtime. Other platforms ignore this option.
 
-Xec uses `./.github/actions/setup-pnpm` from the checked-out revision.
-In another project, replace that path in the example with
-`xec-sh/xec/.github/actions/setup-pnpm@<reviewed-commit>`, substituting
-the full Git commit SHA. Configure [registry access](../../introduction/installation.md#project-installation)
+The example uses the action from a reviewed Xec commit. You can reuse it
+without copying any scripts into your repository. In Xec itself the workflows
+use `./.github/actions/setup-pnpm` to test the checked-out revision.
+Configure [registry access](../../introduction/installation.md#project-installation)
 and commit the lockfile before enabling the workflow.
 
 ### Complete CI/CD Workflow {#complete-cicd-workflow}
@@ -90,13 +90,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
-      - uses: ./.github/actions/setup-pnpm
-        with:
-          node-gyp: 'true'
+      - uses: xec-sh/xec/.github/actions/setup-pnpm@e35983cf7c5ac9a5758e99f61207b5c2121bbdf6
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Verify the checkout

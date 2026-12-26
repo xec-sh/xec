@@ -2,6 +2,9 @@
 sidebar_position: 1
 title: Your First Xec Automation
 description: Turn a catalog price rule into one repeatable check for developers and CI.
+source_files:
+  - .xec/tests/first-automation.test.js
+  - apps/xec/src/commands/run.ts
 ---
 
 # Your First Xec Automation {#your-first-xec-automation}
@@ -12,12 +15,16 @@ developers and CI one command, `xec run check`, that fails on bad data.
 
 ## Prerequisites {#prerequisites}
 
-Use Node.js 22.18 or later and a project with the [Xec CLI installed
-locally](../../introduction/installation.md#project-installation). Run the
-examples from the project root. This example uses pnpm and Node's built-in
-test runner. It needs three files and no running services.
+Start in a project with Node.js 22.18 or later, pnpm and the
+[locally installed CLI](../../introduction/installation.md#project-installation).
+Run the examples from the directory containing `package.json`. Confirm that
+`pnpm exec xec --version` prints the version you pinned.
 
-## Your first script {#your-first-script}
+Create two directories, `test` and `.xec`. The three files below are the complete
+check. Node runs the assertions and Xec gives the team one named task.
+There is no build or service to start.
+
+## Write the catalog test {#your-first-script}
 
 ### 1. Create a small catalog {#1-create-a-simple-script}
 
@@ -72,7 +79,8 @@ tasks:
 
 ### Run the configured task {#use-configuration-in-scripts}
 
-Preview the task, then execute it.
+Run `pnpm exec xec inspect tasks` and look for `check`. Preview the task,
+then execute it.
 
 ```bash
 pnpm exec xec run check --dry-run
@@ -89,8 +97,12 @@ Restore `1250` and repeat the check.
 
 ### Local and remote execution {#local-and-remote-execution}
 
-For CI, check out the same revision, install from the lockfile and use the
-same command. If the catalog lives on another host, decide which copy to
+For CI, check out the same revision and run `pnpm install --frozen-lockfile`.
+Use `pnpm exec xec run check` in the verification step of the
+[GitHub Actions recipe](../../recipes/integration/github-actions.md#complete-cicd-workflow).
+The recipe uses `ci` for a larger suite, so substitute this project's task name.
+
+If the catalog lives on another host, decide which copy to
 validate. A local `readFile` reads the local copy even when a script also
 runs [SSH commands](../../targets/ssh/overview.md).
 
@@ -169,6 +181,7 @@ deadline. CI runs the same check against the revision it intends to ship.
 
 ## Next steps {#next-steps}
 
-- [Design a project workflow](./workflow-design.md)
+- [Add a typed project command using an existing Ops check](./workflow-design.md)
+- [Run several checks in order](./ci-cd-pipelines.md#simple-build-pipeline)
 - [Move an existing npm script](../../migration/from-npm-scripts.md)
 - [Verify a package release](../../ops/release.md)

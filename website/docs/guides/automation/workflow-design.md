@@ -1,6 +1,10 @@
 ---
 title: Design a project workflow
-description: Choose an Xec entry point, reuse a workspace build graph and plan how to recover from a failed run.
+description: Choose a task or command, check a generated site with Ops and reuse the workspace build graph.
+source_files:
+  - packages/ops/src/site.ts
+  - .xec/commands/docs.ts
+  - .xec/tests/first-automation.test.js
 ---
 
 # Design a project workflow
@@ -24,6 +28,70 @@ point and let the workspace tools decide which packages to test.
 
 Choose one entry point for each job. If a task can call the tool directly,
 a script that forwards the arguments adds another place to maintain them.
+
+## Give an existing operation a project command
+
+Suppose the store publishes a product guide. Editors preview a local build,
+and CI checks a different output directory. The project supplies its domain,
+required files and documented sections. The shared
+[Ops site verifier](../../ops/index.md#modules) already knows how to parse HTML
+and follow local links.
+
+With the [project registry](../../introduction/installation.md#project-installation)
+configured, add `@xec-sh/ops@0.13.9` as an exact development dependency.
+Keep `@xec-sh/cli` on the same version. Declare `commander` for the type
+import if you type-check project commands. Save this as
+`.xec/commands/check-site.ts`.
+
+```typescript
+import type { Command } from 'commander';
+import { verifyStaticSite } from '@xec-sh/ops/site';
+
+export function command(program: Command) {
+  program
+    .command('check-site')
+    .description('Verify links and sections in the published guide')
+    .requiredOption('--output <directory>', 'Directory containing the generated HTML')
+    .allowExcessArguments(false)
+    .action(({ output }: { output: string }) => {
+      const { routes, anchors, links } = verifyStaticSite({
+        output,
+        origin: 'https://shop.example',
+        baseline: [{ route: '/', anchors: ['prices'] }],
+        requiredFiles: ['/guide.css'],
+      });
+      console.log(JSON.stringify({ pages: routes.length, anchors, links }));
+    });
+}
+```
+
+For a small rehearsal, create an empty `preview/guide.css` and save this as
+`preview/index.html`.
+
+```html
+<!doctype html>
+<link rel="stylesheet" href="/guide.css">
+<h1 id="prices">Prices</h1>
+<a href="#prices">Price guide</a>
+```
+
+```bash
+pnpm exec xec check-site --help
+pnpm exec xec check-site --output preview
+```
+
+Expect `{"pages":1,"anchors":1,"links":2}`. Change just the link to
+`#missing`. The command must fail and identify that reference. Restore the
+link, then point `--output` at the real build. The baseline counts preserved
+sections. The link check covers every rendered page, including new pages.
+Absolute URLs on a different origin are skipped. Keep the origin and
+required routes in the command so the same policy applies in CI.
+
+Registering a command should have no effects beyond declaring its interface.
+Read inputs and perform checks inside the action. That way `--help` works on
+a fresh checkout. If a job needs several fixed checks, call the command from
+one [task](./ci-cd-pipelines.md#simple-build-pipeline) with
+`command: xec check-site --output build` after the build step.
 
 ## Separate execution from destination
 

@@ -259,43 +259,25 @@ async function deploy(servers: string[]) {
 ## Xec vs GitHub Actions / CI/CD {#xec-vs-github-actions--cicd}
 
 ### GitHub Actions {#github-actions}
-```yaml
-# .github/workflows/deploy.yml
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v2
-      - run: npm install
-      - run: npm run build
-      - run: ssh user@server 'deploy.sh'
-```
+
+Let the workflow select the event, runner, permissions and matrix. A
+provider-specific job such as uploading an artifact can stay entirely in
+the workflow. If several jobs repeat the same test sequence, move that
+sequence into a [project task](../guides/automation/ci-cd-pipelines.md#simple-build-pipeline).
 
 ### Xec in CI/CD {#xec-in-cicd}
+
+After the [locked installation](../recipes/integration/github-actions.md#complete-cicd-workflow),
+run the same checks that developers use locally.
+
 ```yaml
-# Using Xec in GitHub Actions
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - run: npm install -g --registry=https://registry.omnitron.dev/ @xec-sh/cli@0.13.9
-      - run: xec run deploy.ts production
+- name: Check the project
+  run: pnpm exec xec run ci
 ```
 
-**When to use native CI/CD:**
-- Simple CI/CD pipelines
-- Platform-specific features needed
-- No local execution required
-
-**When to use Xec:**
-- Complex deployment logic
-- Reusable scripts across CI/CD platforms
-- Local and CI/CD execution
-- Multi-environment deployments
+Use a [project command](../guides/automation/workflow-design.md) when the
+operator must choose an input or inspect a structured report. Keep approval
+and production credential binding in a protected job.
 
 ## Xec vs Make {#xec-vs-make}
 

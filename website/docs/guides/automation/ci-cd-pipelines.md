@@ -6,6 +6,7 @@ source_files:
   - apps/xec/src/commands/run.ts
   - packages/ops/src/pipeline/index.ts
   - .xec/commands/verify.ts
+  - .xec/tests/first-automation.test.js
 ---
 
 # Building CI/CD Pipelines {#building-cicd-pipelines}
@@ -25,7 +26,10 @@ as Turbo can still own workspace ordering and caching.
 
 ### Simple Build Pipeline {#simple-build-pipeline}
 
-Use a Node project with `src/index.mjs` and `test/unit.test.mjs`. Follow
+Use a Node project with `src/index.mjs` and `test/unit.test.mjs`. If you have
+just finished the [catalog check](./first-automation.md), you can keep its
+`check` task and use `task: check` in place of the unit test step below.
+For the example as written, both files are required. Follow
 [project installation](../../introduction/installation.md#project-installation)
 to pin the published CLI and commit the lockfile. Merge the following tasks
 into `.xec/config.yaml`.
@@ -55,15 +59,15 @@ pnpm exec xec run ci --dry-run
 pnpm exec xec run ci
 ```
 
-The preview validates the task structure without running the tests. To check
+The preview describes the configured steps without running the tests. To check
 failure handling in a disposable copy, introduce a syntax error in `src/index.mjs`.
 The command must fail before the test runner starts. Fix the error and rerun.
 To isolate a failing suite, use `pnpm exec xec run ci:unit`.
 
 ### Pipeline with Stages {#pipeline-with-stages}
 
-Steps run in order and stop on an unhandled failure by default. The timeout
-in this example applies to each command. Set a separate budget for the whole job.
+Steps run in order and stop on an unhandled failure by default. Give each child task a timeout if its executable needs a specific deadline.
+Set a separate budget for the whole CI job.
 If your project already has a build command, call it once in the task after the
 checks. For a workspace with a build graph, let its build tool resolve prerequisites.
 
@@ -92,8 +96,12 @@ pnpm exec xec verify --dry-run
 pnpm exec xec verify --ci --dry-run
 ```
 
-Compare `mode` and `steps`. Each step names an executable, arguments and a
-deadline. The CI plan adds package build and bootstrap checks. These options
+The local plan checks project types and exercises the verification command
+and introductory examples. The CI plan adds package build and release
+fixtures. Run either plan by removing `--dry-run`. Both commands stop on
+failure. `pnpm exec xec verify --audit` is a separate online check against
+OSV. Preview it with `--audit --dry-run` before using it in a restricted job.
+These options
 belong to this repository's command. Define your own commands under
 [`.xec/commands`](../../commands/custom/creating-commands.md).
 

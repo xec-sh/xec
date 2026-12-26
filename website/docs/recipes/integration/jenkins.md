@@ -1,6 +1,6 @@
 ---
 title: Jenkins Integration Recipe
-description: Run project-owned Xec scripts on explicit Jenkins agents
+description: Use the same Xec verification task in declarative and scripted Jenkins pipelines.
 source_files:
   - apps/xec/src/commands/run.ts
   - packages/ops/src/pipeline/index.ts
@@ -14,13 +14,18 @@ source_files:
 
 ## Overview {#overview}
 
-Jenkins selects agents, credentials and job boundaries. Xec executes the project’s checked scripts. Install the CLI from the committed project lockfile rather than globally selecting the newest package on each run.
+Jenkins selects agents, credentials and job boundaries. Use the
+[shared ci task](../../guides/automation/ci-cd-pipelines.md#simple-build-pipeline)
+to give developers and Jenkins one list of checks. Choose either pipeline
+style below.
 
 ## Declarative Pipeline {#declarative-pipeline}
 
 ### Basic Jenkins Pipeline {#basic-jenkins-pipeline}
 
-Provision an agent labelled `node24` with Node 24 and the job’s required tools. The project declares `@xec-sh/cli` and `scripts/ci.ts`:
+Provision an agent labelled `node24` with Node 24 and the required tools.
+These examples use npm. Commit the [project registry settings](../../introduction/installation.md#project-installation),
+a pinned `@xec-sh/cli` dependency and the npm lockfile.
 
 ```groovy
 pipeline {
@@ -31,7 +36,7 @@ pipeline {
   }
   stages {
     stage('Install') { steps { sh 'npm ci' } }
-    stage('Verify') { steps { sh 'npx --no-install xec run scripts/ci.ts' } }
+    stage('Verify') { steps { sh 'npx --no-install xec run ci' } }
   }
 }
 ```
@@ -52,7 +57,7 @@ Use a reviewed Docker-capable agent when the application actually builds or depl
 node('node24') {
   checkout scm
   stage('Install') { sh 'npm ci' }
-  stage('Verify') { sh 'npx --no-install xec run scripts/ci.ts' }
+  stage('Verify') { sh 'npx --no-install xec run ci' }
 }
 ```
 
@@ -62,7 +67,9 @@ Keep dynamically selected stages restricted to reviewed project data. Do not con
 
 ### Xec Pipeline Library {#xec-pipeline-library}
 
-A Jenkins shared library may wrap agent selection and credential binding while calling the same explicit Xec script. Do not copy the build graph into a second Groovy deployment manager; the application script remains the local and CI entry point.
+Keep agent selection and credential binding in the shared library. Call
+`npx --no-install xec run ci` from the checked-out project. Changing the
+checks then requires one review in the project repository.
 
 ## Blue Ocean Pipeline {#blue-ocean-pipeline}
 
@@ -80,36 +87,31 @@ Manage agent labels, credentials and job configuration through the installed Jen
 
 ### Using Jenkins Credentials {#using-jenkins-credentials}
 
-With Jenkins’ Credentials Binding plugin installed, expose only the credential needed by the application script:
+In a separate protected job, bind credentials only while running the
+approved [project command](../../commands/custom/creating-commands.md).
+This example assumes a project-defined `activate` command that verifies a
+reviewed staging release. Never run this job on an untrusted checkout.
 
 ```groovy
 node('node24') {
   checkout scm
   sh 'npm ci'
   withCredentials([string(credentialsId: 'staging-deploy-token', variable: 'DEPLOY_TOKEN')]) {
-    sh 'npx --no-install xec run scripts/deploy.ts'
+    sh 'npx --no-install xec activate'
   }
 }
 ```
 
-The script reads `process.env.DEPLOY_TOKEN`; it must not log it or interpolate it into an unauthenticated remote endpoint. Deployment permissions still belong to the configured provider.
+The command reads `process.env.DEPLOY_TOKEN` and must keep it out of logs. Deployment permissions still belong to the configured provider.
 
 ## Performance Monitoring {#performance-monitoring}
 
 ### Pipeline Metrics Collection {#pipeline-metrics-collection}
 
-```typescript
-// scripts/ci.ts
-import { Pipeline } from '@xec-sh/ops';
-const result = await Pipeline.create('verify')
-  .step('types', { run: 'npm run typecheck' })
-  .step('test', { run: 'npm test' })
-  .run({}, { concurrency: 2 });
-console.log(JSON.stringify({ status: result.status, duration: result.duration, summary: result.summary }));
-if (!result.success) throw new Error(`Verification ${result.status}`);
-```
-
-Retain the CI job’s actual outcome. A metrics upload should not turn a failed verification into a successful deployment.
+Record the duration and exit status of the verification stage. When the job
+already uses an [Ops pipeline](../../ops/pipeline.md), its run result also
+includes `duration`, `status` and a per-step breakdown. Collect these from the
+original invocation. Preserve a failed outcome if metrics upload succeeds.
 
 ## Jenkins Agents with Xec {#jenkins-agents-with-xec}
 
@@ -123,16 +125,16 @@ The Jenkins Kubernetes plugin owns the agent pod. Its service account must match
 
 ## Xec Configuration for Jenkins {#xec-configuration-for-jenkins}
 
-```yaml
-version: '1.0'
-tasks:
-  ci:
-    command: xec run scripts/ci.ts
-  deploy:
-    command: xec run scripts/deploy.ts
+Before changing agent configuration, reproduce the job from the repository
+root on the same Node version.
+
+```bash
+npm ci
+npx --no-install xec inspect tasks
+npx --no-install xec run ci
 ```
 
-The explicit `xec run` form works without these project task aliases.
+If `ci` is missing, check the task declaration and working directory.
 
 ## Performance Characteristics {#performance-characteristics}
 
@@ -148,7 +150,7 @@ Parallelize independent verification jobs within agent capacity. Serialize mutat
 
 ### Common Issues {#common-issues}
 
-Verify agent Node version, lockfile installation, script path and provider credential scope. If a job is interrupted, wait for owned cleanup and inspect the target’s recorded state before restarting a deployment.
+Verify agent Node version, lockfile installation, project root and provider credential scope. If a job is interrupted, wait for owned cleanup and inspect the target’s recorded state before restarting a deployment.
 
 ## Related Recipes {#related-recipes}
 

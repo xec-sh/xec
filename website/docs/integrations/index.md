@@ -8,7 +8,10 @@ keywords: [integrations, ci/cd, cloud, github, gitlab, aws, docker, kubernetes]
 
 ## Overview {#overview}
 
-Xec integrates seamlessly with popular CI/CD platforms, cloud providers, and development tools. This section provides comprehensive guides for integrating Xec into your existing infrastructure and workflows.
+Start with one [verification task](../guides/automation/ci-cd-pipelines.md#simple-build-pipeline)
+that runs on a developer machine. The provider provisions the runner, checks
+out the revision and installs locked dependencies. Run the same task there
+before adding environments or delivery credentials.
 
 ## CI/CD Platforms {#cicd-platforms}
 
@@ -53,21 +56,12 @@ For general CI/CD guidance:
 
 ### GitHub Actions {#github-actions}
 
+Use the [complete workflow](../recipes/integration/github-actions.md#complete-cicd-workflow)
+to set up Node and the pinned pnpm binary. After the frozen install, one
+step runs the checks.
+
 ```yaml
-name: Validate
-on: [push, pull_request]
-jobs:
-  validate:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-          cache: npm
-      - run: npm ci
-      # package.json declares @xec-sh/cli; scripts/ci.ts is versioned with the project.
-      - run: npx --no-install xec run scripts/ci.ts
+- run: pnpm exec xec run ci
 ```
 
 ### Docker Integration {#docker-integration}
@@ -119,70 +113,15 @@ async function deployToK8s(context: string, namespace: string, deployment: strin
 
 ### GitLab CI Integration {#gitlab-ci-integration}
 
-```yaml
-image: node:24
-stages: [validate, deploy]
-validate:
-  stage: validate
-  script:
-    - npm ci
-    - npx --no-install xec run scripts/ci.ts
-deploy:
-  stage: deploy
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
-      when: manual
-  script:
-    - npm ci
-    - npx --no-install xec run scripts/deploy.ts
-```
+The [GitLab recipe](../recipes/integration/gitlab-ci.md) uses npm. Run
+`npm ci` followed by `npx --no-install xec run ci` in the verification job.
+Keep environment credentials in a separate protected job.
 
 ### Jenkins Pipeline {#jenkins-pipeline}
 
-```groovy
-// Jenkinsfile
-pipeline {
-    agent any
-
-    environment {
-        XEC_CONFIG = '.xec/config.yaml'
-    }
-
-    stages {
-        stage('Setup') {
-            steps {
-                sh 'npm ci'
-            }
-        }
-
-        stage('Test') {
-            steps {
-                sh 'npx --no-install xec run scripts/test.ts'
-            }
-        }
-
-        stage('Build') {
-            steps {
-                sh 'npx --no-install xec run scripts/build.ts'
-            }
-        }
-
-        stage('Deploy') {
-            when {
-                branch 'main'
-            }
-            steps {
-                withCredentials([sshUserPrivateKey(
-                    credentialsId: 'deploy-key',
-                    keyFileVariable: 'SSH_KEY'
-                )]) {
-                    sh 'npx --no-install xec run scripts/deploy.ts'
-                }
-            }
-        }
-    }
-}
-```
+Both [Jenkins pipeline styles](../recipes/integration/jenkins.md) run the same
+task after checkout and installation. Use agent labels to select a runtime.
+Capture the task's exit status before processing reports.
 
 ## Integration Patterns {#integration-patterns}
 
@@ -193,11 +132,11 @@ pipeline {
 // signature on raw bytes and authorizes this repository. Do not expose this as
 // an unauthenticated endpoint. The checkout is an isolated, unprivileged CI workspace.
 async function validateVerifiedCommit(commit: string) {
-  if (!/^[a-f0-9]{40,64}$/.test(commit)) throw new Error('Expected a full Git object ID');
+  if (!/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/.test(commit)) throw new Error('Expected a full Git object ID');
   const checkedOut = await $`git rev-parse HEAD`.text();
   if (checkedOut.trim() !== commit) throw new Error('Checkout does not match the verified event');
   await $`npm ci`;
-  await $`npm test`;
+  await $`npx --no-install xec run ci`;
 }
 ```
 

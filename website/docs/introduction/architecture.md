@@ -443,26 +443,32 @@ explicit instead of adding a second build scheduler inside a project command.
 
 ### Package Publishing {#package-publishing}
 
-The repository's dynamic release recipe separates preparation from publication:
+The repository registers `workspaceRelease` from `@xec-sh/cli/release`.
+Its policy specifies the package scope, GitHub repository, registry,
+required CI and archive checks for Core, SSH and Linux helpers.
 
 ```mermaid
 flowchart LR
-    A["Qualification and CI"] --> B["xec release VERSION --prepare"]
-    B --> C["Build, archive checks and immutable SHA-512 receipts"]
-    C --> D["xec release VERSION --resume"]
-    D --> E["npm uploads and registry confirmation"]
+    A["--prepare"] --> B["Checked archives, SHA-512 inventory and local tag"]
+    B --> C["--push"]
+    C --> D["main and tag on origin"]
+    D --> E["Required push CI passes on that commit"]
+    E --> F["--ship --managed-registry"]
+    F --> G["Registry archives verified"]
+    G --> H["GitHub release verified"]
 ```
 
-Publication reuses the prepared bytes. It does not rebuild packages or repeat the
-full test suite for each upload. See [Verified package releases](../ops/release.md)
-for prerequisites, cancellation, authentication and recovery.
+A retry uses the sealed bytes and original note range. If only GitHub
+recovery remains, `--github-only` verifies the full registry inventory
+before writing the release. See [Verified package releases](../ops/release.md)
+for prerequisites, authentication and recovery.
 
 ### Distribution Channels {#distribution-channels}
 
-npm distributes the public workspace packages, including the owned SSH client
-introduced for 0.13.0. GitHub Releases records the
-verified tag, release notes and package inventory; the current recipe does not
-publish standalone binaries, Docker images or a Homebrew formula.
+The Omnitron registry serves the public npm packages, including the SSH
+client. GitHub Releases records the verified tag, release notes and package
+inventory. The workspace recipe publishes no standalone binaries, Docker
+images or Homebrew formulae.
 
 ## Documentation architecture {#future-architecture}
 

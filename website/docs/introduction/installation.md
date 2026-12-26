@@ -78,19 +78,27 @@ pnpm exec xec --version
 
 Use `npm ci` or `pnpm install --frozen-lockfile` to reproduce the installation.
 
-Inside package scripts, the local executable is already on `PATH`:
+After you define the [catalog check](../guides/automation/first-automation.md),
+you can keep an existing `npm run check` entry point. The local executable
+is already on `PATH` inside package scripts.
 
 ```json
 {
   "scripts": {
-    "inspect-project": "xec run .xec/scripts/inspect.ts"
+    "check": "xec run check"
   }
 }
 ```
 
-Create the referenced script before running `npm run inspect-project`.
-`build`, `test`, `deploy` and `release` are project-defined tasks or commands,
-not universal built-ins.
+Make the task call the test runner directly. Calling `npm run check` inside
+this task would start it again. If every caller already uses `xec run check`,
+omit the alias. Use `pnpm exec xec inspect tasks` to discover configured tasks
+and `pnpm exec xec --help` for built-ins and project commands.
+
+For [CI with locked pnpm](../recipes/integration/github-actions.md#xec-action-setup),
+also commit an exact `packageManager` such as `"pnpm@12.31.0"` in
+`package.json`. Review the corresponding package manager entry and platform
+archive hashes in `pnpm-lock.yaml` before using that commit on runners.
 
 ## Library installation {#package-overview}
 

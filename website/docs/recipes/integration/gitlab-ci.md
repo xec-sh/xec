@@ -1,6 +1,6 @@
 ---
 title: GitLab CI Integration Recipe
-description: Use locked Xec scripts in GitLab CI jobs and protected deployment environments
+description: Reuse a locked Xec verification task and keep production access in a separate GitLab job.
 source_files:
   - apps/xec/src/commands/run.ts
   - packages/ops/src/pipeline/index.ts
@@ -10,11 +10,17 @@ source_files:
 
 ## Implementation Reference {#implementation-reference}
 
-The CLI script entry point is `apps/xec/src/commands/run.ts`; shared asynchronous pipelines are implemented in `packages/ops/src/pipeline/index.ts`.
+The [run command](../../commands/built-in/run.md) executes the project task.
+For explicit dependencies between operations in a job, use the
+[Pipeline API](../../ops/pipeline.md).
 
 ## Overview {#overview}
 
-Install the project’s locked CLI and run the same checked scripts as local development. GitLab owns runners, job artifacts, protected variables and environment scheduling.
+Declare the [shared ci task](../../guides/automation/ci-cd-pipelines.md#simple-build-pipeline)
+in `.xec/config.yaml`. This example uses npm. Commit the
+[project registry settings](../../introduction/installation.md#project-installation),
+`package.json` with an exact CLI dependency and `package-lock.json`. GitLab
+provides runners, job artifacts, protected variables and scheduling.
 
 ## Basic GitLab CI Configuration {#basic-gitlab-ci-configuration}
 
@@ -35,14 +41,18 @@ default:
 verify:
   stage: verify
   script:
-    - npx --no-install xec run scripts/ci.ts
+    - npx --no-install xec run ci
 ```
 
-The project declares Xec and the script in its repository. Pin the selected runner image digest for immutable CI inputs. Validate workflow changes with [GitLab’s CI configuration tools](https://docs.gitlab.com/ci/yaml/).
+Pin the selected runner image digest for immutable CI inputs. Validate workflow changes with [GitLab’s CI configuration tools](https://docs.gitlab.com/ci/yaml/).
 
 ## Advanced Pipeline Configuration {#advanced-pipeline-configuration}
 
 ### Multi-Environment Deployment {#multi-environment-deployment}
+
+The example below assumes a protected project command named `activate`.
+Register it only when an artifact producer can supply the approved release
+and its digest. The verification task above runs tests and creates no release.
 
 ```yaml
 # Additional job in the pipeline above.
@@ -55,13 +65,16 @@ deploy-production:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
       when: manual
   script:
-    - npx --no-install xec run scripts/deploy.ts
+    - npx --no-install xec activate
   variables:
     RELEASE_COMMIT: $CI_COMMIT_SHA
     DEPLOY_TARGET: production
 ```
 
-The application script verifies and deploys that exact artifact. Configure protected credentials and the deployment environment before enabling the job. The resource group serializes this project’s production installation, not other repositories.
+The command must reject missing release evidence and verify the artifact
+before activation. Configure protected credentials and the deployment
+environment before enabling the job. The resource group serializes jobs
+within this project.
 
 ## GitLab Runner Configuration {#gitlab-runner-configuration}
 
@@ -78,7 +91,7 @@ The runner owns its pod identity and resource limits. Grant the job only the nam
 ### Using GitLab CI Variables {#using-gitlab-ci-variables}
 
 ```typescript
-// scripts/check-deploy-inputs.ts
+// Inside the project's activation command
 const commit = process.env.RELEASE_COMMIT;
 const target = process.env.DEPLOY_TARGET;
 if (!commit || !/^[a-f0-9]{40}$/.test(commit)) throw new Error('A full release commit is required');
@@ -135,16 +148,15 @@ Generate child configuration only from reviewed repository data and validate it 
 
 ## Xec Configuration for GitLab {#xec-configuration-for-gitlab}
 
-```yaml
-version: '1.0'
-tasks:
-  ci:
-    command: xec run scripts/ci.ts
-  deploy:
-    command: xec run scripts/deploy.ts
+After installing with `npm ci`, preview the same task from the project root.
+
+```bash
+npx --no-install xec run ci --dry-run
+npx --no-install xec run ci
 ```
 
-These are project-defined tasks, not extra built-in subcommands. The explicit script form remains valid without this task declaration.
+Keep the list of checks in the task. The GitLab job defines when it runs and
+who may consume its results.
 
 ## Performance Characteristics {#performance-characteristics}
 

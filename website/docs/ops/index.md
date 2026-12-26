@@ -7,7 +7,9 @@ description: "Deploy, pipelines, workflows, health checks, discovery — all as 
 
 # @xec-sh/ops {#xec-shops}
 
-The DevOps operations library. Use it standalone in any TypeScript/JavaScript project — no CLI required.
+Use Ops directly in a Node.js program or import the same functions in an
+[Xec project command](../guides/automation/workflow-design.md). Put project
+inputs in the caller and share the implementation across repositories.
 
 ## Installation {#installation}
 
@@ -19,14 +21,16 @@ pnpm add --save-exact @xec-sh/ops@0.13.9
 
 ## Modules {#modules}
 
-| Module | Purpose | Key Class |
+| Module | Purpose | Entry point |
 |--------|---------|-----------|
 | [Deploy](./deploy) | Deployment with strategies & rollback | `Deployer` |
 | [Pipeline](./pipeline) | CI/CD pipeline with matrix builds | `Pipeline` |
 | [Workflow](./workflow) | DAG-based task orchestration | `Workflow` |
 | [Health](./health) | HTTP/TCP/command health checks | `HealthChecker` |
 | [Discovery](./discovery) | Docker/K8s/SSH infrastructure discovery | `Discovery` |
-| [Release](./release) | Immutable package preparation and resumable publication | `prepareReleaseArtifacts` |
+| [Release](./release) | Prepare immutable packages and reconcile publication | `@xec-sh/ops/release` |
+| [Site](../guides/automation/workflow-design.md) | Check a built site against a route contract | `@xec-sh/ops/site` |
+| [Dependency audit](#design-principles) | Check every pnpm lockfile document against OSV | `@xec-sh/ops/audit` |
 | [Retry](./retry) | Retry policies with backoff | `RetryPolicy` |
 | [Config](./config) | Configuration management | `ConfigurationManager` |
 | [Secrets](./secrets) | Encrypted secret storage | `SecretManager` |
@@ -50,13 +54,32 @@ For remote operations, bind an SSH, Docker or Kubernetes executor explicitly.
 Deployment target names are labels; they do not turn a local executor into a
 remote connection. See [deployment target binding](./deploy.md).
 
-## Design Principles {#design-principles}
+## Reuse project operations {#design-principles}
 
-1. **Library-first** — No CLI dependency. Import and use in any project.
-2. **Fluent API** — Chainable builders for readable configuration.
-3. **Composable** — Each module works independently.
-4. **Type-safe** — Full TypeScript with strict mode.
-5. **Customizable** — Override any default via `ConfigManagerOptions`.
+Use a [task](../guides/automation/ci-cd-pipelines.md#simple-build-pipeline)
+for a fixed sequence. When several repositories need the same validation,
+call its public API from a project command. For example, this online check
+reads the committed pnpm lockfile from the working directory.
+
+```typescript
+import { readFile } from 'node:fs/promises';
+import { auditPnpmLock } from '@xec-sh/ops/audit';
+
+const lock = await readFile('pnpm-lock.yaml', 'utf8');
+const count = await auditPnpmLock(lock);
+console.log('Checked ' + count + ' locked package versions');
+```
+
+The audit includes the package manager and platform packages, even when
+the current machine did not install them. It sends package names and
+versions to OSV. Confirm that this is allowed for private package names.
+Findings, an incomplete response or a network error reject the operation.
+In the Xec checkout, `pnpm exec xec verify --audit` runs this check.
+
+The [site example](../guides/automation/workflow-design.md) checks generated
+HTML offline. For a pnpm workspace release, declare the workflow and archive
+policy once with [`workspaceRelease`](./release.md#use-the-library-in-another-workspace)
+from `@xec-sh/cli/release`. Its implementation uses the same Ops release APIs.
 
 ## Shared local build caches {#shared-local-build-caches}
 
