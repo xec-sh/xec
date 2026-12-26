@@ -2,8 +2,12 @@ name: Check documentation release
 description: Bind Pages to the latest published stable tag and a reviewed source in a full checkout
 inputs:
   workflow:
-    description: Repository CI workflow file required for a main site update
+    description: CI workflow for a site check, or the current Pages workflow when dispatching
     required: true
+  dispatch:
+    description: Dispatch this release workflow on main without building or running tag code
+    required: false
+    default: 'false'
   expected:
     description: Recheck the exact identity produced by the build before deploying
     required: false
@@ -23,5 +27,6 @@ runs:
       env:
         GH_TOKEN: ${{ github.token }}
         CI_WORKFLOW: ${{ inputs.workflow }}
+        DISPATCH_RELEASE: ${{ inputs.dispatch }}
         EXPECTED_RELEASE: ${{ inputs.expected }}
       run: node "$GITHUB_ACTION_PATH/check.mjs"

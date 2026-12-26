@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, appendFileSync } from 'node:fs';
 
 const { GITHUB_EVENT_NAME: event, GITHUB_REF: ref, GITHUB_SHA: head, GITHUB_REPOSITORY: repo,
-  GITHUB_EVENT_PATH, GITHUB_OUTPUT, CI_WORKFLOW: workflow, EXPECTED_RELEASE: expected, GH_TOKEN } = process.env;
+  DISPATCH_RELEASE, GITHUB_WORKFLOW_REF, GITHUB_EVENT_PATH, GITHUB_OUTPUT, CI_WORKFLOW: workflow, EXPECTED_RELEASE: expected, GH_TOKEN } = process.env;
 delete process.env.GH_TOKEN;
 
 function check(ok, message) {
@@ -13,11 +13,17 @@ function git(...args) {
   return execFileSync('git', ['--no-replace-objects', ...args], { encoding: 'utf8' }).trim();
 }
 
-async function github(path) {
-  const response = await fetch('https://api.github.com/repos/' + repo + '/' + path, {
-    headers: { authorization: 'Bearer ' + GH_TOKEN }, redirect: 'error', signal: AbortSignal.timeout(30_000),
+async function github(path, body) {
+  const response = await fetch('https://api.github.com/repos/' + repo + (path ? '/' + path : ''), {
+    ...(body && { method: 'POST', body: JSON.stringify(body) }),
+    headers: { authorization: 'Bearer ' + GH_TOKEN, 'Content-Type': 'application/json', 'X-GitHub-Api-Version': '2022-11-28' },
+    redirect: 'error', signal: AbortSignal.timeout(30_000),
   });
   check(response.ok, 'Cannot verify GitHub response (' + response.status + ')');
+  if (body) {
+    check(response.status === 204, 'GitHub did not confirm the Pages dispatch');
+    return;
+  }
   return response.json();
 }
 
@@ -42,13 +48,17 @@ async function checkDocs(base) {
 async function published() {
   const { action, inputs, release } = JSON.parse(readFileSync(GITHUB_EVENT_PATH, 'utf8'));
   const manual = event === 'workflow_dispatch';
+  const dispatch = DISPATCH_RELEASE === 'true';
+  check([undefined, 'false', 'true'].includes(DISPATCH_RELEASE) && (!dispatch || (!manual && !expected)),
+    'Dispatch requires a new release event');
   const tag = manual ? inputs?.tag : release?.tag_name;
   check(manual ? ref === 'refs/heads/main' :
     event === 'release' && action === 'published' && ref === 'refs/tags/' + tag &&
     release?.draft === false && release.prerelease === false, 'Expected a stable release or dispatch on main');
   if (manual) check([undefined, 'true', 'false'].includes(inputs?.include_docs), 'Invalid include_docs option');
   check(typeof tag === 'string' && /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(tag), 'Invalid stable tag');
-  check(/^[\w.-]+\/[\w.-]+$/.test(repo) && /^[a-f0-9]{40}$/.test(head) && git('rev-parse', 'HEAD') === head,
+  check(/^[\w.-]+\/[\w.-]+$/.test(repo) && /^[a-f0-9]{40}$/.test(head) &&
+    (dispatch || git('rev-parse', 'HEAD') === head),
     'Unexpected checkout');
   const latest = await github('releases/latest');
   check(latest.draft === false && latest.prerelease === false && Number.isSafeInteger(latest.id) &&
@@ -58,6 +68,20 @@ async function published() {
   check(latest.tag_name === tag && (manual || latest.id === release.id), 'Expected the latest published release');
 
   const stable = 'refs/tags/' + tag;
+  if (dispatch) {
+    // Never give the released tree a token with actions:write. The dispatched
+    // workflow independently proves the tagged source before build and deploy.
+    check(/^[A-Za-z0-9_-]+\.ya?ml$/.test(workflow) &&
+      GITHUB_WORKFLOW_REF === repo + '/.github/workflows/' + workflow + '@' + ref,
+      'Only the triggering Pages workflow can dispatch itself');
+    const repository = await github('');
+    check(repository.full_name === repo && repository.default_branch === 'main',
+      'Expected the current repository with main as its default branch');
+    await github('actions/workflows/' + workflow + '/dispatches', {
+      ref: 'main', inputs: { tag, include_docs: 'false' },
+    });
+    return;
+  }
   const object = git('rev-parse', '--verify', stable);
   const commit = git('rev-parse', '--verify', stable + '^{commit}');
   const main = git('rev-parse', '--verify', 'refs/remotes/origin/main');

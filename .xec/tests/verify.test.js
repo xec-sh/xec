@@ -263,3 +263,82 @@ test('Pages rechecks the published release, immutable package trees and the same
   const remote = { type: 'commit', sha: await git('rev-parse', 'HEAD') };
   await assert.rejects(run(published, { remote }), /Core version/);
 });
+
+test('Pages dispatch runs only trusted code and leaves build and deploy read-only on Actions', async () => {
+  const { parse } = await import('yaml');
+  const { jobs, permissions } = parse(await readFile(join(root, '.github/workflows/deploy-website.yml'), 'utf8'));
+  assert.equal(permissions.actions, 'read');
+  assert.deepEqual(jobs.dispatch.permissions, { contents: 'read', actions: 'write' });
+  assert.match(jobs.dispatch.if, /github\.event_name == 'release'/);
+  assert.equal(jobs.dispatch.steps.length, 2);
+  const [checkout, dispatch] = jobs.dispatch.steps;
+  assert.match(checkout.uses, /^actions\/checkout@[a-f0-9]{40}$/);
+  assert.equal(checkout.with.ref, 'refs/heads/main');
+  assert.equal(checkout.with['sparse-checkout'], '.github/actions/docs-release');
+  assert.equal(checkout.with['persist-credentials'], false);
+  assert.equal(dispatch.uses, './.github/actions/docs-release');
+  assert.deepEqual(dispatch.with, { dispatch: 'true', workflow: 'deploy-website.yml' });
+  for (const job of [jobs.build, jobs.deploy]) {
+    assert.equal(job.permissions?.actions ?? permissions.actions, 'read');
+    assert.doesNotMatch(job.if, /'release'/);
+    assert.match(job.if, /github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main'/);
+  }
+  assert.match(jobs.deploy.if, /needs\.build\.outputs\.proof != ''/);
+});
+
+test('Pages dispatch only posts the latest stable tag to the same workflow on main', async t => {
+  const cwd = await mkdtemp(join(tmpdir(), 'xec-pages-dispatch-'));
+  t.after(() => rm(cwd, { recursive: true, force: true }));
+  const tag = 'v1.0.0', repo = 'test/docs', ref = 'refs/tags/' + tag;
+  const release = { id: 17, draft: false, prerelease: false, tag_name: tag, published_at: '2026-01-01T00:00:00Z' };
+  const run = async ({
+    workflow = 'deploy-website.yml', event = 'release', action = 'published', sent = release,
+    latest = release, branch = 'main', expected = '', status = 204, workflowRef, selected = ref,
+  } = {}) => {
+    const env = {
+      PATH: cwd, GH_TOKEN: 'fixture', GITHUB_REPOSITORY: repo, EXPECTED_RELEASE: expected,
+      DISPATCH_RELEASE: 'true', CI_WORKFLOW: workflow, GITHUB_EVENT_NAME: event, GITHUB_REF: selected,
+      GITHUB_WORKFLOW_REF: workflowRef ?? repo + '/.github/workflows/' + workflow + '@' + ref,
+      GITHUB_SHA: '1'.repeat(40), GITHUB_EVENT_PATH: join(cwd, 'event.json'), GITHUB_OUTPUT: join(cwd, 'output'),
+    };
+    if (process.env.SystemRoot) env.SystemRoot = process.env.SystemRoot;
+    await writeFile(env.GITHUB_EVENT_PATH, JSON.stringify({ action, release: sent }));
+    await writeFile(env.GITHUB_OUTPUT, '');
+    const offline = `
+      import assert from 'node:assert/strict';
+      import { appendFileSync } from 'node:fs';
+      const base = 'https://api.github.com/repos/test/docs';
+      globalThis.fetch = async (url, init) => {
+        assert.equal(init.redirect, 'error');
+        assert.equal(init.headers.authorization, 'Bearer fixture');
+        if (!init.method && url === base + '/releases/latest') return Response.json(${JSON.stringify(latest)});
+        if (!init.method && url === base) return Response.json({ full_name: 'test/docs', default_branch: ${JSON.stringify(branch)} });
+        assert.equal(url, base + '/actions/workflows/' + ${JSON.stringify(workflow)} + '/dispatches');
+        assert.equal(init.method, 'POST');
+        assert.equal(init.headers['Content-Type'], 'application/json');
+        assert.deepEqual(JSON.parse(init.body), { ref: 'main', inputs: { tag: 'v1.0.0', include_docs: 'false' } });
+        appendFileSync(process.env.GITHUB_OUTPUT, 'once');
+        return new Response(null, { status: ${status} });
+      };
+    `;
+    await releaseCommand(cwd, process.execPath, ['--import', 'data:text/javascript,' + encodeURIComponent(offline),
+      join(root, '.github/actions/docs-release/check.mjs')], { envMode: 'replace', env, timeoutMs: 10_000 });
+    return readFile(env.GITHUB_OUTPUT, 'utf8');
+  };
+  for (const workflow of ['deploy-website.yml', 'deploy-docs.yml']) {
+    assert.equal(await run({ workflow }), 'once');
+  }
+  assert.equal(await run({ latest: { ...release, tag_name: 'v2.0.0' } }), '');
+  for (const options of [
+    { event: 'workflow_dispatch' }, { event: 'push' }, { event: 'pull_request' }, { action: 'edited' },
+    { selected: 'refs/heads/main' }, { sent: { ...release, prerelease: true } }, { sent: { ...release, draft: true } },
+    { latest: { ...release, id: 19 } }, { branch: 'trunk' }, { workflow: '../other.yml' }, { expected: 'proof' },
+    { workflowRef: 'test/docs/.github/workflows/other.yml@' + ref },
+  ]) {
+    await assert.rejects(run(options));
+    assert.equal(await readFile(join(cwd, 'output'), 'utf8'), '');
+  }
+  await assert.rejects(run({ status: 403 }), /GitHub response \(403\)/);
+  await assert.rejects(run({ status: 202 }), /did not confirm/);
+  assert.equal(await readFile(join(cwd, 'output'), 'utf8'), 'once');
+});
