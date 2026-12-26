@@ -14,7 +14,7 @@ The DevOps operations library. Use it standalone in any TypeScript/JavaScript pr
 Set the [project registry](../introduction/installation.md#project-installation) for pnpm 12.
 
 ```bash
-pnpm add --save-exact @xec-sh/ops@0.13.7
+pnpm add --save-exact @xec-sh/ops@0.13.8
 ```
 
 ## Modules {#modules}

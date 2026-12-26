@@ -1,4 +1,5 @@
 /** Optional release automation: immutable artifacts, exact refs and registry reconciliation. */
+export { shipRelease } from './ship.js';
 export { planRelease } from './plan.js';
 export type { ReleasePlan } from './plan.js';
 export type { ReleasePackage } from './packages.js';
@@ -7,10 +8,11 @@ export type { ReleaseNotesOptions } from './github.js';
 export type { PublishReleaseOptions } from './publish.js';
 export { releaseNotes, createGithubRelease } from './github.js';
 export { releaseCommand, ReleaseCommandError } from './command.js';
+export type { ShippedRelease, ShipReleaseOptions } from './ship.js';
 export { releaseTag, distributionTag, discoverReleasePackages } from './packages.js';
 export type { ReleaseCommand, ReleaseCommandEvent, ReleaseCommandOptions } from './command.js';
 export type { ReleaseArtifact, PreparedRelease, PackReleaseOptions, PrepareReleaseOptions } from './artifacts.js';
-export { registryAddress, publishPreparedRelease, registryReleaseChannel, registryArtifactMatches, preflightPreparedRelease } from './publish.js';
-
 export { pushReleaseRefs, ensureReleaseTag, assertReleaseHead, assertReleaseNotesBase, assertCleanReleaseTree, verifyRemoteReleaseTag } from './git.js';
+
+export { registryAddress, publishPreparedRelease, verifyPublishedRelease, registryReleaseChannel, registryArtifactMatches, preflightPreparedRelease } from './publish.js';
 export { artifactIntegrity, acquireReleaseLock, loadPreparedRelease, packReleaseArtifacts, verifyReleaseArtifact, validatePackedPackage, prepareReleaseArtifacts, RELEASE_PRODUCER_PROTOCOL } from './artifacts.js';

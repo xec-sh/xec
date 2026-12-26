@@ -5,7 +5,7 @@
 Set the [project registry](https://xec.sh/docs/introduction/installation#project-installation) for npm or pnpm 12. Public installs need no token.
 
 ```sh
-npm install --save-exact @xec-sh/linux-fs@0.13.7
+npm install --save-exact @xec-sh/linux-fs@0.13.8
 ```
 
 ```js

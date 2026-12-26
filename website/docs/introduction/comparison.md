@@ -282,7 +282,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: npm install -g --registry=https://registry.omnitron.dev/ @xec-sh/cli@0.13.7
+      - run: npm install -g --registry=https://registry.omnitron.dev/ @xec-sh/cli@0.13.8
       - run: xec run deploy.ts production
 ```
 

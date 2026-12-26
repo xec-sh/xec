@@ -10,7 +10,7 @@ description: Overview of the Xec ecosystem — packages, architecture, and integ
 Xec separates command execution, SSH connections, operations, script loading,
 terminal UI and test infrastructure into packages with explicit owners. The
 CLI composes those capabilities for project automation. These examples use
-Xec 0.13.7. The SSH package first shipped in 0.13.0.
+Xec 0.13.8. The SSH package first shipped in 0.13.0.
 
 ## Architecture {#architecture}
 
@@ -41,7 +41,7 @@ before using these examples. The same URL serves Xec and public dependencies.
 The shell execution engine. Use it to run commands locally, over SSH, in Docker containers, or on Kubernetes pods.
 
 ```bash
-pnpm add --save-exact @xec-sh/core@0.13.7
+pnpm add --save-exact @xec-sh/core@0.13.8
 ```
 
 ```typescript
@@ -72,7 +72,7 @@ const files = await glob('src/**/*.ts');
 ### @xec-sh/ssh {#xec-shssh}
 
 ```bash
-pnpm add --save-exact @xec-sh/ssh@0.13.7
+pnpm add --save-exact @xec-sh/ssh@0.13.8
 ```
 
 The owned SSH client: host trust, cryptography, connection leases, channels,
@@ -84,7 +84,7 @@ See [the SSH library guide](../ssh/overview.md) and
 ### @xec-sh/linux-fs {#xec-shlinux-fs}
 
 ```bash
-pnpm add --save-exact @xec-sh/linux-fs@0.13.7
+pnpm add --save-exact @xec-sh/linux-fs@0.13.8
 ```
 
 This optional package publishes a synced regular file on Linux x64 and arm64. `renameNoReplace` takes an open directory handle and two names in that directory. An existing destination returns `EEXIST`. A failed directory sync reports that publication already occurred. Callers can use that distinction to reconcile a record after an interruption.
@@ -95,7 +95,7 @@ This optional package publishes a synced regular file on Linux x64 and arm64. `r
 The DevOps operations library. Use it standalone in any project — no CLI required.
 
 ```bash
-pnpm add --save-exact @xec-sh/ops@0.13.7
+pnpm add --save-exact @xec-sh/ops@0.13.8
 ```
 
 ```typescript
@@ -146,7 +146,7 @@ const config = new ConfigurationManager({
 TUI components for building CLI interfaces — prompts, spinners, tables, colors.
 
 ```bash
-pnpm add --save-exact @xec-sh/kit@0.13.7
+pnpm add --save-exact @xec-sh/kit@0.13.8
 ```
 
 ```typescript
@@ -170,7 +170,7 @@ s.stop('Done!');
 Script loading, module resolution, REPL, TypeScript transformation.
 
 ```bash
-pnpm add --save-exact @xec-sh/loader@0.13.7
+pnpm add --save-exact @xec-sh/loader@0.13.8
 ```
 
 ```typescript
@@ -198,7 +198,7 @@ Vitest helpers for Docker/SSH/Kubernetes test environments. Vitest 5.1 is a
 required peer; run the following in a `*.test.ts` file with `pnpm exec vitest run`.
 
 ```bash
-pnpm add --save-exact -D @xec-sh/testing@0.13.7 vitest@^5.1.0
+pnpm add --save-exact -D @xec-sh/testing@0.13.8 vitest@^5.1.0
 ```
 
 ```typescript
@@ -217,7 +217,7 @@ describeSSH('SSH Tests', () => {
 The xec command-line tool — a thin wrapper over `@xec-sh/ops`.
 
 ```bash
-pnpm add --save-dev --save-exact @xec-sh/cli@0.13.7
+pnpm add --save-dev --save-exact @xec-sh/cli@0.13.8
 pnpm exec xec run deploy.ts
 pnpm exec xec on server-1 "docker-compose up -d"
 pnpm exec xec in my-container "npm test"

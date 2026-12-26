@@ -25,8 +25,8 @@
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "@xec-sh/cli": "npm:@xec-sh/cli@0.13.4",
-    "@xec-sh/core": "npm:@xec-sh/core@0.13.4",
+    "@xec-sh/cli": "npm:@xec-sh/cli@0.13.7",
+    "@xec-sh/core": "npm:@xec-sh/core@0.13.7",
     "typescript": "npm:@typescript/typescript6@6.0.2"
   },
   "engines": {

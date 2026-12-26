@@ -166,7 +166,7 @@ jobs:
           node-version: '24'
           
       - name: Install Xec
-        run: npm install -g --registry=https://registry.omnitron.dev/ @xec-sh/cli@0.13.7
+        run: npm install -g --registry=https://registry.omnitron.dev/ @xec-sh/cli@0.13.8
         
       - name: Install dependencies
         run: npm ci
@@ -769,7 +769,7 @@ stages:
   - deploy
 
 before_script:
-  - npm install -g --registry=https://registry.omnitron.dev/ @xec-sh/cli@0.13.7
+  - npm install -g --registry=https://registry.omnitron.dev/ @xec-sh/cli@0.13.8
   - npm ci
 
 validate:
@@ -834,7 +834,7 @@ pipeline {
     stages {
         stage('Setup') {
             steps {
-                sh 'npm install -g --registry=https://registry.omnitron.dev/ @xec-sh/cli@0.13.7'
+                sh 'npm install -g --registry=https://registry.omnitron.dev/ @xec-sh/cli@0.13.8'
                 sh 'npm ci'
             }
         }

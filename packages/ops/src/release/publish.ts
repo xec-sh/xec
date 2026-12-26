@@ -117,7 +117,8 @@ async function recordedUploads(directory: string, registry: string): Promise<Map
 }
 
 /** Poll every outstanding archive before sleeping, so one delayed scan cannot hide verified siblings. */
-async function confirmPublications(root: string, artifacts: ReleaseArtifact[], options: PublishReleaseOptions): Promise<void> {
+async function confirmPublications(root: string, artifacts: ReleaseArtifact[], options: PublishReleaseOptions,
+  mode: 'publish' | 'verify' = 'publish'): Promise<void> {
   const timeout = options.confirmationTimeoutMs ?? 30 * 60_000;
   const interval = options.confirmationIntervalMs ?? 15_000;
   if (!Number.isSafeInteger(timeout) || timeout < 0 || !Number.isSafeInteger(interval) || interval < 1)
@@ -142,13 +143,15 @@ async function confirmPublications(root: string, artifacts: ReleaseArtifact[], o
       if (channel !== artifact.version) {
         options.progress?.(`${artifact.name}@${artifact.version}: preserving newer ${tag}=${channel}`);
       }
-      await receipt(dirname(artifact.file), { name: artifact.name, integrity: artifact.integrity, state: 'registry-confirmed', registry, tag, channel });
+      if (mode === 'publish')
+        await receipt(dirname(artifact.file), { name: artifact.name, integrity: artifact.integrity, state: 'registry-confirmed', registry, tag, channel });
       pending.delete(artifact);
       options.progress?.(`Verified ${artifact.name}@${artifact.version}: downloaded SHA-512 matches the prepared archive`);
     }
     if (!pending.size) return;
     const now = Date.now(), remaining = deadline - now;
     const outstanding = [...pending].map(([artifact, state]) => `${artifact.name}@${artifact.version} (${state.waitingFor})`).join(', ');
+    if (mode === 'verify') throw new Error(`Published release is incomplete: ${outstanding}`);
     if (remaining <= 0) {
       const artifact = pending.keys().next().value!;
       const inspection = ['npm', 'view', `${artifact.name}@${artifact.version}`, 'version', 'dist.integrity', 'dist.tarball', 'dist-tags',
@@ -162,6 +165,23 @@ async function confirmPublications(root: string, artifacts: ReleaseArtifact[], o
     }
     await new Promise(resolve => setTimeout(resolve, Math.min(interval, remaining)));
   }
+}
+
+/** Verify a complete sealed batch through fresh consumer downloads. No uploads,
+ * channel changes, publisher login or publication journal writes are possible. */
+export async function verifyPublishedRelease(root: string, release: PreparedRelease,
+  options: Pick<PublishReleaseOptions, 'registry' | 'run' | 'env' | 'progress'> = {}): Promise<void> {
+  const run = options.run ?? releaseCommand;
+  await assertCleanReleaseTree(root, run);
+  if (!await assertReleaseHead(root, release.version, run)) throw new Error('Missing local release tag');
+  const saved = await loadPreparedRelease(root, release.version, run);
+  if (release.schema !== saved.schema || release.commit !== saved.commit || !Array.isArray(release.artifacts)
+      || release.artifacts.length !== saved.artifacts.length || saved.artifacts.some((item, index) => {
+        const expected = release.artifacts[index];
+        return !expected || expected.name !== item.name || expected.version !== item.version
+          || expected.integrity !== item.integrity || expected.file !== item.file;
+      })) throw new Error('Published verification inputs differ from the sealed release');
+  await confirmPublications(root, saved.artifacts, options, 'verify');
 }
 
 /** Check the complete batch and destination before any external publication or ref push. */

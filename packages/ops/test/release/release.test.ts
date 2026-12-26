@@ -11,7 +11,7 @@ import { windowsPackageManager } from '../../src/release/package-manager.js';
 import {
   planRelease, releaseNotes, releaseCommand, distributionTag, pushReleaseRefs, registryAddress, ensureReleaseTag, assertReleaseHead, artifactIntegrity, acquireReleaseLock, loadPreparedRelease,
   createGithubRelease, ReleaseCommandError, commitReleaseVersion, packReleaseArtifacts, validatePackedPackage,
-  verifyReleaseArtifact, verifyRemoteReleaseTag, publishPreparedRelease, discoverReleasePackages, prepareReleaseArtifacts, registryArtifactMatches, preflightPreparedRelease,
+  verifyReleaseArtifact, verifyRemoteReleaseTag, publishPreparedRelease, verifyPublishedRelease, discoverReleasePackages, prepareReleaseArtifacts, registryArtifactMatches, preflightPreparedRelease,
 } from '../../src/release/index.js';
 
 const directories: string[] = [];
@@ -50,13 +50,14 @@ describe('Windows package-manager argv execution', () => {
   });
 });
 
+const { packageManager } = JSON.parse(await readFile(new URL('../../../../package.json', import.meta.url), 'utf8')) as { packageManager: string };
 async function repository() {
   const root = await temporary();
   await releaseCommand(root, 'git', ['init', '--initial-branch', 'main']);
   await releaseCommand(root, 'git', ['config', 'user.name', 'Release Fixture']);
   await releaseCommand(root, 'git', ['config', 'user.email', 'fixture@example.invalid']);
   await writeFile(join(root, '.gitignore'), '.release-artifacts/\nnode_modules/\ndist/\n');
-  await writeFile(join(root, 'package.json'), JSON.stringify({ name: 'fixture', private: true, packageManager: 'pnpm@12.18.0' }));
+  await writeFile(join(root, 'package.json'), JSON.stringify({ name: 'fixture', private: true, packageManager }));
   await writeFile(join(root, 'pnpm-workspace.yaml'), "packages:\n  - 'packages/*'\n");
   for (const [name, dependencies] of [['a', {}], ['b', { '@fixture/a': 'workspace:*' }]] as const) {
     await mkdir(join(root, 'packages', name), { recursive: true });
@@ -86,6 +87,41 @@ async function prepared() {
   await ensureReleaseTag(root, release.version, runner.run);
   return { root, release, ...runner };
 }
+
+it('verifies all sealed registry bytes and channel with no uploads or journal writes', async () => {
+  const { root, release, run: real } = await prepared();
+  const journal = join(dirname(release.artifacts[0]!.file), 'publication.jsonl');
+  const downloaded: string[] = [], writes: string[] = [];
+  let missing = false, corrupt = false, channel = '1.0.0-rc.2';
+  const run: ReleaseCommand = async (cwd, executable, args, options) => {
+    if (executable !== 'npm') return real(cwd, executable, args, options);
+    if (args[0] !== 'view' && args[0] !== 'pack') { writes.push(args[0]!); throw new Error('Unexpected npm command'); }
+    const pkg = release.artifacts.find(item => args[1]?.startsWith(item.name + '@'))!;
+    if (args.includes('dist-tags')) return JSON.stringify({ rc: channel });
+    if (missing && pkg === release.artifacts[1]) throw new ReleaseCommandError('npm', 1, '{"error":{"code":"E404"}}', '');
+    if (args[0] === 'view') return JSON.stringify({ name: pkg.name, version: pkg.version, dist: { integrity: pkg.integrity } });
+    const directory = args[args.indexOf('--pack-destination') + 1]!;
+    expect(args[args.indexOf('--cache') + 1]).toBe(join(directory, 'cache'));
+    expect(args).toContain('--ignore-scripts');
+    downloaded.push(pkg.name);
+    const destination = join(directory, 'verify.tgz');
+    if (corrupt) await writeFile(destination, 'wrong archive');
+    else await copyFile(pkg.file, destination);
+    return JSON.stringify([{ filename: 'verify.tgz' }]);
+  };
+  await verifyPublishedRelease(root, release, { run });
+  expect(downloaded).toEqual(release.artifacts.map(item => item.name));
+  await expect(verifyPublishedRelease(root, { ...release, artifacts: release.artifacts.slice(1) }, { run })).rejects.toThrow('inputs differ');
+  missing = true;
+  await expect(verifyPublishedRelease(root, release, { run })).rejects.toThrow('incomplete');
+  missing = false;
+  channel = '1.0.0-rc.0';
+  await expect(verifyPublishedRelease(root, release, { run })).rejects.toThrow('rc channel');
+  corrupt = true;
+  await expect(verifyPublishedRelease(root, release, { run })).rejects.toThrow('Downloaded registry archive differs');
+  expect(writes).toEqual([]);
+  await expect(readFile(journal)).rejects.toMatchObject({ code: 'ENOENT' });
+}, 30_000);
 
 describe('release preparation execution context', () => {
   it.each([undefined, 1_234_567])('forwards the selected build timeout (%s) while preserving the default', async timeoutMs => {

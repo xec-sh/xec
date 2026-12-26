@@ -1,5 +1,6 @@
 import type { ReleaseCommand } from './command.js';
 
+import semver from 'semver';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { rm, mkdtemp, writeFile } from 'node:fs/promises';
@@ -72,12 +73,19 @@ export async function createGithubRelease(root: string, version: string, reposit
   const tag = releaseTag(version), prerelease = distributionTag(version) !== 'latest';
   const tags = await run(root, 'gh', ['api', '--paginate', `repos/${repository}/releases`, '--jq', '.[].tag_name']);
   let failure: unknown;
-  if (!tags.split(/\r?\n/).includes(tag)) {
+  const published = tags.split(/\r?\n/);
+  if (!published.includes(tag)) {
+    // Repairing a historical entry must not displace the current stable release.
+    const newer = published.some(name => {
+      if (!name.startsWith('v')) return false;
+      const candidate = semver.valid(name.slice(1));
+      return candidate && !semver.prerelease(candidate) && semver.gt(candidate, version);
+    });
     const directory = await mkdtemp(join(tmpdir(), 'xec-release-notes-'));
     try {
       const file = join(directory, 'notes.md'); await writeFile(file, notes, { mode: 0o600 });
       await run(root, 'gh', ['release', 'create', tag, '--repo', repository, '--verify-tag', '--title', tag, '--notes-file', file,
-        ...(prerelease ? ['--prerelease', '--latest=false'] : [])]);
+        ...(prerelease ? ['--prerelease'] : []), ...(prerelease || newer ? ['--latest=false'] : [])]);
     } catch (error) { failure = error; }
     finally { await rm(directory, { recursive: true, force: true }); }
   }
