@@ -37,19 +37,40 @@ test('homepage is a real, keyboard-operable execution reference', async ({ page,
 });
 
 test('theme is persistent and system mode follows the OS', async ({ page }) => {
+  const icon = (scheme: string) => page.locator(`[data-theme-icon="${scheme}"]`);
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-prism-color-scheme', 'light');
+  await expect(icon('light')).toBeVisible();
   await page.getByRole('button', { name: 'Color theme: system' }).click();
-  await page.getByRole('menuitem', { name: 'Dark', exact: true }).click();
+  await expect(page.getByRole('menuitemradio', { name: 'System' })).toBeChecked();
+  await page.getByRole('menuitemradio', { name: 'Dark', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-prism-color-scheme', 'dark');
-  await page.reload();
+
+  // Let the inline Prism initializer run, but hold the client until the SSR preview is checked.
+  let resume!: () => void;
+  const paused = new Promise<void>(resolve => { resume = resolve; });
+  await page.route('**/assets/*.js', async route => { await paused; await route.continue(); });
+  try {
+    await page.reload({ waitUntil: 'commit' });
+    await expect(page.getByRole('button', { name: 'Color theme', exact: true })).toBeDisabled();
+    await expect(icon('dark')).toBeVisible();
+    await expect(icon('light')).toBeHidden();
+  } finally {
+    resume();
+    await page.unrouteAll({ behavior: 'wait' });
+  }
   await expect(page.locator('html')).toHaveAttribute('data-prism-color-scheme', 'dark');
   await page.getByRole('button', { name: 'Color theme: dark' }).click();
-  await page.getByRole('menuitem', { name: 'System', exact: true }).click();
+  await expect(page.getByRole('menuitemradio', { name: 'Dark' })).toBeChecked();
+  await expect(icon('dark')).toBeVisible();
+  await page.getByRole('menuitemradio', { name: 'System', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-prism-color-scheme', 'light');
+  await expect(icon('light')).toBeVisible();
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(page.locator('html')).toHaveAttribute('data-prism-color-scheme', 'dark');
+  await expect(icon('dark')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Color theme: system' })).toBeVisible();
 });
 
 test('search loads the generated local index and restores focus on Escape', async ({ page }) => {
@@ -184,7 +205,7 @@ test('visual evidence covers coherent light/dark themes, mobile and file-tree do
     contentType: 'application/json',
   });
   await page.getByRole('button', { name: 'Color theme: system' }).click();
-  await page.getByRole('menuitem', { name: 'Dark', exact: true }).click();
+  await page.getByRole('menuitemradio', { name: 'Dark', exact: true }).click();
   await expect(page.locator('.xec-site')).toHaveCSS('background-color', 'rgb(16, 17, 22)');
   await primary.blur();
   await page.mouse.move(0, 0);

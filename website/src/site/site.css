@@ -140,6 +140,11 @@ summary {
   align-items: center;
   gap: 8px;
 }
+/* Prism sets the effective scheme before paint. The menu shows the saved preference. */
+:root[data-prism-color-scheme='dark'] [data-theme-icon='light'],
+:root:not([data-prism-color-scheme='dark']) [data-theme-icon='dark'] {
+  display: none;
+}
 .search-trigger kbd {
   font: 12px var(--xec-mono);
   min-width: 21px;

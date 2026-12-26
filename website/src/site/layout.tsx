@@ -57,7 +57,7 @@ export function SiteLayout({ children, document: doc, documents, config }: Lumen
               <SearchTrigger />
             </PortalIslandHost>
             <PortalIslandHost islandId="theme" component="ThemeSelector" hydrate="load" props={{}}>
-              <ThemeSelector />
+              <ThemeSelector preview />
             </PortalIslandHost>
             <Button className="source-link" component="a" href="https://github.com/xec-sh/xec" target="_blank" rel="noopener noreferrer" size="small">
               GitHub ↗
