@@ -2,11 +2,13 @@
 
 Workflow and operations tooling built on Xec Core: pipelines, deployment strategies, configuration, secrets, target discovery, and resumable package releases.
 
+Use the [private registry reader setup](https://xec.sh/docs/introduction/installation#project-installation) before installing.
+
 ```sh
-npm install @xec-sh/ops
+npm install --save-exact @xec-sh/ops
 ```
 
-Requires Node.js 20 or later. Operations reuse Core execution and cancellation, Loader scripting, and Kit presentation.
+Use Node.js 20.19.0 or later to satisfy Core's runtime requirement. Operations reuse Core execution and cancellation, Loader scripting, and Kit presentation.
 
 ## Orchestrate a workspace
 
@@ -55,6 +57,10 @@ Use the [release API and CLI workflow](https://xec.sh/docs/ops/release) for prep
 
 ## Cancellation
 
-The CLI passes a Core cancellation scope through commands and cooperative callbacks. Awaited actions release their owned resources before exit, within a bounded grace period. Cleanup commands use `withoutCancellation` with their own budget; unrelated work is not cancelled.
+The CLI passes a Core cancellation scope through commands and cooperative
+callbacks. The first termination signal waits for active commands and resource
+cleanup. Cleanup commands can use `withoutCancellation` with their own deadlines.
+A second signal forces exit and may leave cleanup incomplete. Check resource
+ownership and remote results before retrying an interrupted operation.
 
 [Documentation](https://xec.sh/docs/ops) · [Pipelines](https://xec.sh/docs/ops/pipeline) · [Release workflow](https://xec.sh/docs/ops/release) · [MIT license](../../LICENSE)

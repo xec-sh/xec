@@ -56,7 +56,7 @@ interface ReleaseOptions {
 async function runRelease(version: string | undefined, values: ReleaseOptions): Promise<void> {
   if (values.registry !== projectRegistry) throw new Error('Xec packages require ' + projectRegistry);
   if (values.managedRegistry && (!values.registryOnly || !values.resume || values.workspace ||
-      process.env.CI || process.env.GITHUB_ACTIONS || !version || !/^\d+\.\d+\.\d+$/.test(version)))
+      process.env['CI'] || process.env['GITHUB_ACTIONS'] || !version || !/^\d+\.\d+\.\d+$/.test(version)))
     throw new Error('--managed-registry needs a stable local --resume --registry-only release outside CI');
   if (values.registryOnly) {
     if (!values.resume) throw new Error('--registry-only requires --resume on an exact local tag');

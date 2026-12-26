@@ -10,7 +10,7 @@
 #   strategy:
 #     matrix:
 #       node-version: ['22.18', '24']
-# engines declares >=22, so 22.x is the floor worth proving.
+# The installed CLI requires Node.js 22.18 or later.
 
 name: test
 
@@ -41,7 +41,7 @@ jobs:
       # The runner has Docker, so the SSH fixture gate would otherwise try to
       # build and boot the fixture containers inside the unit tier — minutes
       # of image builds, and a beforeAll failure when they don't come up.
-      # Fixture-backed suites belong to the future integration job.
+      # Fixture-backed suites run in integration.yml.
       SKIP_SSH_DOCKER_TESTS: 'true'
     steps:
       - uses: actions/checkout@v4
@@ -74,8 +74,7 @@ jobs:
         run: pnpm run audit:deps
 
       - name: Published Xec bootstrap before building candidate packages
-        run: |
-          node --test scripts/test/repository-bootstrap.test.js .xec/tests/package-build.test.js .xec/tests/managed-publisher.test.js
+        run: pnpm exec xec verify --ci
 
       - name: build
         id: build
@@ -130,9 +129,8 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: pnpm --filter @xec-sh/testing test
 
-      # The CLI's docker-free tier. test/commands and test/docker-services
-      # spawn containers and kind clusters — they belong to the future
-      # integration job.
+      # Selected CLI contracts run without Docker. Tests that need containers
+      # or kind clusters run separately in integration.yml.
       - name: cli unit
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: >
@@ -152,7 +150,7 @@ jobs:
           test/commands/docker-prune.test.ts
 
       # Every code example in the documentation, compiled against the real
-      # published types plus the globals a script receives. An example that
+      # built workspace types plus the globals a script receives. An example that
       # names something the API does not have is a defect the reader hits
       # and the page never admits to.
       - name: doc examples
@@ -224,7 +222,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: Published Xec bootstrap before building candidate packages
-        run: node --test scripts/test/repository-bootstrap.test.js .xec/tests/package-build.test.js
+        run: pnpm exec xec verify --ci
 
       - name: Prepare a release and resume from its frozen workspace
         shell: bash

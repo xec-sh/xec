@@ -18,9 +18,8 @@ published release. A global installation is useful for ad hoc terminal work.
   workflow runs on Linux and Windows; that is not a claim that every native
   target is tested on every OS in each CI run.
 - Use npm or pnpm. A contributing checkout uses the version in `packageManager`.
-- SSH needs a reachable server, credentials and a host-key policy. The published 0.13.0
-  packages use the owned `@xec-sh/ssh` client; an external OpenSSH executable
-  is not required for command execution.
+- SSH needs a reachable server, credentials and a host-key policy. The
+  `@xec-sh/ssh` package handles connections without a system OpenSSH client.
 - Docker operations need a reachable Docker daemon and Docker CLI. Kubernetes
   operations need `kubectl`, a context and suitable cluster permissions.
 
@@ -29,6 +28,19 @@ The CLI loads TypeScript; running it does not require a global `tsx` or
 TypeScript check separately.
 
 ## Project installation {#project-installation}
+
+Xec packages come from the private registry. Obtain a reader account, then
+set the `@xec-sh` scope and authenticate in your user profile. Keep credentials
+out of project files. CI should use its own read-only session.
+
+```bash
+npm config set @xec-sh:registry https://registry.omnitron.dev/ --location=user
+npm login --auth-type=legacy --registry=https://registry.omnitron.dev/
+npm whoami --registry=https://registry.omnitron.dev/
+```
+
+If the registry returns HTTP 401, renew your reader session. For a missing
+version, ask the registry operator to check its availability.
 
 In an existing Node.js project:
 
@@ -70,6 +82,8 @@ Install the package that owns the capability you need:
 | Package | Responsibility |
 | --- | --- |
 | `@xec-sh/core` | Local, SSH, Docker and Kubernetes command execution |
+| `@xec-sh/ssh` | SSH connections, channels, SFTP and forwarding |
+| `@xec-sh/linux-fs` | Atomic no-replace file publication and Linux tree verification |
 | `@xec-sh/ops` | Configuration, tasks, pipelines, workflows and releases |
 | `@xec-sh/loader` | Script/module loading and runtime utilities |
 | `@xec-sh/kit` | Terminal prompts, progress and formatting |
@@ -124,10 +138,14 @@ lockfile that already pins `@xec-sh/cli` and an `inspect.ts` file:
 FROM node:24-alpine
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci
-COPY . .
+RUN --mount=type=secret,id=npmrc,target=/root/.npmrc,required=true npm ci
+COPY inspect.ts ./
 CMD ["npm", "exec", "--", "xec", "run", "inspect.ts"]
 ```
+
+Pass the reader profile as a BuildKit secret during installation, for example
+`docker build --secret id=npmrc,src="$HOME/.npmrc" .`. Use a profile dedicated
+to the build and exclude credentials from the build context.
 
 A container does not gain Docker-daemon or cluster access automatically. Grant
 those capabilities only when the workflow requires them.
@@ -139,10 +157,12 @@ git clone https://github.com/xec-sh/xec.git
 cd xec
 corepack enable
 pnpm install --frozen-lockfile
+pnpm exec xec verify
 pnpm build
 ```
 
-The development repository pins a published Xec for its own `.xec` project
+Install Bun for Kit. Full workspace builds also require Zig 0.15.2 to build
+the Linux helpers. The development repository pins a published Xec for its own `.xec` project
 commands. Building candidate packages tests the product being developed; it is
 not a prerequisite for the published CLI to manage the repository. Follow the
 repository's current [contribution guide](https://github.com/xec-sh/xec/blob/main/CONTRIBUTING.md)

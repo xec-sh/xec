@@ -12,7 +12,8 @@ and shows how to select a remote target explicitly. Use Node.js 22.18.0 or later
 
 ## Install in your project {#installation}
 
-In a directory containing `package.json`:
+Configure the [private registry reader](./installation.md#project-installation)
+in your user profile. Run the following in a directory containing `package.json`.
 
 ```bash
 npm install --save-dev --save-exact @xec-sh/cli

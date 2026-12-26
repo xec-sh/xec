@@ -35,7 +35,9 @@ A finding or an incomplete response fails the check.
 From a clean checkout, prepare the release with read access. Review the
 commit, local tag and archive digests. Only the publisher can run the
 second command. Use a separate npm user configuration for that step.
-These commands leave remote Git refs unchanged.
+Registry-only publication needs the exact local tag and read access to `origin`.
+The remote tag may be absent. A conflicting tag blocks the upload. These
+commands leave remote Git refs unchanged.
 
 ```sh
 pnpm exec xec release "$VERSION" --prepare
@@ -97,6 +99,7 @@ Xec can orchestrate a workspace runner such as Turborepo. Keep the package graph
 | --- | --- |
 | [@xec-sh/core](packages/core) | Command execution, target adapters, results and process lifetimes |
 | [@xec-sh/ssh](packages/ssh) | SSH connections, channels, SFTP and forwarding |
+| [@xec-sh/linux-fs](packages/linux-fs) | Atomic no-replace file publication and tree verification on Linux |
 | [@xec-sh/cli](apps/xec) | The `xec` command and project integration |
 | [@xec-sh/ops](packages/ops) | Pipelines, deployment strategies, configuration, and release tooling |
 | [@xec-sh/kit](packages/kit) | Terminal UI components and formatting |
@@ -107,12 +110,18 @@ Docker and Kubernetes operations require their respective `docker` and `kubectl`
 
 ## Develop
 
-Use the pnpm version in `packageManager` and install Bun for Kit's build and examples. The root dependencies pin the published Xec CLI; `.xec` owns repository commands and tasks, while Turbo owns the package DAG and cache. Building the candidate CLI is not a prerequisite for running repository automation.
+Use the pnpm version in `packageManager` and install Bun for Kit's build and
+examples. A full build also needs Zig 0.15.2 for the Linux helpers. The root
+dependencies pin the published Xec CLI. It can run the repository's `.xec`
+commands and tasks before the candidate CLI is built. Turbo owns the package
+graph and cache.
 
 ```sh
 corepack enable
 pnpm install --frozen-lockfile
 pnpm exec xec inspect tasks
+pnpm exec xec verify
+pnpm exec xec verify --ci --dry-run
 pnpm build
 pnpm --filter @xec-sh/core test:unit
 pnpm --filter @xec-sh/kit test
@@ -121,6 +130,12 @@ pnpm typecheck
 pnpm lint
 pnpm docs:check
 ```
+
+`pnpm verify` runs the same offline checks as `pnpm exec xec verify`. They
+type-check project automation and exercise the command and managed publisher
+with local fixtures. `--ci` adds build and release fixtures that require Bun,
+Git and registry read access. `--dry-run` prints the selected steps as JSON.
+Each step has a deadline. Failure or cancellation stops the queue.
 
 `check:ssh` runs the SSH contracts, native transport checks and packed security checks through one Xec task. A failed step stops the task on every platform.
 

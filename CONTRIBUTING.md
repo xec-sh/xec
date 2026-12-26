@@ -9,8 +9,10 @@ cancellation and resource-ownership contracts across those environments.
 ## Getting started
 
 Use the Node version supported by the CLI (`apps/xec/package.json`) and the pnpm
-version pinned by the root `packageManager`. Docker and Kubernetes are needed
-only for the integration suites that use them.
+version pinned by the root `packageManager`. Sign in with a
+[private registry reader](./README.md#private-packages) before installing.
+Use Bun for Kit and Zig 0.15.2 for the Linux helpers. Docker and Kubernetes
+are needed only for the integration suites that use them.
 
 ```bash
 git clone https://github.com/xec-sh/xec.git
@@ -18,6 +20,7 @@ cd xec
 pnpm install --frozen-lockfile
 pnpm exec xec --version
 pnpm exec xec inspect tasks
+pnpm exec xec verify
 ```
 
 The root dependencies pin the **published** CLI, Ops and Kit independently of the
@@ -25,11 +28,25 @@ workspace packages. This driver manages the checkout before the candidate CLI
 has been built. Do not replace it with `apps/xec/bin/xec` to bootstrap repository
 operations; that entry point is the product under test.
 
+`pnpm verify` invokes the same installed driver. The default checks run offline
+after installation. They type-check the repository commands and exercise the
+verification and managed publisher contracts with local fixtures. The publisher
+fixture uses a synthetic identity and never requests a controller session.
+
+Use `pnpm exec xec verify --ci --dry-run` for the ordered JSON plan. Its
+`steps` list includes the command, arguments and deadline in milliseconds for each
+check. Remove `--dry-run` to add the package-build and release fixtures, including
+a temporary pnpm install that can require registry read access. Each child
+finishes before the next one starts. The first failure or cancellation stops
+the queue. CI runs this before its separate full build and platform suites.
+
 ## Project structure
 
 | Path | Responsibility |
 | --- | --- |
 | `packages/core` | Execution engine, adapters, streams and resource lifecycle |
+| `packages/ssh` | SSH transport, SFTP and forwarding |
+| `packages/linux-fs` | Linux no-replace publication and tree verification |
 | `packages/ops` | Configuration, tasks, pipelines, deployment and release operations |
 | `packages/kit` | Terminal interactions and presentation |
 | `packages/loader` | Script loading and module resolution |
@@ -162,10 +179,12 @@ pnpm release VERSION --dry-run
 pnpm release VERSION --prepare
 ```
 
-Preparation builds an isolated committed snapshot, validates exports and
-packages, and checks the packed SSH runtime. It does not publish or push.
-After candidate acceptance, the release operator runs
-`pnpm release VERSION --resume` to publish the exact saved archives.
+Preparation commits package versions and pending changelog entries, builds an
+isolated snapshot, validates exports and checks the packed Core/SSH pair and
+Linux helpers. It creates a local tag without publishing or pushing.
+After acceptance, `pnpm release VERSION --resume --registry-only` publishes
+the sealed archives to the private registry. A full `--resume` also pushes
+the release refs and creates the GitHub release.
 
 Read [Verified package releases](./website/docs/ops/release.md) for authentication,
 partial publication, GitHub-only recovery and tag handling. Inspect and resume

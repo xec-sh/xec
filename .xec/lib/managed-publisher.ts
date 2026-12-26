@@ -13,7 +13,7 @@ const scope = '--@xec-sh:registry=' + privateRegistry;
 // login runs with the controller credential. Never attach its output or the
 // npm profile error to diagnostics.
 async function publisherSession(): Promise<string> {
-  if (process.env.GITHUB_ACTIONS || process.env.CI || process.platform === 'win32')
+  if (process.env['GITHUB_ACTIONS'] || process.env['CI'] || process.platform === 'win32')
     throw new Error('Managed publication requires the local operator');
   const launcher = join(homedir(), '.omnitron/runtime/bin/omnitron');
   const npm = join(dirname(process.execPath), '../lib/node_modules/npm');

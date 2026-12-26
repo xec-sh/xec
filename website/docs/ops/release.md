@@ -12,27 +12,34 @@ do not load release automation. Install the published Ops package before using t
 
 ## Release Xec {#release-xec}
 
-`release` is this repository's dynamic command in `.xec/commands/release.ts`,
-not a global built-in. `pnpm release` and `xec release` invoke the same recipe
+This repository defines `release` in `.xec/commands/release.ts`.
+`pnpm release` and `pnpm exec xec release` invoke the same recipe
 when run in this checkout. Other projects register their own recipe using the
 shared Ops API.
 
 The recipe declares arguments and options through Xec's project command API.
-Run `xec release --help` for generated usage and defaults. Unknown options,
+Run `pnpm exec xec release --help` for generated usage and defaults. Unknown options,
 extra arguments and mutually exclusive modes are rejected before release work
-begins; the recipe does not maintain a second command-line parser.
+begins. The recipe uses the built-in parser.
 
-Use Node.js, the pnpm version in `packageManager`, Git, npm, and `tar`. Xec's
-build also needs Bun. GitHub publication additionally needs an authenticated
-`gh` CLI. Run from a clean, committed checkout on the intended release branch.
-For an interactive public npm release, the publisher checks the current npm identity before pushing the release refs when archives still need uploading. If the session expired, run `npm login --auth-type=web --registry=https://registry.npmjs.org/` and `npm whoami --registry=https://registry.npmjs.org/`. An authenticated account still needs write access to each destination package or scope.
+Use Node.js 22.18 or later, the pnpm version in `packageManager`, Git, npm,
+`tar`, Bun and Zig 0.15.2. GitHub publication also needs an authenticated
+`gh` CLI. Run from a clean checkout of the intended release branch. If the
+current installation serves applications, use a separate release checkout.
 
-Install the frozen dependencies in a separate checkout when the current installation serves applications. The root manifest pins published Xec CLI, Ops and Kit with explicit npm dependencies. Those installed packages run the project recipe; the candidate CLI is built only as a release artifact. No local CLI build is required to start. Xec 0.13.1 is published. The commands below use `0.13.2` as an illustrative next version; choose the actual unused version for your release.
+Xec publishes `@xec-sh` packages with restricted access only at
+`https://registry.omnitron.dev/`. Authenticate as a reader in your user profile.
+Keep credentials outside the repository. Set `VERSION` to the reviewed, unused
+version. The frozen installation supplies the pinned published CLI, Ops and
+Kit that execute these commands before the candidate CLI has been built.
 
 ```bash
+npm login --auth-type=legacy --registry=https://registry.omnitron.dev/
+npm whoami --registry=https://registry.omnitron.dev/
 pnpm install --frozen-lockfile
-pnpm release 0.13.2 --dry-run
-pnpm release 0.13.2 --prepare
+pnpm exec xec verify
+pnpm release "$VERSION" --dry-run
+pnpm release "$VERSION" --prepare
 ```
 
 The dry run reads local evidence only. It reports package inventory,
@@ -40,18 +47,23 @@ source commit and blockers, with a nonzero exit code for a dirty tree or a
 conflicting release. It does not run hooks, create a lockfile, build, tag, push,
 or contact a registry. Remote readiness is checked during execution.
 
-`--prepare` commits only the synchronized public package versions, preserving
-`workspace:` dependency declarations in source. Normal Git commit hooks still
-apply. It installs the frozen lockfile without install scripts in a new temporary
-snapshot, builds every public workspace, and packs in dependency order. Core and
-SSH use the normal package build and pack path; no prepack source copy or bundled
-ssh2 dependency is created. Before sealing the release, the recipe installs both
-exact archives together in a clean offline consumer, checks their public type
-boundary, and runs hostile-peer and SFTP failure cases. Native crypto and rekey
-regressions remain separately owned source checks. Resume verifies the
-identity and SHA-512 of those sealed bytes. Preparation builds the packages and
-runs the configured archive acceptance checks. The full repository tests, lint
-and documentation checks belong to qualification/CI, not each npm upload.
+`--prepare` commits the synchronized package versions and pending changelog
+entries, preserving `workspace:` declarations in source. Normal commit hooks
+still apply. It installs the frozen lockfile without lifecycle scripts in a
+temporary snapshot, builds every publishable workspace and packs in dependency
+order. Before sealing, the recipe checks the archives in temporary consumers.
+
+- The exact Core and SSH pair must pass the public type boundary, hostile-peer
+  and SFTP failure checks. Native crypto and rekey tests run separately.
+- For `@xec-sh/linux-fs`, the verifier compares packed bytes with build outputs,
+  checks executable modes and static ELF headers for x64 and arm64, and runs
+  the package's rename and tree tests. CI also exercises the packed helpers
+  on native Linux runners for both architectures.
+
+Preparation creates a local tag after acceptance. Resume verifies the identity
+and SHA-512 of the sealed bytes. Qualify the candidate with the relevant
+tests, lint and documentation checks separately before publication.
+
 The version change refreshes pnpm's workspace metadata from the frozen lockfile with lifecycle scripts disabled. Package compilation takes place in the temporary checkout. If a previous preparation ended with `ERR_PNPM_VERIFY_DEPS_BEFORE_RUN`, run `pnpm install --frozen-lockfile` in the tagged checkout, then resume the same version. The saved archives are verified again.
 
 All archives must pass identity, dependency and exported-entry checks before the
@@ -72,16 +84,49 @@ Archives are read-only and checked by SHA-512 on every resume. A different
 archive for an already published version is a conflict, even if its source
 looks equivalent. Rebuilding a missing archive is not proof of equivalence.
 
-After reviewing the candidate and its required tests, the operator can publish:
+### Publish to the private registry {#private-registry}
+
+After acceptance, inspect the registry-only plan. Use a separate authorized
+publisher profile for the upload if you manage credentials yourself.
 
 ```bash
-pnpm release 0.13.2 --resume
+pnpm release "$VERSION" --resume --registry-only --dry-run
+pnpm release "$VERSION" --resume --registry-only
+```
+
+Execution requires the exact local tag and read access to `origin`. A missing
+remote tag is allowed. A remote tag at a different commit blocks publication.
+The command leaves remote refs and GitHub releases unchanged. It rejects
+`--prepare`, `--skip-npm`, `--github-only` and `--notes-from` in this mode.
+
+For a stable version on a local Omnitron controller with the publisher role,
+keep the reader profile active and use the following command instead of
+switching profiles.
+
+```bash
+pnpm release "$VERSION" --resume --registry-only --managed-registry
+```
+
+Only a verified upload of a sealed `@xec-sh` archive receives a temporary
+publisher profile. Reads and verification use the original profile. Managed
+publication requires the installed controller and a local checkout. It refuses
+Windows, CI, prereleases and `--workspace`. Add `--dry-run` to inspect the
+plan without requesting a publisher session.
+
+### Complete a GitHub and registry release {#full-release}
+
+When the release includes GitHub, run the full recipe with the required
+registry and GitHub permissions.
+
+```bash
+pnpm release "$VERSION" --resume
 ```
 
 This pushes only the exact release commit and selected annotated tag, atomically,
 without force or `--tags`. Divergent historical tags do not participate. An
-already advanced remote branch is preserved on resume. npm uses the prepared
-archives; GitHub release notes use the committed changes and package inventory.
+already advanced remote branch is preserved on resume. npm uploads the prepared
+archives to the private registry. GitHub release notes use the committed changes
+and package inventory.
 
 If pushing separately, push the reviewed commit and tag, then use
 `--resume --no-push`. `--github-only` requires the exact version and a clean
@@ -89,7 +134,7 @@ checkout of its release commit; it completes GitHub without republishing npm.
 `--notes-from <full-commit>` selects the published ancestor used as the release
 notes baseline. Xec verifies that it is a full commit and an ancestor; the caller
 is responsible for choosing the published baseline. Without it, notes explicitly
-cover committed history, not a guessed release delta. The pinned 0.13.1 driver
+cover committed history, not a guessed release delta. The driver
 bounds generated notes to complete commit entries within GitHub's body limit,
 preserves source and package identity, and links to the full history. Oversized
 supplied notes are rejected before remote writes.
@@ -119,18 +164,12 @@ the new tag and gain a link for that release. Markdown examples inside fenced
 code blocks are not release headings. Publication and resume never rewrite
 changelogs or change accepted archives.
 
-The currently pinned **0.13.1** driver predates this behavior: its version commit
-changes manifests only. For the 0.13.2 bootstrap, the reviewed source commit
-classifies changelog entries before preparation. After adopting the published
-0.13.2 driver, future preparations perform the transition automatically. Do not
-run the checkout's candidate CLI to bootstrap its own release.
-
 ## Published driver and producer reuse {#published-driver}
 
-This repository pins published Xec **0.13.1**. Its recipe still uses
-`verifyArtifact` to run the installed Core/SSH pair check before sealing the
-accepted release. It does not yet opt into retained-producer reuse. Do not infer
-that updating the driver alone changes the repository's acceptance policy.
+The root manifest identifies the pinned published driver. This repository uses
+`verifyArtifact` for the Core/SSH pair and Linux helpers before sealing the
+accepted release. Retained-producer reuse requires separate adoption by the
+recipe.
 
 The 0.13.0 Ops API provides `RELEASE_PRODUCER_PROTOCOL === 1` and an optional
 `retainProducer` contract for recipes that explicitly adopt it. It saves
@@ -187,25 +226,20 @@ release operator. The local writer lock protects one checkout only; it is not a
 distributed lock. Consumers may observe a partially published batch until recovery
 finishes. Unknown outcomes are never reported as a complete release.
 
-Use npm/gh login or supported environment credentials. Tokens are not accepted as
-release command flags. The retired `.xec-release.json` hook/skip configuration
-is no longer used; repository-specific validation belongs in the preparation
-recipe. In an interactive terminal, an npm authentication challenge opens the native
-npm flow. When npm offers to remember the current IP and token for five minutes,
-select that option in the browser to authorize subsequent uploads during the window.
-Xec asks npm to authenticate again if the registry challenges a later upload.
-A numeric OTP supplied through the programmatic callback stays in memory for this
-batch and is refreshed on rejection. Receipts contain package identities and checksums.
-[npm browser authorization](https://github.blog/changelog/2022-07-26-general-availability-of-improved-2fa-experience-in-npm/).
+Use the authorized npm or GitHub profile for the selected stage. Xec does not
+accept tokens as release flags. If authentication fails, retain the receipts,
+renew the appropriate session and resume the same prepared release. For a
+managed upload, check the local controller's publisher role without exporting
+the credential.
 
 ### An upload is still awaiting the registry {#an-upload-is-still-awaiting-the-registry}
 
-npm scans new uploads before they become public. An accepted upload or HTTP
-409 can precede a successful read by minutes. Xec records each accepted upload and
-immediately submits the next archive in dependency order. Registry scans can run
-at the same time. After submission, Xec polls the outstanding batch for up to
-30 minutes. An unverified version reservation or an older receipt with an ambiguous
-outcome is checked before any further submission. Resume reconciles recorded uploads.
+A successful upload response or HTTP 409 can precede a successful read.
+Xec records accepted uploads and submits the next archive in dependency order.
+After submission it polls the outstanding batch for up to 30 minutes. An
+unverified version reservation or an earlier ambiguous outcome is checked
+before further submission. Resume reconciles the recorded uploads.
+
 A matching SHA-512 and release channel
 are required before a package is confirmed. The publisher downloads by exact
 package name and version from a fresh npm cache. If the version metadata is
@@ -213,19 +247,12 @@ visible but that download reports `ETARGET`, the progress line shows
 `npm version index`. Xec waits for consumers to be able to resolve the version
 and continues with the original upload receipt.
 
-Use `npm stage list <package>` with npm 11.15 or later to inspect a maintainer
-approval queue. When an entry is visible, inspect its version and tag and compare
-the downloaded tarball with the sealed archive before approving that stage with
-2FA. An empty list can also accompany publish-time scanning. Confirmation requires the exact-version metadata, a fresh download with the sealed
-SHA-512 and the expected channel or a newer release on that channel.
-
 An updated checkout of the release tool can resume an older tagged checkout
 with `pnpm release <version> --resume --workspace <tagged-checkout>`. The selected
 checkout supplies the immutable tag, prepared archives and publication receipts.
 The release tool verifies them before dispatch. Use `--no-push` when the release
 tag already exists on the remote. With GitHub publication enabled, the selected
 checkout's `origin` identifies the repository for the release notes.
-[Registry scanning](https://github.blog/changelog/2026-07-28-npm-publish-time-malware-scanning-and-dual-use-metadata/)
 
 ### Resume when GitHub rejects the SSH key {#resume-when-github-rejects-the-ssh-key}
 
@@ -242,7 +269,7 @@ checkout holding the prepared archives.
   export GIT_CONFIG_COUNT=1
   export GIT_CONFIG_KEY_0='url.https://github.com/.insteadOf'
   export GIT_CONFIG_VALUE_0='git@github.com:'
-  pnpm release 0.13.2 --resume
+  pnpm release "$VERSION" --resume
 )
 ```
 
@@ -254,6 +281,10 @@ one shell and its children.
 Add `.release-artifacts/` to that repository's `.gitignore`. The release module
 uses pnpm's workspace discovery and never parses workspace globs itself. Public
 package dependency cycles and packages outside the checkout are rejected.
+
+The following example uses the generic Ops defaults for a workspace that
+publishes to public npm. The Xec repository binds the private registry and
+restricted access in its own recipe.
 
 ```typescript
 import {
@@ -362,9 +393,15 @@ package build graph and cache.
 ```sh
 pnpm install --frozen-lockfile
 pnpm exec xec inspect tasks
+pnpm exec xec verify --ci --dry-run
 pnpm exec xec release --list-packages
 pnpm exec xec run build
 ```
+
+The `verify` command previews its steps as JSON with `--dry-run`. By default
+it runs offline project type checks and local contract tests. `--ci` extends
+them with build and release fixtures, which can require registry read access.
+Failure or cancellation stops the sequence before any later check starts.
 
 Consumer repositories register their own `.xec/commands/release.ts` and compose
 the published release functions with their qualification policy. Keep

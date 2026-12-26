@@ -33,11 +33,12 @@ Steps run only when their dependencies complete:
 ```typescript
 import { Pipeline } from '@xec-sh/ops';
 
-Pipeline.create('build')
+await Pipeline.create('build')
   .step('a', { run: 'echo a' })
   .step('b', { run: 'echo b', dependsOn: ['a'] })
   .step('c', { run: 'echo c', dependsOn: ['a'] })  // b and c can run in parallel
   .step('d', { run: 'echo d', dependsOn: ['b', 'c'] }) // waits for both
+  .run({}, { concurrency: 2 });
 ```
 
 ### Matrix Builds {#matrix-builds}
@@ -48,13 +49,13 @@ import { Pipeline } from '@xec-sh/ops';
 
 const result = await Pipeline.create('example')
   .step('test', {
-  run: 'pnpm test',
-  matrix: {
-    node: ['22', '24'],
-    os: ['linux', 'macos'],
-  },
-})
-// Creates four parameter combinations on the current executor.
+    run: 'pnpm test',
+    matrix: {
+      node: ['22', '24'],
+      os: ['linux', 'macos'],
+    },
+  })
+  // Creates four parameter combinations on the current executor.
   .run();
 ```
 
@@ -84,10 +85,10 @@ import { Pipeline } from '@xec-sh/ops';
 
 const result = await Pipeline.create('example')
   .step('deploy', {
-  run: 'pnpm deploy',
-  condition: (ctx) => ctx.branch === 'main',
-})
-  .run();
+    run: 'pnpm deploy',
+    condition: (ctx) => ctx.branch === 'main',
+  })
+  .run({ branch: 'feature' }); // skipped
 ```
 
 ### Retry {#retry}
@@ -98,23 +99,26 @@ import { Pipeline } from '@xec-sh/ops';
 
 const result = await Pipeline.create('example')
   .step('e2e', {
-  run: 'pnpm test:e2e',
-  retry: { maxAttempts: 3, delay: 5000 },
-})
+    run: 'pnpm test:e2e',
+    retry: { maxAttempts: 3, delay: 5000 },
+  })
   .run();
 ```
 
 ### Continue on Error {#continue-on-error}
-Mark steps as non-blocking:
+Use `continueOnError` only when failure is acceptable. A step with this
+option can run after a failed dependency. If its own attempts fail, the
+pipeline records `continued: true` with the error and treats the step as
+successful for dependency checks. Cancellation still stops execution.
 
 ```typescript
 import { Pipeline } from '@xec-sh/ops';
 
 const result = await Pipeline.create('example')
   .step('lint', {
-  run: 'pnpm lint',
-  continueOnError: true,  // Pipeline continues even if lint fails
-})
+    run: 'pnpm lint',
+    continueOnError: true,
+  })
   .run();
 ```
 
@@ -127,11 +131,11 @@ import { Pipeline } from '@xec-sh/ops';
 
 const result = await Pipeline.create('example')
   .step('validate', {
-  run: async (ctx) => {
-    const config = JSON.parse(await fs.readFile('config.json', 'utf-8'));
-    if (!config.version) throw new Error('Missing version');
-  },
-})
+    run: async (ctx) => {
+      const config = JSON.parse(await fs.readFile('config.json', { encoding: 'utf8', signal: ctx.signal }));
+      if (!config.version) throw new Error('Missing version');
+    },
+  })
   .run();
 ```
 
@@ -146,7 +150,7 @@ const result = await Pipeline.create('release')
   .env({ CI: 'true' })
   .step('deploy', {
     run: async (ctx) => {
-      console.log(ctx.env.CI);        // 'true'
+      console.log(ctx.env['CI']);        // 'true'
       console.log(ctx.branch);        // from run() options
       console.log(ctx.outputs);       // step outputs
     },
@@ -187,7 +191,7 @@ whether content was omitted. Stream observers receive all chunks with
 backpressure. A verbose command does not fail merely because its retained log
 is full. Persist or redact output in the host according to its own policy.
 
-**Unreleased.** A failed step now propagates skips through dependents declared
+**In the current source**, a failed step propagates skips through dependents declared
 before it. The retained tail contains only complete characters and can be
 empty when the final character exceeds the byte limit. The two output streams
 can notify observers concurrently. Step completion waits for both streams

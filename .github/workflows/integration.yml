@@ -60,6 +60,11 @@ jobs:
       # unit-tier.
       - uses: oven-sh/setup-bun@v2
 
+      # build:full also cross-compiles the Linux filesystem helpers.
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: '0.15.2'
+
       # @xec-sh/testing probes fixture sshds with sshpass; without it the
       # readiness check degrades to a blind five-second sleep.
       - name: install sshpass
@@ -160,6 +165,11 @@ jobs:
         run: node --experimental-strip-types .github/registry.ts
 
       - uses: oven-sh/setup-bun@v2
+
+      # build:full also cross-compiles the Linux filesystem helpers.
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: '0.15.2'
 
       # Pinned to the version the suites are exercised against on the dev
       # machine. kubectl ships with the runner image.
