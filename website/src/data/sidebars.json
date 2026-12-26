@@ -7,47 +7,58 @@
       "items": [
         {
           "type": "doc",
-          "id": "introduction/what-is-xec"
+          "id": "introduction/what-is-xec",
+          "label": "What is Xec?"
         },
         {
           "type": "doc",
-          "id": "introduction/security-and-privacy"
+          "id": "introduction/security-and-privacy",
+          "label": "Security and privacy"
         },
         {
           "type": "doc",
-          "id": "introduction/installation"
+          "id": "introduction/installation",
+          "label": "Installation"
         },
         {
           "type": "doc",
-          "id": "introduction/quick-start"
+          "id": "introduction/quick-start",
+          "label": "Quick Start"
         },
         {
           "type": "doc",
-          "id": "introduction/core-concepts"
+          "id": "introduction/core-concepts",
+          "label": "Core Concepts"
         },
         {
           "type": "doc",
-          "id": "introduction/portable-scripts"
+          "id": "introduction/portable-scripts",
+          "label": "Portable Scripts"
         },
         {
           "type": "doc",
-          "id": "introduction/when-to-use"
+          "id": "introduction/when-to-use",
+          "label": "When to Use Xec"
         },
         {
           "type": "doc",
-          "id": "introduction/comparison"
+          "id": "introduction/comparison",
+          "label": "Comparison with Other Tools"
         },
         {
           "type": "doc",
-          "id": "introduction/architecture"
+          "id": "introduction/architecture",
+          "label": "Architecture"
         },
         {
           "type": "doc",
-          "id": "introduction/philosophy"
+          "id": "introduction/philosophy",
+          "label": "Philosophy & Design Principles"
         },
         {
           "type": "doc",
-          "id": "introduction/ecosystem"
+          "id": "introduction/ecosystem",
+          "label": "The Xec Ecosystem"
         }
       ]
     },
@@ -58,7 +69,8 @@
       "items": [
         {
           "type": "doc",
-          "id": "core/execution-engine/template-literals"
+          "id": "core/execution-engine/template-literals",
+          "label": "Template Literals API"
         },
         {
           "type": "category",
@@ -66,23 +78,28 @@
           "items": [
             {
               "type": "doc",
-              "id": "core/execution-engine/adapters/concept"
+              "id": "core/execution-engine/adapters/concept",
+              "label": "Adapter Concept"
             },
             {
               "type": "doc",
-              "id": "core/execution-engine/adapters/local-adapter"
+              "id": "core/execution-engine/adapters/local-adapter",
+              "label": "LocalAdapter"
             },
             {
               "type": "doc",
-              "id": "core/execution-engine/adapters/ssh-adapter"
+              "id": "core/execution-engine/adapters/ssh-adapter",
+              "label": "SSH Adapter"
             },
             {
               "type": "doc",
-              "id": "core/execution-engine/adapters/docker-adapter"
+              "id": "core/execution-engine/adapters/docker-adapter",
+              "label": "Docker Adapter"
             },
             {
               "type": "doc",
-              "id": "core/execution-engine/adapters/k8s-adapter"
+              "id": "core/execution-engine/adapters/k8s-adapter",
+              "label": "Kubernetes Adapter"
             }
           ]
         },
@@ -92,23 +109,28 @@
           "items": [
             {
               "type": "doc",
-              "id": "core/execution-engine/features/connection-pooling"
+              "id": "core/execution-engine/features/connection-pooling",
+              "label": "Connection Pooling"
             },
             {
               "type": "doc",
-              "id": "core/execution-engine/features/error-handling"
+              "id": "core/execution-engine/features/error-handling",
+              "label": "Error Handling"
             },
             {
               "type": "doc",
-              "id": "core/execution-engine/features/streaming"
+              "id": "core/execution-engine/features/streaming",
+              "label": "Streaming"
             },
             {
               "type": "doc",
-              "id": "core/execution-engine/features/file-operations"
+              "id": "core/execution-engine/features/file-operations",
+              "label": "File Operations"
             },
             {
               "type": "doc",
-              "id": "core/execution-engine/features/port-forwarding"
+              "id": "core/execution-engine/features/port-forwarding",
+              "label": "Port Forwarding"
             }
           ]
         },
@@ -118,19 +140,23 @@
           "items": [
             {
               "type": "doc",
-              "id": "core/execution-engine/api/execution-api"
+              "id": "core/execution-engine/api/execution-api",
+              "label": "Execution API"
             },
             {
               "type": "doc",
-              "id": "core/execution-engine/api/chaining"
+              "id": "core/execution-engine/api/chaining",
+              "label": "Chaining"
             },
             {
               "type": "doc",
-              "id": "core/execution-engine/api/composition"
+              "id": "core/execution-engine/api/composition",
+              "label": "Composition"
             },
             {
               "type": "doc",
-              "id": "core/execution-engine/api/extensions"
+              "id": "core/execution-engine/api/extensions",
+              "label": "Extending Xec"
             }
           ]
         },
@@ -140,15 +166,18 @@
           "items": [
             {
               "type": "doc",
-              "id": "core/execution-engine/performance/optimization"
+              "id": "core/execution-engine/performance/optimization",
+              "label": "Performance Optimization"
             },
             {
               "type": "doc",
-              "id": "core/execution-engine/performance/connection-reuse"
+              "id": "core/execution-engine/performance/connection-reuse",
+              "label": "Connection Reuse"
             },
             {
               "type": "doc",
-              "id": "core/execution-engine/performance/parallel-execution"
+              "id": "core/execution-engine/performance/parallel-execution",
+              "label": "Parallel Execution"
             }
           ]
         }
@@ -161,23 +190,28 @@
       "items": [
         {
           "type": "doc",
-          "id": "ssh/overview"
+          "id": "ssh/overview",
+          "label": "SSH library"
         },
         {
           "type": "doc",
-          "id": "ssh/connections"
+          "id": "ssh/connections",
+          "label": "Connections and failures"
         },
         {
           "type": "doc",
-          "id": "ssh/channels-and-files"
+          "id": "ssh/channels-and-files",
+          "label": "Channels and files"
         },
         {
           "type": "doc",
-          "id": "ssh/security"
+          "id": "ssh/security",
+          "label": "SSH trust and cryptography"
         },
         {
           "type": "doc",
-          "id": "ssh/comparison"
+          "id": "ssh/comparison",
+          "label": "Compared with ssh2"
         }
       ]
     },
@@ -191,19 +225,23 @@
           "items": [
             {
               "type": "doc",
-              "id": "scripting/basics/first-script"
+              "id": "scripting/basics/first-script",
+              "label": "First Script"
             },
             {
               "type": "doc",
-              "id": "scripting/basics/execution-context"
+              "id": "scripting/basics/execution-context",
+              "label": "Script Execution Context"
             },
             {
               "type": "doc",
-              "id": "scripting/basics/command-execution"
+              "id": "scripting/basics/command-execution",
+              "label": "Command Execution"
             },
             {
               "type": "doc",
-              "id": "scripting/basics/typescript-setup"
+              "id": "scripting/basics/typescript-setup",
+              "label": "TypeScript Setup"
             }
           ]
         },
@@ -213,19 +251,23 @@
           "items": [
             {
               "type": "doc",
-              "id": "scripting/patterns/error-handling"
+              "id": "scripting/patterns/error-handling",
+              "label": "Error Handling Patterns"
             },
             {
               "type": "doc",
-              "id": "scripting/patterns/async-patterns"
+              "id": "scripting/patterns/async-patterns",
+              "label": "Async Patterns"
             },
             {
               "type": "doc",
-              "id": "scripting/patterns/streaming"
+              "id": "scripting/patterns/streaming",
+              "label": "Streaming Patterns"
             },
             {
               "type": "doc",
-              "id": "scripting/patterns/chaining"
+              "id": "scripting/patterns/chaining",
+              "label": "Chaining Patterns"
             }
           ]
         }
@@ -238,11 +280,13 @@
       "items": [
         {
           "type": "doc",
-          "id": "commands/cli-reference"
+          "id": "commands/cli-reference",
+          "label": "CLI Reference"
         },
         {
           "type": "doc",
-          "id": "commands/error-codes"
+          "id": "commands/error-codes",
+          "label": "Error codes"
         },
         {
           "type": "category",
@@ -250,59 +294,73 @@
           "items": [
             {
               "type": "doc",
-              "id": "commands/built-in/completion"
+              "id": "commands/built-in/completion",
+              "label": "completion"
             },
             {
               "type": "doc",
-              "id": "commands/built-in/config"
+              "id": "commands/built-in/config",
+              "label": "config"
             },
             {
               "type": "doc",
-              "id": "commands/built-in/copy"
+              "id": "commands/built-in/copy",
+              "label": "copy"
             },
             {
               "type": "doc",
-              "id": "commands/built-in/docker"
+              "id": "commands/built-in/docker",
+              "label": "docker"
             },
             {
               "type": "doc",
-              "id": "commands/built-in/doctor"
+              "id": "commands/built-in/doctor",
+              "label": "doctor"
             },
             {
               "type": "doc",
-              "id": "commands/built-in/forward"
+              "id": "commands/built-in/forward",
+              "label": "forward"
             },
             {
               "type": "doc",
-              "id": "commands/built-in/in"
+              "id": "commands/built-in/in",
+              "label": "in"
             },
             {
               "type": "doc",
-              "id": "commands/built-in/on"
+              "id": "commands/built-in/on",
+              "label": "on"
             },
             {
               "type": "doc",
-              "id": "commands/built-in/logs"
+              "id": "commands/built-in/logs",
+              "label": "logs"
             },
             {
               "type": "doc",
-              "id": "commands/built-in/new"
+              "id": "commands/built-in/new",
+              "label": "new"
             },
             {
               "type": "doc",
-              "id": "commands/built-in/watch"
+              "id": "commands/built-in/watch",
+              "label": "watch"
             },
             {
               "type": "doc",
-              "id": "commands/built-in/run"
+              "id": "commands/built-in/run",
+              "label": "run"
             },
             {
               "type": "doc",
-              "id": "commands/built-in/secrets"
+              "id": "commands/built-in/secrets",
+              "label": "secrets"
             },
             {
               "type": "doc",
-              "id": "commands/built-in/inspect"
+              "id": "commands/built-in/inspect",
+              "label": "inspect"
             }
           ]
         },
@@ -312,15 +370,18 @@
           "items": [
             {
               "type": "doc",
-              "id": "commands/custom/creating-commands"
+              "id": "commands/custom/creating-commands",
+              "label": "Creating Custom Commands"
             },
             {
               "type": "doc",
-              "id": "commands/custom/command-structure"
+              "id": "commands/custom/command-structure",
+              "label": "Command Structure"
             },
             {
               "type": "doc",
-              "id": "commands/custom/command-testing"
+              "id": "commands/custom/command-testing",
+              "label": "Command Testing"
             }
           ]
         }
@@ -333,7 +394,8 @@
       "items": [
         {
           "type": "doc",
-          "id": "configuration/config-file"
+          "id": "configuration/config-file",
+          "label": "Configuration File Structure"
         },
         {
           "type": "category",
@@ -341,19 +403,23 @@
           "items": [
             {
               "type": "doc",
-              "id": "configuration/targets/overview"
+              "id": "configuration/targets/overview",
+              "label": "Targets Overview"
             },
             {
               "type": "doc",
-              "id": "configuration/targets/ssh-targets"
+              "id": "configuration/targets/ssh-targets",
+              "label": "SSH Targets"
             },
             {
               "type": "doc",
-              "id": "configuration/targets/docker-targets"
+              "id": "configuration/targets/docker-targets",
+              "label": "Docker Targets"
             },
             {
               "type": "doc",
-              "id": "configuration/targets/kubernetes-targets"
+              "id": "configuration/targets/kubernetes-targets",
+              "label": "Kubernetes Targets"
             }
           ]
         },
@@ -363,15 +429,18 @@
           "items": [
             {
               "type": "doc",
-              "id": "configuration/tasks/overview"
+              "id": "configuration/tasks/overview",
+              "label": "Tasks Overview"
             },
             {
               "type": "doc",
-              "id": "configuration/tasks/simple-tasks"
+              "id": "configuration/tasks/simple-tasks",
+              "label": "Command and Script Tasks"
             },
             {
               "type": "doc",
-              "id": "configuration/tasks/multi-step-tasks"
+              "id": "configuration/tasks/multi-step-tasks",
+              "label": "Multi-Step Tasks"
             }
           ]
         },
@@ -381,7 +450,8 @@
           "items": [
             {
               "type": "doc",
-              "id": "configuration/profiles/overview"
+              "id": "configuration/profiles/overview",
+              "label": "Profiles Overview"
             }
           ]
         },
@@ -391,11 +461,13 @@
           "items": [
             {
               "type": "doc",
-              "id": "configuration/variables/overview"
+              "id": "configuration/variables/overview",
+              "label": "Variables Overview"
             },
             {
               "type": "doc",
-              "id": "configuration/variables/environment"
+              "id": "configuration/variables/environment",
+              "label": "Environment Variables"
             }
           ]
         },
@@ -405,7 +477,8 @@
           "items": [
             {
               "type": "doc",
-              "id": "configuration/commands/defaults"
+              "id": "configuration/commands/defaults",
+              "label": "Command Defaults"
             }
           ]
         },
@@ -415,15 +488,18 @@
           "items": [
             {
               "type": "doc",
-              "id": "configuration/advanced/validation"
+              "id": "configuration/advanced/validation",
+              "label": "Configuration Validation"
             },
             {
               "type": "doc",
-              "id": "configuration/advanced/best-practices"
+              "id": "configuration/advanced/best-practices",
+              "label": "Configuration Best Practices"
             },
             {
               "type": "doc",
-              "id": "configuration/advanced/troubleshooting"
+              "id": "configuration/advanced/troubleshooting",
+              "label": "Configuration Troubleshooting"
             }
           ]
         }
@@ -439,23 +515,28 @@
           "items": [
             {
               "type": "doc",
-              "id": "guides/automation/workflow-design"
+              "id": "guides/automation/workflow-design",
+              "label": "Design a project workflow"
             },
             {
               "type": "doc",
-              "id": "guides/automation/first-automation"
+              "id": "guides/automation/first-automation",
+              "label": "Your First Xec Automation"
             },
             {
               "type": "doc",
-              "id": "guides/automation/ci-cd-pipelines"
+              "id": "guides/automation/ci-cd-pipelines",
+              "label": "Building CI/CD Pipelines"
             },
             {
               "type": "doc",
-              "id": "guides/automation/deployment"
+              "id": "guides/automation/deployment",
+              "label": "Deployment Automation"
             },
             {
               "type": "doc",
-              "id": "guides/automation/testing"
+              "id": "guides/automation/testing",
+              "label": "Test Automation"
             }
           ]
         },
@@ -465,15 +546,18 @@
           "items": [
             {
               "type": "doc",
-              "id": "guides/infrastructure/server-management"
+              "id": "guides/infrastructure/server-management",
+              "label": "Server Management"
             },
             {
               "type": "doc",
-              "id": "guides/infrastructure/container-orchestration"
+              "id": "guides/infrastructure/container-orchestration",
+              "label": "Container Orchestration"
             },
             {
               "type": "doc",
-              "id": "guides/infrastructure/multi-environment"
+              "id": "guides/infrastructure/multi-environment",
+              "label": "Working across environments"
             }
           ]
         },
@@ -483,11 +567,13 @@
           "items": [
             {
               "type": "doc",
-              "id": "guides/development/dev-environments"
+              "id": "guides/development/dev-environments",
+              "label": "Local Development Environments"
             },
             {
               "type": "doc",
-              "id": "guides/development/debugging"
+              "id": "guides/development/debugging",
+              "label": "Debugging Techniques"
             }
           ]
         },
@@ -497,11 +583,13 @@
           "items": [
             {
               "type": "doc",
-              "id": "guides/advanced/error-handling"
+              "id": "guides/advanced/error-handling",
+              "label": "Error Handling"
             },
             {
               "type": "doc",
-              "id": "guides/advanced/security"
+              "id": "guides/advanced/security",
+              "label": "Security Best Practices"
             }
           ]
         }
@@ -518,19 +606,23 @@
           "items": [
             {
               "type": "doc",
-              "id": "targets/local/overview"
+              "id": "targets/local/overview",
+              "label": "Local Target Overview"
             },
             {
               "type": "doc",
-              "id": "targets/local/shell-config"
+              "id": "targets/local/shell-config",
+              "label": "Shell Configuration"
             },
             {
               "type": "doc",
-              "id": "targets/local/cross-platform"
+              "id": "targets/local/cross-platform",
+              "label": "Windows and cross-platform scripts"
             },
             {
               "type": "doc",
-              "id": "targets/local/troubleshooting"
+              "id": "targets/local/troubleshooting",
+              "label": "Local Target Troubleshooting"
             }
           ]
         },
@@ -540,35 +632,43 @@
           "items": [
             {
               "type": "doc",
-              "id": "targets/ssh/overview"
+              "id": "targets/ssh/overview",
+              "label": "SSH Target Overview"
             },
             {
               "type": "doc",
-              "id": "targets/ssh/connection-config"
+              "id": "targets/ssh/connection-config",
+              "label": "SSH Connection Configuration"
             },
             {
               "type": "doc",
-              "id": "targets/ssh/authentication"
+              "id": "targets/ssh/authentication",
+              "label": "SSH Authentication"
             },
             {
               "type": "doc",
-              "id": "targets/ssh/sudo-security"
+              "id": "targets/ssh/sudo-security",
+              "label": "Secure Sudo Password Handling"
             },
             {
               "type": "doc",
-              "id": "targets/ssh/interactive-shell"
+              "id": "targets/ssh/interactive-shell",
+              "label": "Interactive SSH shells"
             },
             {
               "type": "doc",
-              "id": "targets/ssh/tunneling"
+              "id": "targets/ssh/tunneling",
+              "label": "SSH Tunneling"
             },
             {
               "type": "doc",
-              "id": "targets/ssh/batch-operations"
+              "id": "targets/ssh/batch-operations",
+              "label": "SSH Batch Operations"
             },
             {
               "type": "doc",
-              "id": "targets/ssh/reliability"
+              "id": "targets/ssh/reliability",
+              "label": "SSH reliability and ownership"
             }
           ]
         },
@@ -578,23 +678,28 @@
           "items": [
             {
               "type": "doc",
-              "id": "targets/docker/overview"
+              "id": "targets/docker/overview",
+              "label": "Docker Target Overview"
             },
             {
               "type": "doc",
-              "id": "targets/docker/container-lifecycle"
+              "id": "targets/docker/container-lifecycle",
+              "label": "Docker Container Lifecycle"
             },
             {
               "type": "doc",
-              "id": "targets/docker/compose-integration"
+              "id": "targets/docker/compose-integration",
+              "label": "Docker Compose Integration"
             },
             {
               "type": "doc",
-              "id": "targets/docker/volume-management"
+              "id": "targets/docker/volume-management",
+              "label": "Docker Volume Management"
             },
             {
               "type": "doc",
-              "id": "targets/docker/networking"
+              "id": "targets/docker/networking",
+              "label": "Docker Networking"
             }
           ]
         },
@@ -604,27 +709,33 @@
           "items": [
             {
               "type": "doc",
-              "id": "targets/kubernetes/overview"
+              "id": "targets/kubernetes/overview",
+              "label": "Kubernetes Target Overview"
             },
             {
               "type": "doc",
-              "id": "targets/kubernetes/pod-execution"
+              "id": "targets/kubernetes/pod-execution",
+              "label": "Pod Execution"
             },
             {
               "type": "doc",
-              "id": "targets/kubernetes/multi-container"
+              "id": "targets/kubernetes/multi-container",
+              "label": "Multi-Container Pods"
             },
             {
               "type": "doc",
-              "id": "targets/kubernetes/port-forwarding"
+              "id": "targets/kubernetes/port-forwarding",
+              "label": "Port Forwarding"
             },
             {
               "type": "doc",
-              "id": "targets/kubernetes/log-streaming"
+              "id": "targets/kubernetes/log-streaming",
+              "label": "Log Streaming"
             },
             {
               "type": "doc",
-              "id": "targets/kubernetes/file-operations"
+              "id": "targets/kubernetes/file-operations",
+              "label": "File Operations"
             }
           ]
         }
@@ -641,19 +752,23 @@
           "items": [
             {
               "type": "doc",
-              "id": "recipes/deployment/node-app-deploy"
+              "id": "recipes/deployment/node-app-deploy",
+              "label": "Node.js Application Deployment"
             },
             {
               "type": "doc",
-              "id": "recipes/deployment/static-site-deploy"
+              "id": "recipes/deployment/static-site-deploy",
+              "label": "Static Site Deployment"
             },
             {
               "type": "doc",
-              "id": "recipes/deployment/docker-deploy"
+              "id": "recipes/deployment/docker-deploy",
+              "label": "Docker Container Deployment"
             },
             {
               "type": "doc",
-              "id": "recipes/deployment/k8s-deploy"
+              "id": "recipes/deployment/k8s-deploy",
+              "label": "Kubernetes Deployment"
             }
           ]
         },
@@ -663,19 +778,23 @@
           "items": [
             {
               "type": "doc",
-              "id": "recipes/maintenance/log-aggregation"
+              "id": "recipes/maintenance/log-aggregation",
+              "label": "Log Aggregation"
             },
             {
               "type": "doc",
-              "id": "recipes/maintenance/backup-restore"
+              "id": "recipes/maintenance/backup-restore",
+              "label": "Backup and Restore"
             },
             {
               "type": "doc",
-              "id": "recipes/maintenance/health-checks"
+              "id": "recipes/maintenance/health-checks",
+              "label": "Service Health Monitoring"
             },
             {
               "type": "doc",
-              "id": "recipes/maintenance/certificate-renewal"
+              "id": "recipes/maintenance/certificate-renewal",
+              "label": "SSL Certificate Management"
             }
           ]
         },
@@ -685,19 +804,23 @@
           "items": [
             {
               "type": "doc",
-              "id": "recipes/development/database-setup"
+              "id": "recipes/development/database-setup",
+              "label": "Database Setup"
             },
             {
               "type": "doc",
-              "id": "recipes/development/api-mocking"
+              "id": "recipes/development/api-mocking",
+              "label": "API Mocking"
             },
             {
               "type": "doc",
-              "id": "recipes/development/test-data"
+              "id": "recipes/development/test-data",
+              "label": "Test Data Generation"
             },
             {
               "type": "doc",
-              "id": "recipes/development/hot-reload"
+              "id": "recipes/development/hot-reload",
+              "label": "Hot Reload Development Workflows"
             }
           ]
         },
@@ -707,19 +830,23 @@
           "items": [
             {
               "type": "doc",
-              "id": "recipes/integration/github-actions"
+              "id": "recipes/integration/github-actions",
+              "label": "GitHub Actions Integration"
             },
             {
               "type": "doc",
-              "id": "recipes/integration/gitlab-ci"
+              "id": "recipes/integration/gitlab-ci",
+              "label": "GitLab CI Integration Recipe"
             },
             {
               "type": "doc",
-              "id": "recipes/integration/jenkins"
+              "id": "recipes/integration/jenkins",
+              "label": "Jenkins Integration Recipe"
             },
             {
               "type": "doc",
-              "id": "recipes/integration/aws-integration"
+              "id": "recipes/integration/aws-integration",
+              "label": "AWS Integration Recipe"
             }
           ]
         }
@@ -727,11 +854,13 @@
     },
     {
       "type": "doc",
-      "id": "patterns/index"
+      "id": "patterns/index",
+      "label": "Common Patterns & Best Practices"
     },
     {
       "type": "doc",
-      "id": "integrations/index"
+      "id": "integrations/index",
+      "label": "Integrations"
     },
     {
       "type": "category",
@@ -740,39 +869,48 @@
       "items": [
         {
           "type": "doc",
-          "id": "ops/deploy"
+          "id": "ops/deploy",
+          "label": "Deployment Engine"
         },
         {
           "type": "doc",
-          "id": "ops/pipeline"
+          "id": "ops/pipeline",
+          "label": "CI/CD Pipeline Engine"
         },
         {
           "type": "doc",
-          "id": "ops/workflow"
+          "id": "ops/workflow",
+          "label": "DAG Workflow Engine"
         },
         {
           "type": "doc",
-          "id": "ops/health"
+          "id": "ops/health",
+          "label": "Health Check Framework"
         },
         {
           "type": "doc",
-          "id": "ops/discovery"
+          "id": "ops/discovery",
+          "label": "Infrastructure Discovery"
         },
         {
           "type": "doc",
-          "id": "ops/retry"
+          "id": "ops/retry",
+          "label": "Retry Policies"
         },
         {
           "type": "doc",
-          "id": "ops/release"
+          "id": "ops/release",
+          "label": "Verified package releases"
         },
         {
           "type": "doc",
-          "id": "ops/config"
+          "id": "ops/config",
+          "label": "Configuration Management"
         },
         {
           "type": "doc",
-          "id": "ops/secrets"
+          "id": "ops/secrets",
+          "label": "Secret Management"
         }
       ]
     },
@@ -783,19 +921,23 @@
       "items": [
         {
           "type": "doc",
-          "id": "kit/prompts"
+          "id": "kit/prompts",
+          "label": "Prompts"
         },
         {
           "type": "doc",
-          "id": "kit/components"
+          "id": "kit/components",
+          "label": "Components"
         },
         {
           "type": "doc",
-          "id": "kit/table"
+          "id": "kit/table",
+          "label": "Tables"
         },
         {
           "type": "doc",
-          "id": "kit/theming"
+          "id": "kit/theming",
+          "label": "Colors & Theming"
         }
       ]
     },
@@ -805,27 +947,33 @@
       "items": [
         {
           "type": "doc",
-          "id": "migration/from-npm-scripts"
+          "id": "migration/from-npm-scripts",
+          "label": "Migrating from npm Scripts"
         },
         {
           "type": "doc",
-          "id": "migration/from-make"
+          "id": "migration/from-make",
+          "label": "Migrating from Make"
         },
         {
           "type": "doc",
-          "id": "migration/from-gulp-grunt"
+          "id": "migration/from-gulp-grunt",
+          "label": "Migrating from Gulp/Grunt"
         },
         {
           "type": "doc",
-          "id": "migration/from-shell-scripts"
+          "id": "migration/from-shell-scripts",
+          "label": "Migrating from Shell Scripts"
         },
         {
           "type": "doc",
-          "id": "migration/from-zx"
+          "id": "migration/from-zx",
+          "label": "Migrating from zx/shelljs"
         },
         {
           "type": "doc",
-          "id": "migration/from-webpack"
+          "id": "migration/from-webpack",
+          "label": "Migrating from Webpack Build Scripts"
         }
       ]
     },
@@ -836,15 +984,18 @@
       "items": [
         {
           "type": "doc",
-          "id": "api/execution-engine"
+          "id": "api/execution-engine",
+          "label": "Execution Engine API"
         },
         {
           "type": "doc",
-          "id": "api/process-promise"
+          "id": "api/process-promise",
+          "label": "ProcessPromise API"
         },
         {
           "type": "doc",
-          "id": "api/types"
+          "id": "api/types",
+          "label": "Type Definitions"
         }
       ]
     }

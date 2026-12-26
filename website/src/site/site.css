@@ -1080,8 +1080,4 @@ summary {
   min-width: 0;
 }
 
-.static-navigation { padding: 16px; }
-.static-navigation .main-navigation { display: flex; flex-wrap: wrap; gap: 8px; }
 .site-colophon a { color: inherit; text-underline-offset: 3px; }
-
-.mobile-document-nav noscript nav { max-height: 40dvh; overflow: auto; }

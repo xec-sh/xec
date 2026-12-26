@@ -33,7 +33,7 @@ test('SSH comparison and security remain readable and navigable without JavaScri
     await expect(page.locator('.lumen-doc')).toContainText('there is no silent compatibility fallback');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
     await page.screenshot({ path: info.outputPath('ssh-comparison-mobile-nojs.png'), fullPage: true });
-    const navigation = page.getByRole('navigation', { name: 'Mobile documentation', exact: true });
+    const navigation = page.getByRole('navigation', { name: 'Documentation sections', exact: true });
     for (const route of sshRoutes) await expect(navigation.locator(`a[href="/docs/ssh/${route}"]`).first()).toBeVisible();
     await navigation.locator('a[href="/docs/ssh/security"]').click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('SSH trust and cryptography');

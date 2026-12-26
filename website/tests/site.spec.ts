@@ -83,7 +83,13 @@ test('published search URLs open the shared search with their query', async ({ p
 test('documentation retains navigation, syntax highlighting and current-section tracking', async ({ page }) => {
   await page.goto('/docs/ops/pipeline');
   await expect(page.locator('.lumen-doc h1')).toHaveText('Pipeline Engine');
-  await expect(page.locator('.lumen-doc .shiki span[style]').first()).toBeVisible();
+  const tokens = page.locator('.lumen-doc .shiki span');
+  await expect(tokens.first()).toBeVisible();
+  // Shared stylesheets and inline styles must both paint distinct token colors.
+  const colors = await tokens.evaluateAll((items) =>
+    new Set(items.filter(item => item.textContent?.trim()).map(item => getComputedStyle(item).color)).size
+  );
+  expect(colors).toBeGreaterThan(2);
   const heading = page.locator('.lumen-doc h2').last();
   const id = await heading.getAttribute('id');
   const sectionNav = page.getByRole('navigation', { name: 'Table of contents', exact: true });
@@ -207,7 +213,8 @@ test('visual evidence covers coherent light/dark themes, mobile and file-tree do
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/docs/configuration/overview#file-structure');
   await expect(page.locator('.lumen-file-tree')).toBeVisible();
-  await expect(page.locator('script#xec-manual-items[type="application/json"]')).toHaveCount(1);
+  await expect(page.locator('#xec-manual-items')).toHaveCount(0);
+  await expect(page.locator('[data-component="ManualSidebar"] a[href="/docs/configuration/overview"]')).toBeVisible();
   await page.screenshot({ path: info.outputPath('documentation-tree.png') });
   await page.goto('/docs/ops/pipeline');
   const sectionNav = page.getByRole('navigation', { name: 'Table of contents', exact: true });
