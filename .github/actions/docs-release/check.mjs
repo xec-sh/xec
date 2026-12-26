@@ -1,6 +1,10 @@
+import { resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
-import { readFileSync, appendFileSync } from 'node:fs';
+import { realpathSync, readFileSync, appendFileSync } from 'node:fs';
 
+const { PUBLISHED_SITE: site, SITE_PRODUCT: product, GITHUB_STEP_SUMMARY } = process.env;
 const { GITHUB_EVENT_NAME: event, GITHUB_REF: ref, GITHUB_SHA: head, GITHUB_REPOSITORY: repo,
   DISPATCH_RELEASE, GITHUB_WORKFLOW_REF, GITHUB_EVENT_PATH, GITHUB_OUTPUT, CI_WORKFLOW: workflow, EXPECTED_RELEASE: expected, GH_TOKEN } = process.env;
 delete process.env.GH_TOKEN;
@@ -45,12 +49,84 @@ async function checkDocs(base) {
   return [workflow, run.id, run.run_attempt];
 }
 
+// The action may be pinned from another repository. Resolve the published
+// tools from the checked-out workspace, not from the action's own directory.
+async function observeSite({ tag, source }) {
+  check(typeof product === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9 .-]{0,63}$/.test(product) &&
+    product.trim() === product, 'Expected a plain product name');
+  const host = git('show', source + ':website/static/CNAME');
+  check(/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(host) && site === 'https://' + host + '/' &&
+    new URL(site).hostname === host, 'Unexpected public site for this repository');
+  const label = product + ' ' + tag.slice(1);
+  const href = 'https://github.com/' + repo + '/releases/tag/' + tag;
+  const workspace = createRequire(resolve('package.json'));
+  const manifest = workspace.resolve('@xec-sh/ops/package.json');
+  // The public health subpath is import-only in 0.13.10. require.resolve
+  // can locate its exported manifest but cannot select that import condition.
+  const health = workspace(manifest).exports['./health'].import;
+  check(/^\.\/dist\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.js$/.test(health), 'Invalid health entry point');
+  const entry = new URL(health, pathToFileURL(manifest));
+  check(realpathSync(entry) === fileURLToPath(entry), 'Unexpected health entry symlink');
+  const { HealthChecker } = await import(entry);
+  const { chromium } = createRequire(resolve('website/package.json'))('@playwright/test');
+
+  const start = Date.now();
+  const timeout = 12 * 60_000;
+  const deadline = AbortSignal.timeout(timeout);
+  const env = Object.fromEntries(['PATH', 'HOME', 'TMPDIR', 'TEMP', 'TMP', 'SystemRoot']
+    .filter(key => process.env[key]).map(key => [key, process.env[key]]));
+  const browser = await chromium.launch({
+    env, ...(process.env.PLAYWRIGHT_BROWSERS_PATH ? {} : { channel: 'chrome' }),
+  });
+  const stop = () => { void browser.close().catch(() => {}); };
+  deadline.addEventListener('abort', stop, { once: true });
+  let attempts = 0;
+  const samples = [];
+  try {
+    await HealthChecker.create().custom('published documentation', async () => {
+      attempts++;
+      samples.length = 0;
+      // A fresh browser cache for each attempt, then an ordinary second
+      // navigation in the same context. No reload, routing or query nonce.
+      const context = await browser.newContext({ javaScriptEnabled: false, serviceWorkers: 'block' });
+      try {
+        const page = await context.newPage();
+        for (let i = 0; i < 2; i++) {
+          const before = Date.now();
+          const response = await page.goto(site, { waitUntil: 'load', timeout: 20_000 });
+          const link = page.locator('a.release');
+          if (response?.status() !== 200 || response.request().redirectedFrom() || page.url() !== site ||
+              await link.count() !== 1 || !await link.isVisible() || await link.getAttribute('href') !== href)
+            return false;
+          // A separate tagline can appear on the next rendered line.
+          const [text] = (await link.innerText()).trim().split(/\r?\n/);
+          if (text.trim() !== label) return false;
+          samples.push(Date.now() - before);
+        }
+        return true;
+      } catch {
+        // Do not echo browser errors, page text or response headers to Actions.
+        return false;
+      } finally {
+        await context.close();
+      }
+    }).waitUntilHealthy({ timeout, interval: 10_000, signal: deadline });
+    return '### Verified Pages delivery\n\n[' + label + '](' + href + ') on ' + site +
+      ' — HTTP 200 twice without JavaScript. First and repeat navigation: ' + samples.join(' / ') +
+      ' ms. Attempts: ' + attempts + '. Elapsed: ' + (Date.now() - start) + ' ms.\n';
+  } finally {
+    deadline.removeEventListener('abort', stop);
+    await browser.close();
+  }
+}
+
 async function published() {
   const { action, inputs, release } = JSON.parse(readFileSync(GITHUB_EVENT_PATH, 'utf8'));
   const manual = event === 'workflow_dispatch';
   const dispatch = DISPATCH_RELEASE === 'true';
   check([undefined, 'false', 'true'].includes(DISPATCH_RELEASE) && (!dispatch || (!manual && !expected)),
     'Dispatch requires a new release event');
+  if (site || product) check(site && product && manual && !dispatch && expected, 'Site verification requires a dispatch on main and the build proof');
   const tag = manual ? inputs?.tag : release?.tag_name;
   check(manual ? ref === 'refs/heads/main' :
     event === 'release' && action === 'published' && ref === 'refs/tags/' + tag &&
@@ -103,7 +179,17 @@ async function published() {
     'Core version does not match the published tag');
   const proof = [latest.id, tag, object, commit, source, ...ci].join(':');
   check(!expected || proof === expected, 'Release changed after the verified build');
-  appendFileSync(GITHUB_OUTPUT, 'source=' + source + '\nproof=' + proof + '\n');
+  return { source, proof, tag };
 }
 
-await published();
+const accepted = await published();
+if (accepted) {
+  if (site) {
+    const summary = await observeSite(accepted);
+    // A newer release, moved tag, changed branch or rerun can supersede a
+    // deployment while its public caches are still being refreshed.
+    await published();
+    appendFileSync(GITHUB_STEP_SUMMARY, summary);
+  }
+  appendFileSync(GITHUB_OUTPUT, 'source=' + accepted.source + '\nproof=' + accepted.proof + '\n');
+}

@@ -171,6 +171,8 @@ test('Pages rechecks the published release, immutable package trees and the same
   await writeFile(join(cwd, '.github/linux-fs-release.json'), '{}');
   const manifest = join(cwd, 'packages/core/package.json');
   await writeFile(manifest, '{"version":"1.0.0"}');
+  await mkdir(join(cwd, 'website/static'), { recursive: true });
+  await writeFile(join(cwd, 'website/static/CNAME'), 'docs.example.org\n');
   await writeFile(join(cwd, 'website/docs/guide.md'), '# Guide');
   const base = await commit();
   const tag = 'v1.0.0';
@@ -179,13 +181,81 @@ test('Pages rechecks the published release, immutable package trees and the same
   const published = { action: 'published', release };
   const manual = { inputs: { tag, include_docs: 'true' } };
   const object = await git('rev-parse', 'refs/tags/' + tag);
+  // The action lives outside this fixture, like a pinned cross-repository
+  // action. Exercise the real published HealthChecker with a short test clock.
+  const ops = join(cwd, 'node_modules/@xec-sh/ops');
+  const browser = join(cwd, 'node_modules/@playwright/test');
+  await mkdir(join(ops, 'dist'), { recursive: true });
+  await mkdir(browser, { recursive: true });
+  await writeFile(join(ops, 'package.json'), JSON.stringify({ exports: { './package.json': './package.json', './health': { import: './dist/fixture.js' } }, type: 'module' }));
+  await writeFile(join(ops, 'dist/fixture.js'), `
+    import assert from 'node:assert/strict';
+    import { HealthChecker } from '${import.meta.resolve('@xec-sh/ops/health')}';
+    HealthChecker.prototype.waitUntilHealthy = async function (options) {
+      assert.equal(options.timeout, 720000);
+      assert.equal(options.interval, 10000);
+      assert.ok(options.signal instanceof AbortSignal);
+      for (let i = 0; i < 2; i++) if ((await this.run()).healthy) return;
+      throw new Error('Public release not confirmed');
+    };
+    export { HealthChecker };
+  `);
+  await writeFile(join(browser, 'index.js'), `
+    const assert = require('node:assert/strict');
+    const { site, repo, label, readings } = globalThis.fixture;
+    exports.chromium = {
+      async launch(options) {
+        assert.equal(process.env.GH_TOKEN, undefined);
+        assert.equal(options.env.GITHUB_TOKEN, undefined);
+        assert.equal(options.env.GH_TOKEN, undefined);
+        assert.equal(options.channel, 'chrome');
+        return {
+          async newContext(options) {
+            assert.equal(options.javaScriptEnabled, false);
+            assert.equal(options.serviceWorkers, 'block');
+            return {
+              async newPage() {
+                let state;
+                return {
+                  async goto(url) {
+                    assert.equal(url, site);
+                    state = readings.shift() ?? 'missing';
+                    if (state === 'network') throw Error('private-content');
+                    return { status: () => state === 'error' ? 502 : 200,
+                      request: () => ({ redirectedFrom: () => state === 'redirect' }) };
+                  },
+                  url: () => state === 'host' ? 'https://example.invalid/' : site,
+                  locator(selector) {
+                    assert.equal(selector, 'a.release');
+                    return {
+                      count: () => state === 'missing' ? 0 : state === 'duplicate' ? 2 : 1,
+                      isVisible: () => state !== 'hidden',
+                      getAttribute: name => name === 'href' && 'https://github.com/' + repo + '/releases/tag/v' +
+                        (state === 'wrong' ? '1.0.1' : '1.0.0'),
+                      innerText: () => label + (state === 'stale' ? ' 1.0.01' : ' 1.0.0') +
+                        (label === 'Example' ? '\\nTypeScript · ESM' : ''),
+                    };
+                  },
+                };
+              },
+              async close() {},
+            };
+          },
+          async close() {},
+        };
+      },
+    };
+  `);
   const run = async (payload, {
+    site = '', repo = 'test/docs', product = site ? 'Sample' : '', readings = [], after,
     current = release, expected = '', event, ref, head, main, ci, workflow = 'test.yml',
     remote = { type: 'tag', sha: object },
   } = {}) => {
     const dispatch = !!payload.inputs;
     const env = {
-      PATH: process.env.PATH, GH_TOKEN: 'fixture', GITHUB_REPOSITORY: 'test/docs', EXPECTED_RELEASE: expected,
+      PATH: process.env.PATH, GH_TOKEN: 'sensitive-token', GITHUB_TOKEN: 'sensitive-token',
+      GITHUB_REPOSITORY: repo, EXPECTED_RELEASE: expected, PUBLISHED_SITE: site, SITE_PRODUCT: product,
+      GITHUB_STEP_SUMMARY: join(cwd, 'summary'),
       CI_WORKFLOW: workflow,
       GITHUB_EVENT_NAME: event ?? (dispatch ? 'workflow_dispatch' : 'release'),
       GITHUB_REF: ref ?? (dispatch ? 'refs/heads/main' : 'refs/tags/' + tag),
@@ -195,6 +265,7 @@ test('Pages rechecks the published release, immutable package trees and the same
     if (process.env.SystemRoot) env.SystemRoot = process.env.SystemRoot;
     await writeFile(env.GITHUB_EVENT_PATH, JSON.stringify(payload));
     await writeFile(env.GITHUB_OUTPUT, '');
+    await writeFile(env.GITHUB_STEP_SUMMARY, '');
     const api = {
       'releases/latest': current,
       ['git/ref/tags/' + tag]: { ref: 'refs/tags/' + tag, object: remote },
@@ -209,10 +280,16 @@ test('Pages rechecks the published release, immutable package trees and the same
     const offline = `
       import assert from 'node:assert/strict';
       const api = ${JSON.stringify(api)};
+      const base = 'https://api.github.com/repos/' + ${JSON.stringify(repo)} + '/';
+      globalThis.fixture = ${JSON.stringify({ site, repo, label: product, readings })};
+      let checks = 0;
       globalThis.fetch = async (url, init) => {
-        assert.ok(url.startsWith('https://api.github.com/repos/test/docs/'));
+        assert.ok(url.startsWith(base));
         assert.equal(init.redirect, 'error');
-        return Response.json(api[url.slice('https://api.github.com/repos/test/docs/'.length)]);
+        assert.equal(init.headers.authorization, 'Bearer sensitive-token');
+        const name = url.slice(base.length);
+        if (name === 'releases/latest' && ++checks > 1) return Response.json(${JSON.stringify(after ?? current)});
+        return Response.json(api[name]);
       };
     `;
     await releaseCommand(cwd, process.execPath, ['--import', 'data:text/javascript,' + encodeURIComponent(offline),
@@ -241,6 +318,30 @@ test('Pages rechecks the published release, immutable package trees and the same
   const docs = await commit();
   const hotfix = await run(manual);
   assert.equal(hotfix.source, docs);
+  const site = 'https://docs.example.org/', repo = 'test/docs';
+  const live = { site, repo, expected: hotfix.proof };
+  const summary = () => readFile(join(cwd, 'summary'), 'utf8');
+  await assert.rejects(run(manual, { site, repo }), /requires a dispatch/);
+  await assert.rejects(run(manual, { ...live, product: '' }), /requires a dispatch/);
+  await assert.rejects(run(manual, { ...live, product: '[malformed]' }), /plain product name/);
+  for (const address of ['http://docs.example.org/', 'https://docs.example.org/?bust=1', 'https://other.example.org/', 'https://docs.example.org.attacker.test/'])
+    await assert.rejects(run(manual, { ...live, site: address }), /Unexpected public site/);
+  for (const state of ['missing', 'stale', 'wrong', 'hidden', 'duplicate', 'host', 'redirect', 'error', 'network']) {
+    await assert.rejects(run(manual, { ...live, readings: ['ok', state] }), error =>
+      /Public release not confirmed/.test(error.message) && !/private-content|sensitive-token/.test(error.message));
+    assert.equal(await summary(), '');
+  }
+  await assert.rejects(run(manual, { ...live, readings: ['ok', 'ok'], after: current }), /latest published release/);
+  assert.equal(await summary(), '');
+  assert.equal(await readFile(join(cwd, 'output'), 'utf8'), '');
+  assert.deepEqual(await run(manual, { ...live, readings: ['stale', 'ok', 'ok'] }), hotfix);
+  assert.match(await summary(), /Sample 1\.0\.0.*releases\/tag\/v1\.0\.0.*Attempts: 2/);
+  assert.doesNotMatch(await summary(), /private-content|sensitive-token/);
+  const alternative = await run(manual, { workflow: 'ci.yml' });
+  await run(manual, { site, product: 'Example', workflow: 'ci.yml',
+    expected: alternative.proof, readings: ['ok', 'ok'] });
+  assert.match(await summary(), /Example 1\.0\.0.*test\/docs\/releases\/tag\/v1\.0\.0/);
+
   assert.deepEqual(await run(manual, { expected: hotfix.proof }), hotfix);
   assert.equal((await run(manual, { workflow: 'ci.yml' })).source, docs);
   for (const ci of [null, { status: 'queued' }, { conclusion: 'failure' }, { conclusion: 'skipped' },

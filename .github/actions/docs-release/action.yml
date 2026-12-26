@@ -8,6 +8,14 @@ inputs:
     description: Dispatch this release workflow on main without building or running tag code
     required: false
     default: 'false'
+  site:
+    description: Public HTTPS homepage to verify twice after deployment, requires expected
+    required: false
+    default: ''
+  product:
+    description: Product name displayed immediately before the version on the public site
+    required: false
+    default: ''
   expected:
     description: Recheck the exact identity produced by the build before deploying
     required: false
@@ -28,5 +36,7 @@ runs:
         GH_TOKEN: ${{ github.token }}
         CI_WORKFLOW: ${{ inputs.workflow }}
         DISPATCH_RELEASE: ${{ inputs.dispatch }}
+        SITE_PRODUCT: ${{ inputs.product }}
+        PUBLISHED_SITE: ${{ inputs.site }}
         EXPECTED_RELEASE: ${{ inputs.expected }}
       run: node "$GITHUB_ACTION_PATH/check.mjs"
