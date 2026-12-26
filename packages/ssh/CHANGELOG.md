@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [0.13.6] - 2026-12-26
+
 - Require the OpenSSH prefix for both single-digit and multi-digit versions when checking extension support. Test Unix socket forwarding, listener cancellation and rejection of an unrelated server with a numeric banner.
 
 ## [0.13.0] - 2026-11-15
