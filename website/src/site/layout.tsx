@@ -3,6 +3,7 @@ import type { LumenSidebarItem, LumenPageLayoutProps } from '@omnitron-dev/lumen
 import React from 'react';
 import { Link, Button } from '@omnitron-dev/prism/ui';
 import { PortalIslandHost } from '@omnitron-dev/lumen-ui/runtime';
+import { staticPageLinkProps } from '@omnitron-dev/lumen-ui/layout';
 import { DocSidebar } from '@omnitron-dev/prism/components/doc-layout';
 import { PrismProvider, PrismThemeScript } from '@omnitron-dev/prism/core';
 import { DocLayout, LumenFooter, DocPagination, DocSectionNav } from '@omnitron-dev/lumen-ui';
@@ -17,8 +18,8 @@ import {
   MainNavigation,
   MobileNavigation,
   type ManualEntry,
-  StaticLocaleNavigation,
   StaticManualStyles,
+  StaticLocaleNavigation,
 } from './navigation.tsx';
 import {
   pageHref,
@@ -64,7 +65,9 @@ export function SiteLayout({ children, document: doc, documents, config }: Lumen
   const expectedBareId = docPrefix && doc.id.startsWith(docPrefix) ? doc.id.slice(docPrefix.length) : doc.id;
   const expectedRoute = localizeRoute('/docs/' + expectedBareId.replace(/\/index$/, ''), locale);
   if (index >= 0 && doc.routePath !== expectedRoute) {
-    throw new Error(`Sidebar route does not match the generated page: ${doc.id} (${doc.routePath} !== ${expectedRoute})`);
+    throw new Error(
+      `Sidebar route does not match the generated page: ${doc.id} (${doc.routePath} !== ${expectedRoute})`
+    );
   }
 
   const adjacent = (item: typeof doc | undefined) =>
@@ -98,7 +101,14 @@ export function SiteLayout({ children, document: doc, documents, config }: Lumen
           {docStrings.skipToContent}
         </a>
         <header className="site-header">
-          <a className="brand" href={homeHref} aria-label={docStrings.homeAria}>
+          <a
+            className="brand"
+            aria-label={docStrings.homeAria}
+            {...staticPageLinkProps(homeHref, activeHref === homeHref ? 'page' : undefined, {
+              trailingSlash: 'ignore',
+              fallback: 'label',
+            })}
+          >
             <span>
               xec<span className="brand-period">.</span>
             </span>

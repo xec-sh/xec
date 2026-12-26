@@ -1,9 +1,9 @@
 import type { DocSidebarItem } from '@omnitron-dev/prism/components/doc-layout';
 
+import React, { useState } from 'react';
 import { Drawer } from '@omnitron-dev/prism/components';
 import { Button, IconButton } from '@omnitron-dev/prism/ui';
 import { MenuIcon, CloseIcon } from '@omnitron-dev/prism/icons';
-import React, { useState } from 'react';
 import { DocSidebar } from '@omnitron-dev/prism/components/doc-layout';
 import { staticPageLinkProps, preventCurrentPageNavigation } from '@omnitron-dev/lumen-ui/layout';
 
@@ -31,24 +31,66 @@ type MainNavKey = (typeof mainDestinations)[number][0];
 
 const MAIN_NAV_LABELS: Record<SiteLocale, Record<MainNavKey, string>> = {
   en: { learn: 'Learn', cli: 'Build a CLI', orchestrate: 'Orchestrate', kit: 'Terminal UI', reference: 'Reference' },
-  ru: { learn: 'Обучение', cli: 'Создание CLI', orchestrate: 'Оркестрация', kit: 'Терминальный UI', reference: 'Справочник' },
-  uk: { learn: 'Навчання', cli: 'Створення CLI', orchestrate: 'Оркестрація', kit: 'Термінальний UI', reference: 'Довідник' },
-  es: { learn: 'Aprender', cli: 'Crear una CLI', orchestrate: 'Orquestar', kit: 'UI de terminal', reference: 'Referencia' },
-  fr: { learn: 'Apprendre', cli: 'Créer une CLI', orchestrate: 'Orchestrer', kit: 'UI terminal', reference: 'Référence' },
+  ru: {
+    learn: 'Обучение',
+    cli: 'Создание CLI',
+    orchestrate: 'Оркестрация',
+    kit: 'Терминальный UI',
+    reference: 'Справочник',
+  },
+  uk: {
+    learn: 'Навчання',
+    cli: 'Створення CLI',
+    orchestrate: 'Оркестрація',
+    kit: 'Термінальний UI',
+    reference: 'Довідник',
+  },
+  es: {
+    learn: 'Aprender',
+    cli: 'Crear una CLI',
+    orchestrate: 'Orquestar',
+    kit: 'UI de terminal',
+    reference: 'Referencia',
+  },
+  fr: {
+    learn: 'Apprendre',
+    cli: 'Créer une CLI',
+    orchestrate: 'Orchestrer',
+    kit: 'UI terminal',
+    reference: 'Référence',
+  },
   de: { learn: 'Lernen', cli: 'CLI bauen', orchestrate: 'Orchestrieren', kit: 'Terminal-UI', reference: 'Referenz' },
-  ja: { learn: '学ぶ', cli: 'CLI を作る', orchestrate: 'オーケストレーション', kit: 'ターミナル UI', reference: 'リファレンス' },
+  ja: {
+    learn: '学ぶ',
+    cli: 'CLI を作る',
+    orchestrate: 'オーケストレーション',
+    kit: 'ターミナル UI',
+    reference: 'リファレンス',
+  },
   zh: { learn: '学习', cli: '构建 CLI', orchestrate: '编排', kit: '终端 UI', reference: '参考' },
-  'pt-br': { learn: 'Aprender', cli: 'Criar uma CLI', orchestrate: 'Orquestrar', kit: 'UI de terminal', reference: 'Referência' },
+  'pt-br': {
+    learn: 'Aprender',
+    cli: 'Criar uma CLI',
+    orchestrate: 'Orquestrar',
+    kit: 'UI de terminal',
+    reference: 'Referência',
+  },
   ko: { learn: '학습', cli: 'CLI 만들기', orchestrate: '오케스트레이션', kit: '터미널 UI', reference: '레퍼런스' },
   'zh-tw': { learn: '學習', cli: '建置 CLI', orchestrate: '編排', kit: '終端機 UI', reference: '參考' },
-  pl: { learn: 'Nauka', cli: 'Budowa CLI', orchestrate: 'Orkiestracja', kit: 'UI terminala', reference: 'Dokumentacja' },
+  pl: {
+    learn: 'Nauka',
+    cli: 'Budowa CLI',
+    orchestrate: 'Orkiestracja',
+    kit: 'UI terminala',
+    reference: 'Dokumentacja',
+  },
   it: { learn: 'Impara', cli: 'Crea una CLI', orchestrate: 'Orchestra', kit: 'UI terminale', reference: 'Riferimento' },
   tr: { learn: 'Öğren', cli: 'CLI oluştur', orchestrate: 'Orkestre et', kit: 'Terminal UI', reference: 'Başvuru' },
   vi: { learn: 'Học tập', cli: 'Tạo CLI', orchestrate: 'Điều phối', kit: 'UI dòng lệnh', reference: 'Tham chiếu' },
   id: { learn: 'Belajar', cli: 'Buat CLI', orchestrate: 'Orkestrasi', kit: 'UI Terminal', reference: 'Referensi' },
 };
 
-export function mainNavigationItems(locale: SiteLocale): DocSidebarItem[] {
+export function mainNavigationItems(locale: SiteLocale) {
   const labels = MAIN_NAV_LABELS[locale];
   return mainDestinations.map(([key, route]) => {
     const href = pageHref(localizeRoute(route, locale));
@@ -71,11 +113,14 @@ export function MainNavigation({ currentPath, locale = 'en' }: { currentPath?: s
       {items.map((item) => (
         <Button
           key={item.id}
-          href={item.href}
+          component="a"
+          {...staticPageLinkProps(item.href, current === normalizeNavPath(item.href) ? 'page' : undefined, {
+            trailingSlash: 'ignore',
+            fallback: 'label',
+          })}
           variant="text"
           color="inherit"
           size="small"
-          aria-current={current && current === normalizeNavPath(item.href) ? 'page' : undefined}
         >
           {item.label}
         </Button>
@@ -84,13 +129,7 @@ export function MainNavigation({ currentPath, locale = 'en' }: { currentPath?: s
   );
 }
 
-export function StaticLocaleNavigation({
-  locale,
-  hrefs,
-}: {
-  locale: SiteLocale;
-  hrefs: Record<SiteLocale, string>;
-}) {
+export function StaticLocaleNavigation({ locale, hrefs }: { locale: SiteLocale; hrefs: Record<SiteLocale, string> }) {
   return (
     <nav className="static-locales" aria-label={SITE_STRINGS[locale].localeAria}>
       {SUPPORTED_LOCALES.map((loc) => (
@@ -200,7 +239,11 @@ export type ManualEntry = {
   items?: ManualEntry[];
 };
 
-export function buildSidebar(entries: readonly ManualEntry[], locale: SiteLocale = 'en', parent = 'root'): DocSidebarItem[] {
+export function buildSidebar(
+  entries: readonly ManualEntry[],
+  locale: SiteLocale = 'en',
+  parent = 'root'
+): DocSidebarItem[] {
   const overviewLabel = DOCUMENT_STRINGS[locale].overviewLabel;
   const docPrefix = locale === 'en' ? '' : `${locale}/`;
 

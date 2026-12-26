@@ -13,7 +13,9 @@ test.describe('Published Xec version', () => {
     await expect(release).toBeVisible();
     await expect(release).toHaveAccessibleName(`Xec ${corePackage.version}`);
     await expect(release).toHaveAttribute('href', `https://github.com/xec-sh/xec/releases/tag/v${corePackage.version}`);
-    await expect(page.locator('.install-command code')).toHaveText(`npm i -D -E @xec-sh/cli@${cliPackage.version} --registry=https://registry.omnitron.dev/`);
+    await expect(page.locator('.install-command code')).toHaveText(
+      `npm i -D -E @xec-sh/cli@${cliPackage.version} --registry=https://registry.omnitron.dev/`
+    );
     await expect(page.getByRole('link', { name: 'Security & privacy', exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   });
@@ -26,6 +28,7 @@ test('homepage is a real, keyboard-operable execution reference', async ({ page,
   await page.goto('/');
   const home = page.getByRole('link', { name: 'Xec home', exact: true });
   await expect(home).toHaveText('xec.');
+  await expect(home).toHaveAttribute('href', '/');
   await expect(home.locator('img, svg')).toHaveCount(0);
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
@@ -55,6 +58,49 @@ test('homepage is a real, keyboard-operable execution reference', async ({ page,
   expect(errors).toEqual([]);
 });
 
+for (const path of ['/', '/docs/introduction/', '/ru/docs/introduction/']) {
+  test(`the active header link preserves the document and reading position on ${path}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto(path + '?ref=guide' + (path === '/' ? '#workflow-title' : '#choose-an-entry-point'));
+    const current = page.locator('.site-header a[aria-current="page"]');
+    await expect(current).toHaveAttribute('href', path);
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      window.scrollTo({ top: 560, behavior: 'instant' });
+    });
+    const position = () => page.evaluate(() => [location.href, performance.timeOrigin, history.length, window.scrollY]);
+    const before = await position();
+    expect(before[3]).toBeGreaterThan(0);
+    const requests: string[] = [];
+    page.on('request', (request) => {
+      if (request.isNavigationRequest() && request.frame() === page.mainFrame()) requests.push(request.url());
+    });
+    await current.click();
+    await current.press('Enter');
+    expect(requests).toEqual([]);
+    expect(await position()).toEqual(before);
+  });
+}
+
+test('returning focus to the mobile header keeps the article in place', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.goto('/docs/introduction/');
+  const trigger = page.getByRole('button', { name: 'Color theme: system' });
+  await expect(trigger).toBeVisible();
+  const y = await page.evaluate(async () => {
+    await document.fonts.ready;
+    window.scrollTo({ top: 720, behavior: 'instant' });
+    return window.scrollY;
+  });
+  expect(y).toBeGreaterThan(0);
+  await trigger.click();
+  await expect(page.getByRole('menu')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toBeHidden();
+  await expect(trigger).toBeFocused();
+  expect(await page.evaluate(() => window.scrollY)).toBe(y);
+});
+
 test('theme is persistent and system mode follows the OS', async ({ page }) => {
   const icon = (scheme: string) => page.locator(`[data-theme-icon="${scheme}"]`);
   await page.emulateMedia({ colorScheme: 'light' });
@@ -68,14 +114,24 @@ test('theme is persistent and system mode follows the OS', async ({ page }) => {
 
   // The saved scheme must reach the root before a blocking stylesheet can delay it.
   let unblockStyles!: () => void;
-  const styles = new Promise<void>(resolve => { unblockStyles = resolve; });
-  const cssRequest = page.waitForRequest(request => request.resourceType() === 'stylesheet');
-  await page.route('**/*.css', async route => { await styles; await route.continue(); });
+  const styles = new Promise<void>((resolve) => {
+    unblockStyles = resolve;
+  });
+  const cssRequest = page.waitForRequest((request) => request.resourceType() === 'stylesheet');
+  await page.route('**/*.css', async (route) => {
+    await styles;
+    await route.continue();
+  });
 
   // Hold the client separately so the server-rendered header can be checked.
   let resume!: () => void;
-  const paused = new Promise<void>(resolve => { resume = resolve; });
-  await page.route('**/assets/*.js', async route => { await paused; await route.continue(); });
+  const paused = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  await page.route('**/assets/*.js', async (route) => {
+    await paused;
+    await route.continue();
+  });
   try {
     await Promise.all([page.reload({ waitUntil: 'commit' }), cssRequest]);
     await expect(page.locator('html')).toHaveAttribute('data-prism-color-scheme', 'dark');
@@ -135,7 +191,9 @@ for (const outcome of ['delayed', 'missing']) {
     page.on('pageerror', (error) => errors.push(error.message));
     const chunk = /\/assets\/en\.[^/]+\.js$/;
     let release!: () => void;
-    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
     await page.route(chunk, async (route) => {
       await gate;
       if (outcome === 'missing') await route.fulfill({ status: 404 });
@@ -145,7 +203,10 @@ for (const outcome of ['delayed', 'missing']) {
     const browse = page.locator('[data-component="MobileManual"] button');
     const search = page.getByRole('searchbox', { name: 'Search query' });
     try {
-      await Promise.all([page.waitForRequest(chunk), page.goto('/docs/introduction/', { waitUntil: 'domcontentloaded' })]);
+      await Promise.all([
+        page.waitForRequest(chunk),
+        page.goto('/docs/introduction/', { waitUntil: 'domcontentloaded' }),
+      ]);
       await expect(install).toBeVisible();
       await expect(browse).toBeDisabled();
       await page.getByRole('button', { name: 'Color theme: system' }).click();
@@ -174,18 +235,16 @@ test('documentation retains navigation, syntax highlighting and current-section 
   const tokens = page.locator('.lumen-doc .shiki span');
   await expect(tokens.first()).toBeVisible();
   // Shared stylesheets and inline styles must both paint distinct token colors.
-  const colors = await tokens.evaluateAll((items) =>
-    new Set(items.filter(item => item.textContent?.trim()).map(item => getComputedStyle(item).color)).size
+  const colors = await tokens.evaluateAll(
+    (items) =>
+      new Set(items.filter((item) => item.textContent?.trim()).map((item) => getComputedStyle(item).color)).size
   );
   expect(colors).toBeGreaterThan(2);
   const heading = page.locator('.lumen-doc h2').last();
   const id = await heading.getAttribute('id');
   const sectionNav = page.getByRole('navigation', { name: 'Table of contents', exact: true });
   await sectionNav.locator(`a[href="#${id}"]`).click();
-  await expect(sectionNav.locator('a[aria-current="location"]')).toHaveAttribute(
-    'href',
-    `#${encodeURIComponent(id!)}`
-  );
+  await expect(sectionNav.locator('a[aria-current="location"]')).toHaveAttribute('href', `#${encodeURIComponent(id!)}`);
   await expect(page.locator('.lumen-pagination-prev .lumen-pagination-direction')).toHaveText('Previous');
   await expect(page.locator('.lumen-pagination-next .lumen-pagination-direction')).toHaveText('Next');
   await expect(page.locator('.lumen-pagination-arrow')).toHaveCount(2);
@@ -227,7 +286,12 @@ test('visual evidence covers coherent light/dark themes, mobile and file-tree do
       outline: value.outline,
     };
   };
-  const ssr = await browser.newContext({ javaScriptEnabled: false, baseURL, colorScheme: 'dark', viewport: { width: 1440, height: 1000 } });
+  const ssr = await browser.newContext({
+    javaScriptEnabled: false,
+    baseURL,
+    colorScheme: 'dark',
+    viewport: { width: 1440, height: 1000 },
+  });
   try {
     const initial = await ssr.newPage();
     await initial.goto('/');
@@ -338,7 +402,6 @@ for (const route of [
   });
 }
 
-
 test('external project links open a safe new tab', async ({ page }) => {
   await page.goto('/');
   for (const link of await page.locator('a[href^="https://"]').all()) {
@@ -355,6 +418,9 @@ test('execution API headings retain literal identifiers and stable anchors', asy
   await expect(heading).toHaveText('Understanding $target and $');
   await expect(heading.locator('code')).toHaveCount(2);
   await expect(heading.locator('.katex')).toHaveCount(0);
-  await expect(page.getByRole('navigation', { name: 'Table of contents', exact: true })
-    .locator('a[href="#understanding-target-and-"]')).toHaveText('Understanding $target and $');
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Table of contents', exact: true })
+      .locator('a[href="#understanding-target-and-"]')
+  ).toHaveText('Understanding $target and $');
 });
