@@ -18,6 +18,7 @@ import {
   MobileNavigation,
   type ManualEntry,
   StaticLocaleNavigation,
+  StaticManualStyles,
 } from './navigation.tsx';
 import {
   pageHref,
@@ -159,21 +160,13 @@ export function SiteLayout({ children, document: doc, documents, config }: Lumen
         </header>
         <noscript>
           <style>{`
-            .mobile-nav, .mobile-document-nav, .header-actions button { display: none; }
+            .mobile-nav, .header-actions button { display: none; }
             @media (max-width: 900px) {
               .site-header { height: auto; padding-block: 12px; flex-wrap: wrap; position: static; gap: 8px; }
               .site-header .main-navigation { display: flex; flex-wrap: wrap; flex-basis: 100%; order: 1; }
-              .lumen-doc-sidebar {
-                display: block;
-                position: static;
-                height: auto;
-                max-height: 40vh;
-                overflow: auto;
-                padding: 12px 20px;
-                border-right: none;
-              }
             }
           `}</style>
+          <StaticManualStyles />
           <StaticLocaleNavigation locale={locale} hrefs={hrefs} />
         </noscript>
         {home ? (

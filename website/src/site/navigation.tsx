@@ -3,7 +3,7 @@ import type { DocSidebarItem } from '@omnitron-dev/prism/components/doc-layout';
 import { Drawer } from '@omnitron-dev/prism/components';
 import { Button, IconButton } from '@omnitron-dev/prism/ui';
 import { MenuIcon, CloseIcon } from '@omnitron-dev/prism/icons';
-import React, { useState, useContext, createContext } from 'react';
+import React, { useState } from 'react';
 import { DocSidebar } from '@omnitron-dev/prism/components/doc-layout';
 import { staticPageLinkProps, preventCurrentPageNavigation } from '@omnitron-dev/lumen-ui/layout';
 
@@ -229,16 +229,22 @@ export function buildSidebar(entries: readonly ManualEntry[], locale: SiteLocale
   });
 }
 
-export const ManualContext = createContext<DocSidebarItem[]>([]);
-
-type ManualProps = { activeId: string; title: string; locale?: SiteLocale };
-
-export function ManualSidebar(props: ManualProps) {
-  const items = useContext(ManualContext);
-  return <DocSidebar {...props} items={items} />;
-}
-
-export function MobileManual(props: ManualProps & { label: string }) {
-  const items = useContext(ManualContext);
-  return <MobileNavigation {...props} items={items} />;
+// Keep the existing SSR links reachable on narrow screens without a drawer.
+export function StaticManualStyles() {
+  return (
+    <style>{`
+      .mobile-document-nav { display: none; }
+      @media (max-width: 900px) {
+        .lumen-doc-sidebar {
+          display: block;
+          position: static;
+          height: auto;
+          max-height: 40vh;
+          overflow: auto;
+          padding: 12px 20px;
+          border-right: none;
+        }
+      }
+    `}</style>
+  );
 }

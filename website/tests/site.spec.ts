@@ -129,6 +129,45 @@ test('published search URLs open the shared search with their query', async ({ p
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Search Xec documentation');
 });
 
+for (const outcome of ['delayed', 'missing']) {
+  test(`the header stays interactive with a ${outcome} manual chunk`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    const chunk = /\/assets\/en\.[^/]+\.js$/;
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    await page.route(chunk, async (route) => {
+      await gate;
+      if (outcome === 'missing') await route.fulfill({ status: 404 });
+      else await route.continue();
+    });
+    const install = page.locator('[data-component="ManualSidebar"] a[href="/docs/introduction/installation/"]');
+    const browse = page.locator('[data-component="MobileManual"] button');
+    const search = page.getByRole('searchbox', { name: 'Search query' });
+    try {
+      await Promise.all([page.waitForRequest(chunk), page.goto('/docs/introduction/', { waitUntil: 'domcontentloaded' })]);
+      await expect(install).toBeVisible();
+      await expect(browse).toBeDisabled();
+      await page.getByRole('button', { name: 'Color theme: system' }).click();
+      await page.getByRole('menuitemradio', { name: 'Dark', exact: true }).click();
+      await page.getByRole('button', { name: 'Search documentation' }).click();
+      await expect(search).toBeVisible();
+    } finally {
+      release();
+    }
+    if (outcome === 'missing') await expect(browse).toHaveCount(0);
+    else await expect(browse).toBeEnabled();
+    await expect(search).toBeFocused();
+    await search.press('Escape');
+    await expect(page.getByRole('button', { name: 'Color theme: dark' })).toBeVisible();
+    await expect(install).toBeVisible();
+    if (outcome === 'missing') await page.setViewportSize({ width: 390, height: 844 });
+    await install.click();
+    await expect(page).toHaveURL(/\/docs\/introduction\/installation\/$/);
+    expect(errors).toEqual([]);
+  });
+}
+
 test('documentation retains navigation, syntax highlighting and current-section tracking', async ({ page }) => {
   await page.goto('/docs/ops/pipeline');
   await expect(page.locator('.lumen-doc h1')).toHaveText('Pipeline Engine');
