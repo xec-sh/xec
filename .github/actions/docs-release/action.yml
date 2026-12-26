@@ -1,0 +1,27 @@
+name: Check documentation release
+description: Bind Pages to the latest published stable tag and a reviewed source in a full checkout
+inputs:
+  workflow:
+    description: Repository CI workflow file required for a main site update
+    required: true
+  expected:
+    description: Recheck the exact identity produced by the build before deploying
+    required: false
+    default: ''
+outputs:
+  source:
+    description: Exact source commit to build, empty for a historical release
+    value: ${{ steps.check.outputs.source }}
+  proof:
+    description: Published release ID, tag, Git object, commit, accepted source and CI attempt
+    value: ${{ steps.check.outputs.proof }}
+runs:
+  using: composite
+  steps:
+    - id: check
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        CI_WORKFLOW: ${{ inputs.workflow }}
+        EXPECTED_RELEASE: ${{ inputs.expected }}
+      run: node "$GITHUB_ACTION_PATH/check.mjs"

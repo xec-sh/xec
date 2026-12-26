@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
 import { createRequire } from 'node:module';
 import { releaseCommand, ReleaseCommandError } from '@xec-sh/ops/release';
-import { rm, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
+import { rm, mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
 
 import { runChecks } from '../commands/verify.ts';
 
@@ -147,4 +147,119 @@ test('the pnpm bootstrap retries only gateway errors, verifies the pin and limit
     });
     assert.equal(actual, expected, option);
   }
+});
+
+test('Pages rechecks the published release, immutable package trees and the same successful main CI at deploy', async t => {
+  const cwd = await mkdtemp(join(tmpdir(), 'xec-pages-'));
+  t.after(() => rm(cwd, { recursive: true, force: true }));
+  const git = (...args) => releaseCommand(cwd, 'git', args);
+  await git('init', '--initial-branch', 'main');
+  const commit = async (mode) => {
+    await git('add', '--', 'apps', 'packages', 'website', 'package.json', 'pnpm-lock.yaml', '.github');
+    if (mode) await git('update-index', '--chmod=' + mode, 'apps/cli/bin');
+    await git('-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', 'commit', '-m', 'fixture');
+    await git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    return git('rev-parse', 'HEAD');
+  };
+  await mkdir(join(cwd, 'packages/core'), { recursive: true });
+  await mkdir(join(cwd, 'website/docs'), { recursive: true });
+  await mkdir(join(cwd, 'apps/cli'), { recursive: true });
+  await mkdir(join(cwd, '.github'));
+  await writeFile(join(cwd, 'apps/cli/bin'), 'cli');
+  await writeFile(join(cwd, 'package.json'), '{"private":true}');
+  await writeFile(join(cwd, 'pnpm-lock.yaml'), 'packages: {}');
+  await writeFile(join(cwd, '.github/linux-fs-release.json'), '{}');
+  const manifest = join(cwd, 'packages/core/package.json');
+  await writeFile(manifest, '{"version":"1.0.0"}');
+  await writeFile(join(cwd, 'website/docs/guide.md'), '# Guide');
+  const base = await commit();
+  const tag = 'v1.0.0';
+  await git('-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid', 'tag', '-a', tag, '-m', tag);
+  const release = { id: 17, draft: false, prerelease: false, tag_name: tag, published_at: '2026-01-01T00:00:00Z' };
+  const published = { action: 'published', release };
+  const manual = { inputs: { tag, include_docs: 'true' } };
+  const object = await git('rev-parse', 'refs/tags/' + tag);
+  const run = async (payload, {
+    current = release, expected = '', event, ref, head, main, ci, workflow = 'test.yml',
+    remote = { type: 'tag', sha: object },
+  } = {}) => {
+    const dispatch = !!payload.inputs;
+    const env = {
+      PATH: process.env.PATH, GH_TOKEN: 'fixture', GITHUB_REPOSITORY: 'test/docs', EXPECTED_RELEASE: expected,
+      CI_WORKFLOW: workflow,
+      GITHUB_EVENT_NAME: event ?? (dispatch ? 'workflow_dispatch' : 'release'),
+      GITHUB_REF: ref ?? (dispatch ? 'refs/heads/main' : 'refs/tags/' + tag),
+      GITHUB_SHA: head ?? await git('rev-parse', 'HEAD'), GITHUB_EVENT_PATH: join(cwd, 'event.json'),
+      GITHUB_OUTPUT: join(cwd, 'output'),
+    };
+    if (process.env.SystemRoot) env.SystemRoot = process.env.SystemRoot;
+    await writeFile(env.GITHUB_EVENT_PATH, JSON.stringify(payload));
+    await writeFile(env.GITHUB_OUTPUT, '');
+    const api = {
+      'releases/latest': current,
+      ['git/ref/tags/' + tag]: { ref: 'refs/tags/' + tag, object: remote },
+      'git/ref/heads/main': { ref: 'refs/heads/main', object: { type: 'commit', sha: main ?? env.GITHUB_SHA } },
+      ['actions/workflows/' + workflow + '/runs?branch=main&event=push&head_sha=' + env.GITHUB_SHA + '&per_page=1']: {
+        workflow_runs: ci === null ? [] : [{
+          id: 21, run_attempt: 1, path: '.github/workflows/' + workflow, head_sha: env.GITHUB_SHA,
+          event: 'push', head_branch: 'main', status: 'completed', conclusion: 'success', ...ci,
+        }],
+      },
+    };
+    const offline = `
+      import assert from 'node:assert/strict';
+      const api = ${JSON.stringify(api)};
+      globalThis.fetch = async (url, init) => {
+        assert.ok(url.startsWith('https://api.github.com/repos/test/docs/'));
+        assert.equal(init.redirect, 'error');
+        return Response.json(api[url.slice('https://api.github.com/repos/test/docs/'.length)]);
+      };
+    `;
+    await releaseCommand(cwd, process.execPath, ['--import', 'data:text/javascript,' + encodeURIComponent(offline),
+      join(root, '.github/actions/docs-release/check.mjs')], { envMode: 'replace', env, timeoutMs: 10_000 });
+    return Object.fromEntries((await readFile(env.GITHUB_OUTPUT, 'utf8')).split('\n').filter(Boolean).map(row => row.split('=')));
+  };
+  const accepted = await run(published);
+  assert.equal(accepted.source, base);
+  assert.ok(accepted.proof);
+  assert.deepEqual(await run(published, { expected: accepted.proof }), accepted);
+  const current = { ...release, tag_name: 'v1.0.1' };
+  assert.deepEqual(await run(published, { current }), {});
+  await assert.rejects(run(published, { current, expected: accepted.proof }), /latest published release/);
+  await assert.rejects(run(published, { current: { ...release, id: 18 } }), /latest published release/);
+  await assert.rejects(run(published, { event: 'push' }), /stable release/);
+  await assert.rejects(run(published, { event: 'pull_request' }), /stable release/);
+  await assert.rejects(run(manual, { ref: 'refs/heads/feature' }), /dispatch on main/);
+  await assert.rejects(run({ inputs: { tag: 'main', include_docs: 'true' } }), /Invalid stable tag/);
+  await assert.rejects(run(manual, { current }), /latest published release/);
+  await assert.rejects(run(manual, { current: { ...release, prerelease: true } }), /Invalid publication/);
+  await writeFile(join(cwd, 'website/docs/guide.md'), '# Revised');
+  await writeFile(join(cwd, 'website/package.json'), '{"private":true}');
+  await writeFile(join(cwd, 'pnpm-lock.yaml'), 'packages: {example: {}}');
+  await writeFile(join(cwd, 'package.json'), '{"private":true,"devDependencies":{"example":"1.0.0"}}');
+  await writeFile(join(cwd, '.github/linux-fs-release.json'), '{"version":"1.0.0"}');
+  const docs = await commit();
+  const hotfix = await run(manual);
+  assert.equal(hotfix.source, docs);
+  assert.deepEqual(await run(manual, { expected: hotfix.proof }), hotfix);
+  assert.equal((await run(manual, { workflow: 'ci.yml' })).source, docs);
+  for (const ci of [null, { status: 'queued' }, { conclusion: 'failure' }, { conclusion: 'skipped' },
+    { head_sha: base }, { head_branch: 'feature' }, { event: 'pull_request' }, { path: '.github/workflows/other.yml' }])
+    await assert.rejects(run(manual, { ci }), /Expected successful push CI/);
+  for (const ci of [{ run_attempt: 2 }, { id: 22 }])
+    await assert.rejects(run(manual, { expected: hotfix.proof, ci }), /changed after the verified build/);
+  const exact = { inputs: { tag, include_docs: 'false' } };
+  await assert.rejects(run(manual, { expected: hotfix.proof, main: base }), /dispatch is stale/);
+  await assert.rejects(run(exact, { main: base }), /dispatch is stale/);
+  await assert.rejects(run(manual, { remote: { type: 'commit', sha: base } }), /remote release tag/);
+  await assert.rejects(run(published), /selected source has changed/);
+  await commit('+x');
+  await assert.rejects(run(manual), /trees must match/);
+  await writeFile(manifest, '{"version":"1.0.1"}');
+  await commit('-x');
+  await assert.rejects(run(manual), /trees must match/);
+  assert.equal((await run(exact, { ci: null })).source, base);
+  await git('update-ref', 'refs/tags/' + tag, 'HEAD');
+  const remote = { type: 'commit', sha: await git('rev-parse', 'HEAD') };
+  await assert.rejects(run(published, { remote }), /Core version/);
 });
