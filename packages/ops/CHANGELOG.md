@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [0.13.8] - 2026-12-26
+
 - `shipRelease` verifies the selected Git tag, optional push workflow, registry inventory and published GitHub release as one operation. Recovery checks existing notes and downloaded packages before creating a missing release.
 - `verifyPublishedRelease` checks sealed package bytes and distribution channels from a consumer's perspective without uploading packages or writing to the publication journal.
 
