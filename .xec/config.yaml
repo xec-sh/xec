@@ -34,7 +34,7 @@ tasks:
     timeout: 5m
     steps:
       - name: Documentation verifier contracts
-        command: node --test scripts/test/doc-examples.test.js
+        command: node --test .xec/tests/doc-examples.test.js
       - name: Typecheck documented examples
         command: xec docs check --strict
   docs:build:

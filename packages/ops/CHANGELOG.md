@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Share pnpm advisory checks and rendered site verification across projects.
+
+- Add a scope-bound Omnitron registry transport. Reads run anonymously and only an admitted immutable upload can request a publisher.
+
 ## [0.13.8] - 2026-12-26
 
 - `shipRelease` verifies the selected Git tag, optional push workflow, registry inventory and published GitHub release as one operation. Recovery checks existing notes and downloaded packages before creating a missing release.

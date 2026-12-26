@@ -9,6 +9,8 @@ export type { PublishReleaseOptions } from './publish.js';
 export { releaseNotes, createGithubRelease } from './github.js';
 export { releaseCommand, ReleaseCommandError } from './command.js';
 export type { ShippedRelease, ShipReleaseOptions } from './ship.js';
+export type { OmnitronRegistryOptions } from './managed-registry.js';
+export { omnitronRegistry, omnitronRegistryCommand } from './managed-registry.js';
 export { releaseTag, distributionTag, discoverReleasePackages } from './packages.js';
 export type { ReleaseCommand, ReleaseCommandEvent, ReleaseCommandOptions } from './command.js';
 export type { ReleaseArtifact, PreparedRelease, PackReleaseOptions, PrepareReleaseOptions } from './artifacts.js';

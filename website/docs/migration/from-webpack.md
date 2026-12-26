@@ -760,7 +760,7 @@ jobs:
       run: npm ci
 
     - name: Install Xec
-      run: npm install -g --registry=https://registry.omnitron.dev/ @xec-sh/cli@0.13.8
+      run: npm install -g --registry=https://registry.omnitron.dev/ @xec-sh/cli@0.13.9
 
     - name: Build application
       run: xec build:production

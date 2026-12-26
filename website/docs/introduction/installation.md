@@ -60,11 +60,11 @@ registries:
 Commit the token-free project configuration with your manifest and lockfile.
 Use the same files in CI.
 
-These examples pin the CLI to Xec 0.13.8. Select a published version
+These examples pin the CLI to Xec 0.13.9. Select a published version
 that meets your project's dependency policy. Install it locally with npm.
 
 ```bash
-npm install --save-dev --save-exact @xec-sh/cli@0.13.8
+npm install --save-dev --save-exact @xec-sh/cli@0.13.9
 npx xec --version
 npx xec --help
 ```
@@ -72,7 +72,7 @@ npx xec --help
 Or use pnpm 12.
 
 ```bash
-pnpm add --save-dev --save-exact @xec-sh/cli@0.13.8
+pnpm add --save-dev --save-exact @xec-sh/cli@0.13.9
 pnpm exec xec --version
 ```
 
@@ -109,7 +109,7 @@ Install only the packages your application uses.
 | `@xec-sh/cli` | The `xec` executable and project command discovery |
 
 ```bash
-npm install --save-exact @xec-sh/core@0.13.8
+npm install --save-exact @xec-sh/core@0.13.9
 ```
 
 For an ESM project (`"type": "module"` in `package.json`), create `inspect.js`:
@@ -134,7 +134,7 @@ Global npm installs ignore the project `.npmrc`. Set the registry for this
 command without changing the default for other projects.
 
 ```bash
-npm install --global --registry=https://registry.omnitron.dev/ @xec-sh/cli@0.13.8
+npm install --global --registry=https://registry.omnitron.dev/ @xec-sh/cli@0.13.9
 xec --version
 ```
 
@@ -228,11 +228,11 @@ or a Node version manager with a user-owned installation directory.
 Update deliberately, review the lockfile and run the affected project checks:
 
 ```bash
-npm install --save-dev --save-exact @xec-sh/cli@0.13.8
-npm install --save-exact @xec-sh/core@0.13.8
+npm install --save-dev --save-exact @xec-sh/cli@0.13.9
+npm install --save-exact @xec-sh/core@0.13.9
 ```
 
-Replace `0.13.8` with the release you intend to adopt. Only update packages your
+Replace `0.13.9` with the release you intend to adopt. Only update packages your
 project actually uses. To uninstall, use `npm uninstall @xec-sh/cli` or
 `npm uninstall --global @xec-sh/cli`; keep project configuration and operational
 data unless you independently intend to remove them.

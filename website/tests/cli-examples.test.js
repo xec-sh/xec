@@ -10,7 +10,7 @@ import { join, dirname } from 'node:path';
 const exec = promisify(execFile);
 const require = createRequire(import.meta.url);
 const cli = join(dirname(require.resolve('@xec-sh/cli/package.json')), 'bin/xec');
-const examples = JSON.parse(await readFile(new URL('../../src/data/examples.json', import.meta.url), 'utf8'));
+const examples = JSON.parse(await readFile(new URL('../src/data/examples.json', import.meta.url), 'utf8'));
 async function fixture(t) {
   const cwd = await mkdtemp(join(tmpdir(), 'xec-site-example-'));
   t.after(() => rm(cwd, { recursive: true, force: true }));

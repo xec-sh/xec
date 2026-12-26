@@ -61,7 +61,7 @@ export async function checkSSHSecurity(
     // Resolve the independent development-only peer from the source checkout;
     // the consumer itself contains only the two archives and runtime dependencies.
     const fixture = join(consumer, 'ssh-security.test.js');
-    await cp(join(root, 'scripts/fixtures/ssh-security.test.js'), fixture);
+    await cp(join(root, '.xec/fixtures/ssh-security.test.js'), fixture);
     await run(consumer, process.execPath, ['--test', '--test-reporter=tap', fixture], {
       timeoutMs: 30_000,
       env: { NODE_PATH: '', NODE_OPTIONS: '', XEC_SSH_TEST_PEER_PACKAGE: join(root, 'packages/ssh/package.json') },

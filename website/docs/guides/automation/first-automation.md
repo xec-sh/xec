@@ -1,541 +1,174 @@
 ---
 sidebar_position: 1
 title: Your First Xec Automation
-description: Learn how to create your first automation script with Xec
+description: Turn a catalog price rule into one repeatable check for developers and CI.
 ---
 
 # Your First Xec Automation {#your-first-xec-automation}
 
-Welcome to Xec! This guide will walk you through creating your first automation script, from simple command execution to a fully-featured automation workflow.
+A shop imports prices in cents. A value of `12.50` would mean twelve and a half
+cents, so the team wants to catch it before publishing the catalog. Give
+developers and CI one command, `xec run check`, that fails on bad data.
 
 ## Prerequisites {#prerequisites}
 
-Before you begin, ensure you have:
-- Node.js 22.18 or later
-- Xec installed globally: `npm install -g --registry=https://registry.omnitron.dev/ @xec-sh/cli@0.13.8`
-- Basic knowledge of JavaScript/TypeScript
+Use Node.js 22.18 or later and a project with the [Xec CLI installed
+locally](../../introduction/installation.md#project-installation). Run the
+examples from the project root. This example uses pnpm and Node's built-in
+test runner. It needs three files and no running services.
 
-## Your First Script {#your-first-script}
+## Your first script {#your-first-script}
 
-### 1. Create a Simple Script {#1-create-a-simple-script}
+### 1. Create a small catalog {#1-create-a-simple-script}
 
-Let's start with a basic automation script that builds and tests a project:
+Save this list as `catalog.json`. A free item is valid.
 
-```typescript
-// build-and-test.ts
-import { $ } from '@xec-sh/core';
-
-// Simple sequential execution
-await $`npm install`;
-await $`npm run build`;
-await $`npm test`;
-
-console.log('✅ Build and test completed successfully!');
+```json
+[
+  { "sku": "mug", "priceCents": 1250 },
+  { "sku": "sample", "priceCents": 0 }
+]
 ```
 
-Run your script:
-```bash
-xec run build-and-test.ts
-```
+### 2. Make invalid data fail the check {#2-add-error-handling}
 
-### 2. Add Error Handling {#2-add-error-handling}
+Create `test/catalog.test.mjs`. Put the pricing rule in the test so it
+can explain exactly which product failed.
 
-Real-world automation needs proper error handling:
+```javascript
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
 
-```typescript
-// build-and-test-safe.ts
-import { $ } from '@xec-sh/core';
-
-async function buildAndTest() {
-  try {
-    console.log('📦 Installing dependencies...');
-    await $`npm install`;
-    
-    console.log('🔨 Building project...');
-    const buildResult = await $`npm run build`;
-    
-    if (buildResult.exitCode !== 0) {
-      throw new Error(`Build failed with exit code ${buildResult.exitCode}`);
-    }
-    
-    console.log('🧪 Running tests...');
-    await $`npm test`;
-    
-    console.log('✅ All tasks completed successfully!');
-  } catch (error) {
-    console.error('❌ Automation failed:', (error instanceof Error ? error.message : String(error)));
-    process.exit(1);
+test('catalog prices are whole, non-negative cents', async () => {
+  const items = JSON.parse(await readFile('catalog.json', 'utf8'));
+  assert.ok(Array.isArray(items) && items.length > 0, 'Empty catalog');
+  for (const { sku, priceCents } of items) {
+    assert.ok(Number.isSafeInteger(priceCents) && priceCents >= 0, `Invalid price for ${sku}`);
   }
-}
-
-await buildAndTest();
-```
-
-### 3. Make It Interactive {#3-make-it-interactive}
-
-Add user interaction to your automation:
-
-```typescript
-// interactive-build.ts
-import { $ } from '@xec-sh/core';
-import { confirm, select, isCancel } from '@xec-sh/kit';
-
-async function interactiveBuild() {
-  // Ask for build type
-  const buildType = await select({
-    message: 'Select build type:',
-    options: [
-      { value: 'development', label: 'Development' },
-      { value: 'production', label: 'Production' },
-      { value: 'test', label: 'Test' }
-    ]
-  });
-
-  if (isCancel(buildType)) return;
-
-  // Confirm before proceeding
-  const shouldProceed = await confirm({
-    message: `Build for ${buildType}?`
-  });
-
-  if (shouldProceed !== true) {
-    console.log('Build cancelled');
-    return;
-  }
-
-  // Execute build with environment
-  await $`npm install`;
-  await $.env({ NODE_ENV: buildType })`npm run build`;
-  
-  // Optionally run tests
-  if (buildType !== 'production') {
-    const runTests = await confirm({
-      message: 'Run tests?'
-    });
-    
-    if (runTests === true) {
-      await $`npm test`;
-    }
-  }
-  
-  console.log(`✅ ${buildType} build completed!`);
-}
-
-await interactiveBuild();
-```
-
-## Multi-Environment Automation {#multi-environment-automation}
-
-One of Xec's key strengths is executing commands across different environments with the same API:
-
-### Local and Remote Execution {#local-and-remote-execution}
-
-```typescript
-// deploy-to-staging.ts
-import { $ } from '@xec-sh/core';
-
-async function deployToStaging() {
-  // Build locally
-  console.log('Building application locally...');
-  await $`npm run build`;
-  await $`tar -czf app.tar.gz dist/`;
-  
-  // Deploy to staging server
-  console.log('Deploying to staging server...');
-  const staging = $.ssh({
-    host: 'staging.example.com',
-    username: 'deploy',
-    privateKeyPath: '~/.ssh/id_rsa'
-  });
-  
-  // Upload build
-  await staging`mkdir -p /app/releases/$(date +%Y%m%d_%H%M%S)`;
-  await $`scp app.tar.gz deploy@staging.example.com:/app/releases/`;
-  
-  // Extract and restart
-  await staging`cd /app && tar -xzf releases/app.tar.gz`;
-  await staging`pm2 restart app`;
-  
-  console.log('✅ Deployed to staging!');
-}
-
-await deployToStaging();
-```
-
-### Docker Container Automation {#docker-container-automation}
-
-```typescript
-// docker-workflow.ts
-import { $ } from '@xec-sh/core';
-
-async function dockerWorkflow() {
-  // Build Docker image
-  console.log('Building Docker image...');
-  await $`docker build -t myapp:latest .`;
-  
-  // Run tests in container
-  console.log('Running tests in container...');
-  const testContainer = $.docker({
-    image: 'myapp:latest',
-    env: { NODE_ENV: 'test' }
-  });
-  
-  await testContainer`npm test`;
-  
-  // Deploy if tests pass
-  console.log('Pushing to registry...');
-  await $`docker tag myapp:latest registry.example.com/myapp:latest`;
-  await $`docker push registry.example.com/myapp:latest`;
-  
-  console.log('✅ Docker workflow completed!');
-}
-
-await dockerWorkflow();
-```
-
-## Parallel Execution {#parallel-execution}
-
-Speed up your automation by running tasks in parallel:
-
-```typescript
-// parallel-tasks.ts
-import { $ } from '@xec-sh/core';
-
-async function parallelBuild() {
-  console.log('Starting parallel builds...');
-  
-  // Run multiple builds simultaneously
-  const results = await Promise.all([
-    $`npm run build:frontend`,
-    $`npm run build:backend`,
-    $`npm run build:docs`
-  ]);
-  
-  // Check all results
-  const allSuccessful = results.every(r => r.exitCode === 0);
-  
-  if (!allSuccessful) {
-    throw new Error('One or more builds failed');
-  }
-  
-  console.log('✅ All builds completed successfully!');
-}
-
-// Or use Promise.allSettled for more control
-async function parallelWithErrorHandling() {
-  const tasks = [
-    { name: 'Frontend', cmd: $`npm run build:frontend` },
-    { name: 'Backend', cmd: $`npm run build:backend` },
-    { name: 'Docs', cmd: $`npm run build:docs` }
-  ];
-  
-  const results = await Promise.allSettled(
-    tasks.map(t => t.cmd)
-  );
-  
-  results.forEach((result, index) => {
-    const taskName = tasks[index].name;
-    if (result.status === 'fulfilled') {
-      console.log(`✅ ${taskName}: Success`);
-    } else {
-      console.error(`❌ ${taskName}: Failed - ${result.reason}`);
-    }
-  });
-}
-
-await parallelBuild();
-```
-
-## Using Configuration Files {#using-configuration-files}
-
-For more complex automations, use Xec's configuration system:
-
-### Create `.xec/config.yaml` {#create-xecconfigyaml}
-
-```yaml
-name: my-project
-description: My automation project
-
-# Define reusable targets
-targets:
-  local:
-    type: local
-  staging:
-    type: ssh
-    host: staging.example.com
-    username: deploy
-  prod:
-    type: ssh
-    host: prod.example.com
-    username: deploy
-
-# Define automation tasks
-tasks:
-  build:
-    description: Build the application
-    steps:
-      - name: Install dependencies
-        command: npm install
-      - name: Run build
-        command: npm run build
-      - name: Run tests
-        command: npm test
-        
-  deploy:
-    description: Deploy to environment
-    targets: [staging, prod]
-    steps:
-      - name: Upload files
-        command: rsync -av ./dist/ /app/
-      - name: Restart service
-        command: pm2 restart app
-```
-
-### Use Configuration in Scripts {#use-configuration-in-scripts}
-
-```typescript
-// config-based-automation.ts
-import { $ } from '@xec-sh/core';
-
-async function runConfiguredTask() {
-  // Tasks defined in .xec/config.yaml are run through the CLI —
-  // @xec-sh/core has no task runner of its own
-  await $`xec run build`;
-  await $`xec run deploy`;
-  
-  console.log('✅ Deployment completed!');
-}
-
-await runConfiguredTask();
-```
-
-## Best Practices {#best-practices}
-
-### 1. Always Handle Errors {#1-always-handle-errors}
-
-```typescript
-import { $ } from '@xec-sh/core';
-
-// Use try-catch for error handling
-try {
-  await $`risky-command`;
-} catch (error) {
-  console.error('Command failed:', (error instanceof Error ? error.message : String(error)));
-  // Implement cleanup or recovery logic
-}
-
-// Or use nothrow() for non-critical commands
-const result = await $`optional-command`.nothrow();
-if (!result.ok) {
-  console.warn('Optional command failed, continuing...');
-}
-```
-
-### 2. Use Environment Variables Safely {#2-use-environment-variables-safely}
-
-```typescript
-import { $ } from '@xec-sh/core';
-
-// Set environment variables properly
-const apiKey = process.env.API_KEY;
-if (!apiKey) {
-  throw new Error('API_KEY environment variable is required');
-}
-
-await $.env({ API_KEY: apiKey })`deploy-script`;
-
-// Keep the credential in the configured provider instead of a generated .env file.
-```
-
-### 3. Provide Progress Feedback {#3-provide-progress-feedback}
-
-```typescript
-import { $ } from '@xec-sh/core';
-import { spinner } from '@xec-sh/kit';
-
-async function longRunningTask() {
-  const s = spinner();
-  
-  s.start('Installing dependencies');
-  await $`npm install`;
-  s.stop('Dependencies installed');
-  
-  s.start('Building application');
-  await $`npm run build`;
-  s.stop('Build completed');
-  
-  s.start('Running tests');
-  await $`npm test`;
-  s.stop('Tests passed');
-  
-  console.log('✅ All tasks completed!');
-}
-```
-
-### 4. Make Scripts Idempotent {#4-make-scripts-idempotent}
-
-```typescript
-import { $ } from '@xec-sh/core';
-import { existsSync } from 'fs';
-
-async function idempotentSetup() {
-  // Check if already set up
-  if (existsSync('.env')) {
-    console.log('Environment already configured');
-  } else {
-    await $`cp .env.example .env`;
-    console.log('Created .env file');
-  }
-  
-  // Use package manager's built-in idempotency
-  await $`npm install`; // npm install is idempotent
-  
-  // Check before creating
-  const dirExists = await $`test -d ./uploads`.nothrow();
-  if (!dirExists.ok) {
-    await $`mkdir -p ./uploads`;
-    console.log('Created uploads directory');
-  }
-}
-```
-
-## Next Steps {#next-steps}
-
-Now that you've created your first automation:
-
-1. **Explore Advanced Features**
-   - Master [error handling](../advanced/error-handling.md)
-
-2. **Try Different Environments**
-   - Set up [SSH automation](../infrastructure/server-management.md)
-   - Work with [Docker containers](../infrastructure/container-orchestration.md)
-   - Manage [Kubernetes deployments](../infrastructure/container-orchestration.md)
-
-3. **Build Complex Workflows**
-   - Create [CI/CD pipelines](./ci-cd-pipelines.md)
-   - Automate [deployments](./deployment.md)
-   - Set up [test automation](./testing.md)
-
-## Common Patterns {#common-patterns}
-
-### Cleanup on Exit {#cleanup-on-exit}
-
-```typescript
-import { $ } from '@xec-sh/core';
-
-let cleanup = false;
-
-async function runWithCleanup() {
-  try {
-    // Your automation logic
-    await $`npm run start-server`;
-    
-    // Wait for signal
-    await new Promise(resolve => {
-      process.on('SIGINT', resolve);
-    });
-  } finally {
-    if (!cleanup) {
-      cleanup = true;
-      console.log('Cleaning up...');
-      await $`npm run stop-server`.nothrow();
-    }
-  }
-}
-```
-
-### Conditional Execution {#conditional-execution}
-
-```typescript
-import { $ } from '@xec-sh/core';
-
-async function conditionalDeploy() {
-  // Check branch
-  const branch = await $`git branch --show-current`.text();
-  
-  if (branch === 'main') {
-    await $`npm run deploy:production`;
-  } else if (branch === 'develop') {
-    await $`npm run deploy:staging`;
-  } else {
-    console.log('Not on deployable branch');
-  }
-}
-```
-
-### Template with Variables {#template-with-variables}
-
-```typescript
-import { $ } from '@xec-sh/core';
-
-async function templateExample() {
-  const version = '1.2.3';
-  const env = 'staging';
-  
-  // Variables are safely escaped
-  await $`docker build -t myapp:${version} .`;
-  await $`docker tag myapp:${version} myapp:${env}`;
-  await $`docker push myapp:${env}`;
-}
-```
-
-## Troubleshooting {#troubleshooting}
-
-### Command Not Found {#command-not-found}
-
-If commands aren't found, check your PATH:
-
-```typescript
-// Explicitly set PATH
-await $.env({ 
-  PATH: `${process.env.PATH}:/usr/local/bin` 
-})`my-command`;
-
-// Or use absolute paths
-await $`/usr/local/bin/my-command`;
-```
-
-### Permission Denied {#permission-denied}
-
-For commands requiring elevated privileges:
-
-```typescript
-// For local execution (will prompt for password)
-await $`sudo systemctl restart nginx`;
-
-// For remote execution, ensure proper SSH key setup
-const server = $.ssh({
-  host: 'server.example.com',
-  username: 'admin',
-  privateKeyPath: '~/.ssh/id_rsa'
 });
 ```
 
-### Debugging Scripts {#debugging-scripts}
+### 3. Decide where interaction belongs {#3-make-it-interactive}
 
-Enable verbose output for debugging:
+The same file should pass or fail identically in a terminal and in CI. Keep
+the test unattended. If an editor needs help choosing a catalog, put that
+choice in a separate [Kit prompt](../../kit/index.md) before starting the check.
 
-```typescript
-import { $ } from '@xec-sh/core';
+## Using configuration files {#using-configuration-files}
 
-// Set verbose mode
-$.verbose = true;
-const result = await $`node --version`;
+### Create `.xec/config.yaml` {#create-xecconfigyaml}
 
-// Or use debug logging
-if (process.env.DEBUG) {
-  console.log('Debug info:', result);
-}
+Give the check a name and a deadline. Xec runs the test directly.
+
+```yaml
+version: '1.0'
+tasks:
+  check:
+    description: Validate catalog prices
+    timeout: 30s
+    command: node --test test/catalog.test.mjs
 ```
+
+### Run the configured task {#use-configuration-in-scripts}
+
+Preview the task, then execute it.
+
+```bash
+pnpm exec xec run check --dry-run
+pnpm exec xec run check
+```
+
+The first command shows the plan. The second runs the test and exits
+successfully for the sample catalog. Change the mug's `priceCents` from
+`1250` to `12.50` and run the second command again. Expect a nonzero exit.
+Run `node --test test/catalog.test.mjs` to see the assertion directly.
+Restore `1250` and repeat the check.
+
+## Multi-environment automation {#multi-environment-automation}
+
+### Local and remote execution {#local-and-remote-execution}
+
+For CI, check out the same revision, install from the lockfile and use the
+same command. If the catalog lives on another host, decide which copy to
+validate. A local `readFile` reads the local copy even when a script also
+runs [SSH commands](../../targets/ssh/overview.md).
+
+### Docker container automation {#docker-container-automation}
+
+For a container test, provide Node, the test and the catalog in the same
+working directory layout. Run the check inside that environment. Passing a
+container name alone does not copy files or install tools.
+
+## Parallel execution {#parallel-execution}
+
+A second independent catalog check can live in the same test suite.
+Keep publication after every required check succeeds. For separate commands
+with different prerequisites, use a [pipeline](../../ops/pipeline.md).
+
+## Best practices {#best-practices}
+
+### 1. Preserve the failure {#1-always-handle-errors}
+
+An uncaught assertion already fails the runner. Catch it only to add useful
+context, then propagate the error.
+
+### 2. Limit the environment {#2-use-environment-variables-safely}
+
+The test reads public fixture data. It needs no registry or deployment token.
+
+### 3. Give progress feedback {#3-provide-progress-feedback}
+
+Name each test for the rule it enforces. Include the product identifier in
+failures so an editor can fix the right row.
+
+### 4. Make reruns safe {#4-make-scripts-idempotent}
+
+The check leaves the input unchanged. Run it twice against the same file
+before adding it to CI.
+
+## Common patterns {#common-patterns}
+
+### Cleanup on exit {#cleanup-on-exit}
+
+If a later test creates a temporary copy, register cleanup with the test
+runner as soon as the copy exists. Remove only the copy that test owns.
+
+### Conditional execution {#conditional-execution}
+
+Decide whether a missing catalog is an error. Here it is required, so a
+failed read stops the check.
+
+### Template with variables {#template-with-variables}
+
+Keep the filename fixed until there is a second catalog. When you add a
+[task parameter](../../commands/built-in/run.md#task-parameters), validate
+the selected catalog against an allowed set.
+
+## Troubleshooting {#troubleshooting}
+
+### Command not found {#command-not-found}
+
+Check `node --version` and `pnpm exec xec --version`. Use `pnpm exec xec inspect tasks`
+to confirm that Xec found `check`.
+
+### Permission denied {#permission-denied}
+
+The runner needs read access to both files. Check their ownership and the
+working directory before changing permissions.
+
+### Debugging scripts {#debugging-scripts}
+
+Run the Node test directly from the project root. If it passes there,
+compare the task preview with the command you just ran.
 
 ## Summary {#summary}
 
-You've learned how to:
-- ✅ Create basic automation scripts
-- ✅ Handle errors properly
-- ✅ Work with different environments
-- ✅ Execute tasks in parallel
-- ✅ Use configuration files
-- ✅ Follow best practices
+The test owns one business rule. The task gives it a stable name and a
+deadline. CI runs the same check against the revision it intends to ship.
 
-Continue your journey by exploring more advanced topics in our guides section.
+## Next steps {#next-steps}
+
+- [Design a project workflow](./workflow-design.md)
+- [Move an existing npm script](../../migration/from-npm-scripts.md)
+- [Verify a package release](../../ops/release.md)

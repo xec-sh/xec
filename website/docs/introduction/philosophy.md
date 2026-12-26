@@ -2,286 +2,149 @@
 sidebar_position: 3
 sidebar_label: Philosophy
 title: Philosophy & Design Principles
-description: The core principles and design philosophy behind Xec
+description: Decide what belongs in a test, a task or a command and how to handle execution failures.
 ---
 
 # Philosophy & Design Principles {#philosophy--design-principles}
 
-Xec is built on a set of core principles that guide every design decision. Understanding these principles helps you use Xec effectively and contributes to its consistent, predictable behavior.
+A store accepts free samples but rejects fractional cents. Where should
+that rule live? Put it in the catalog test. Give the test a stable name
+with an Xec task. Developers and CI can now run `xec run check` without
+reimplementing the rule.
 
-## Core Philosophy {#core-philosophy}
+## Core philosophy {#core-philosophy}
 
-### "Write Once, Execute Anywhere" {#write-once-execute-anywhere}
+### Write once, execute anywhere {#write-once-execute-anywhere}
 
-The fundamental philosophy of Xec is that **command execution should be environment-agnostic**. Whether you're running a command locally, on a remote server, in a Docker container, or within a Kubernetes pod, the syntax and behavior should be identical.
+Xec gives local, SSH, Docker and Kubernetes commands a common execution
+API. A target still determines which programs, files and permissions are
+available. To reproduce a result, carry the same inputs and tools to each
+destination.
 
-```typescript
-// The same command works everywhere
-const command = `echo "Hello, World"`;
+## Design principles {#design-principles}
 
-await $.exec(command);                           // Local
-await $.ssh('deploy@server').raw`${command}`;   // SSH
-await $.docker({ container: 'app' }).exec(command); // Docker
-await $.k8s({ pod: 'web', namespace: 'default' }).raw`${command}`; // Kubernetes
-```
+### 1. Start small {#1-simplicity-without-sacrifice}
 
-This principle eliminates the cognitive overhead of learning different APIs for different environments.
+A named task with one `command` is enough to run a test. Introduce
+TypeScript when the next action depends on the result.
 
-## Design Principles {#design-principles}
+### 2. Keep data separate from commands {#2-safety-by-default}
 
-### 1. Simplicity Without Sacrifice {#1-simplicity-without-sacrifice}
+Use an argument array for values such as filenames. Check which files
+the caller may select before passing them to a program.
 
-**Principle**: Simple things should be simple; complex things should be possible.
+### 3. Compose existing tools {#3-composability}
 
-**Implementation**:
-- Zero configuration for common cases
-- Progressive disclosure of complexity
-- Sensible defaults that work out of the box
+Let the test runner report assertions and the build tool order packages.
+Xec coordinates the operations that cross those boundaries.
 
-```typescript
-// Simple: Just works
-await $`ls`;
+### 4. Make runs reproducible {#4-predictable-behavior}
 
-// Complex: Still possible
-await $.cd('/specific/path').env({ CUSTOM_VAR: 'value' })
-  .timeout(60000)`complex-command`.nothrow();
-```
+Commit the task, test and lockfile together. Document the working
+directory and the required runtime.
 
-### 2. Safety by Default {#2-safety-by-default}
+### 5. Make the next step clear {#5-developer-ergonomics}
 
-**Principle**: Prevent common mistakes and security vulnerabilities automatically.
+Name a failed rule and the affected item. “Invalid price for mug” tells
+the catalog editor where to look.
 
-**Implementation**:
-- Automatic shell escaping in template literals
-- Command injection prevention
-- Secure credential handling
-- Resource cleanup guarantees
+### 6. Add capabilities as needed {#6-progressive-enhancement}
 
-```typescript
-// Automatically escaped - safe from injection
-const userInput = "file'; rm -rf /; echo 'deleted";
-await $`touch ${userInput}`;  // Creates file named exactly as input
+Add a task parameter when the store gains a second catalog. Add a
+[custom command](../commands/custom/creating-commands.md) when callers
+need their own flags and help.
 
-// Explicit raw mode when needed
-const trustedCommand = 'printf ready';
-await $.raw`${trustedCommand}`; // Only trusted shell source belongs in raw mode
-```
+### 7. Stop on required failures {#7-fail-fast-fail-clearly}
 
-### 3. Composability {#3-composability}
+A failed catalog check must prevent publication. An optional report
+can have a different policy. Make that choice visible at the call site.
 
-**Principle**: Small, focused components that combine into complete workflows.
+### 8. Clean up owned resources {#8-resource-management}
 
-**Implementation**:
-- Unix philosophy: do one thing well
-- Chainable methods
-- Piping support
-- Adapter composition
+Register cleanup when you acquire a resource. Close an engine you own
+after its commands settle. Leave a shared engine to its owner.
 
-```typescript
-// Compose complex workflows from simple parts
-await $`cat data.json`
-  .pipe($`jq '.items[]'`)
-  .pipe($`grep active`)
-  .pipe($`wc -l`);
+### 9. Reuse the public interface {#9-extensibility}
 
-// Combine adapters
-const prod = $.ssh({ host: 'prod.example.com', username: 'deploy' });
-await prod`docker exec app npm test`; // Explicitly runs Docker on that SSH host
-```
+Use [Kit](../kit/index.md) for a terminal picker and
+[Ops](../ops/pipeline.md) for dependent steps. Keep project-specific
+choices in the project.
 
-### 4. Predictable Behavior {#4-predictable-behavior}
+### 10. Measure before adding concurrency {#10-performance-consciousness}
 
-**Principle**: Consistent behavior across all environments and contexts.
+Time the individual checks. Run independent checks together only when
+they have enough memory and separate output paths.
 
-**Implementation**:
-- Unified error handling
-- Consistent result structure
-- Standard exit code semantics
-- Predictable option inheritance
+## The Xec way {#the-xec-way}
+
+### Choose the executable {#think-in-commands-not-apis}
+
+The [first automation](../guides/automation/first-automation.md) uses a
+task. When an existing Node application needs to run that same test,
+it can call Core directly. This standalone example runs from the project
+root with `@xec-sh/core` installed.
 
 ```typescript
-import type { ExecutionResult } from '@xec-sh/core';
+import { $ } from '@xec-sh/core';
 
-function report(result: ExecutionResult) {
-  console.log(result.exitCode, result.ok, result.stdout, result.stderr, result.duration);
+try {
+  const result = await $.execute({
+    command: process.execPath,
+    args: ['--test', 'test/catalog.test.mjs'],
+    shell: false,
+  });
+  process.stdout.write(result.stdout);
+} finally {
+  await $.dispose();
 }
 ```
 
-### 5. Developer Ergonomics {#5-developer-ergonomics}
+### Compose one operation at a time {#compose-dont-complicate}
 
-**Principle**: The API should feel natural and intuitive to JavaScript developers.
+The example uses the current Node executable and the same test file.
+The business rule has a single implementation.
 
-**Implementation**:
-- Native template literal syntax
-- Promise-based async/await
-- Familiar method names
-- TypeScript-first design
+### Know the defaults {#trust-the-defaults}
 
-```typescript
-// Feels like writing shell scripts in JavaScript
-const branch = await $`git branch --show-current`.text();
-const files = await $`ls -1`.lines();
-```
+A nonzero exit rejects the command by default. Let that rejection
+propagate when the caller requires success.
 
-### 6. Progressive Enhancement {#6-progressive-enhancement}
+### Handle expected exits {#handle-errors-explicitly}
 
-**Principle**: Start simple, add capabilities as needed.
+If a tool documents a nonzero status as an expected answer, use
+`.nothrow()` and inspect the result. Handle other failures separately.
+See [error handling](../core/execution-engine/features/error-handling.md).
 
-**Implementation**:
-- Basic execution requires no configuration
-- Advanced features are opt-in
-- Graceful degradation
-- Feature detection
+### Check types and behavior {#leverage-type-safety}
 
-```typescript
-await $`echo Hello`;
-await $`npm test`.timeout(30000);
-const result = await $`risky-command`.nothrow();
-console.log({ ok: result.ok, duration: result.duration });
+TypeScript can check the options you pass to Core. Run the command
+against a known failure to test the policy you built around it.
 
-await $.cd('/workspace').env({ DEBUG: 'true' })
-  .timeout(60000)`critical-operation`.nothrow();
-```
+## Common mistakes {#anti-patterns-to-avoid}
 
-### 7. Fail Fast, Fail Clearly {#7-fail-fast-fail-clearly}
+### Giving two tools the same job {#dont-fight-the-abstraction}
 
-**Principle**: Errors should be detected early and reported clearly.
+If CI repeats the commands in a task, a local fix can leave CI behind.
+Have CI invoke the task directly.
 
-**Implementation**:
-- Immediate validation of inputs
-- Rich error messages with context
-- Suggestions for fixes
-- Error recovery strategies
+### Losing a failure {#dont-ignore-errors}
 
-```text
-// Clear error messages
-ExecutionError: Command failed with exit code 127
-  Command: npm test
-  Exit Code: 127
-  Working Directory: /app
-  Error Output: sh: npm: command not found
-  
-  Suggestion: npm is not installed or not in PATH.
-  Try: apt-get install npm or check your PATH variable.
-```
+A catch block that logs and returns can let a release continue after
+a failed check. Preserve the failure when adding context.
 
-### 8. Resource Management {#8-resource-management}
+### Starting cleanup too early {#dont-assume-synchronous-behavior}
 
-**Principle**: Resources should be managed automatically and cleaned up reliably.
+A rejected promise can leave other work running. Wait for every writer
+to settle before deleting its workspace.
 
-**Implementation**:
-- Automatic connection pooling
-- Graceful shutdown
-- Resource disposal
-- Memory management
+### Trusting arbitrary input {#dont-bypass-security-features}
 
-```typescript
-// Automatic resource management
-const ssh = $.ssh({ host: 'server', username: 'user' });
-await ssh`command1`;  // Connection created
-await ssh`command2`;  // Connection reused (via connection pool)
-// Connection cleaned up automatically
-
-// Ephemeral Docker containers
-await $.docker({ image: 'alpine', autoRemove: true })`echo test`;
-// Container removed automatically after execution
-```
-
-### 9. Extensibility {#9-extensibility}
-
-**Principle**: The system should be extensible without modification.
-
-**Implementation**: `$` is a function and `$.with()` returns another `$`, so the
-ways you already compose functions in TypeScript are the ways you extend Xec.
-There is no plugin system to learn, and nothing you build can be broken by a
-change to a plugin contract.
-
-A step is a function that takes an engine. It does not know, and does not need
-to know, which environment it was handed:
-
-```typescript
-import type { ProcessPromise } from '@xec-sh/core';
-
-type CommandTarget = (parts: TemplateStringsArray, ...values: unknown[]) => ProcessPromise;
-
-export async function restart(target: CommandTarget, service: string) {
-  await target`systemctl restart ${service}`;
-  return target`systemctl is-active ${service}`.nothrow().text();
-}
-
-await restart($.ssh('deploy@web-1'), 'api');
-await restart($.docker('api'), 'nginx');
-```
-
-New *environments* are a different matter: an adapter is part of the core
-contract, `BaseAdapter` is not exported, and adding one should be reviewed
-rather than worked around. See [Extending Xec](../core/execution-engine/api/extensions.md).
-
-### 10. Performance Consciousness {#10-performance-consciousness}
-
-**Principle**: Common operations should be fast; optimization should be possible.
-
-**Implementation**:
-- Connection pooling
-- Result caching
-- Lazy evaluation
-- Streaming support
-- Parallel execution
-
-```typescript
-// Parallel execution
-const results = await $.parallel.all([
-  $`test1`,
-  $`test2`,
-  $`test3`
-]);
-
-// Batch with concurrency control
-await $.batch(['cmd1', 'cmd2', 'cmd3'], {
-  concurrency: 2
-});
-
-// Stream processing with follow
-for await (const line of $`tail -f app.log`) {
-  console.log(line);
-}
-```
-
-## The Xec Way {#the-xec-way}
-
-When using Xec, embrace these patterns:
-
-### Think in Commands, Not APIs {#think-in-commands-not-apis}
-Focus on what you want to execute, not how to execute it.
-
-### Compose, Don't Complicate {#compose-dont-complicate}
-Build complex operations from simple, tested components.
-
-### Trust the Defaults {#trust-the-defaults}
-The default configuration is carefully chosen for the common case.
-
-### Handle Errors Explicitly {#handle-errors-explicitly}
-Use `.nothrow()` and check `.ok` rather than relying on try/catch.
-
-### Leverage Type Safety {#leverage-type-safety}
-Use TypeScript for better IDE support and compile-time checks.
-
-## Anti-Patterns to Avoid {#anti-patterns-to-avoid}
-
-### Don't Fight the Abstraction {#dont-fight-the-abstraction}
-If you need low-level control, use the underlying libraries directly.
-
-### Don't Ignore Errors {#dont-ignore-errors}
-Always handle potential failures, especially in production code.
-
-### Don't Assume Synchronous Behavior {#dont-assume-synchronous-behavior}
-Everything in Xec is asynchronous; always use await.
-
-### Don't Bypass Security Features {#dont-bypass-security-features}
-The automatic escaping exists for good reasons. Use `$.raw` only when absolutely necessary and with trusted input.
+A program can treat a filename beginning with `-` as an option even
+when no shell runs. Validate inputs and use an end-of-options marker
+where the executable supports one.
 
 ## Conclusion {#conclusion}
 
-Xec's philosophy centers on making command execution **simple, safe, and consistent** across all environments. By following these principles, Xec scales from simple scripts to complex orchestration systems.
-
-The beauty of Xec lies not in doing something entirely new, but in doing something necessary with elegance and consistency. It's not about replacing shell scripts or system commands—it's about making them accessible, safe, and enjoyable to use from JavaScript.
+Start with a [working check](../guides/automation/first-automation.md).
+Use the [workflow guide](../guides/automation/workflow-design.md) to
+decide when to add a target, a build graph or a deployment step.

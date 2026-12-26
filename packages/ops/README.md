@@ -5,7 +5,7 @@ Workflow and operations tooling built on Xec Core: pipelines, deployment strateg
 Set the [project registry](https://xec.sh/docs/introduction/installation#project-installation) for npm or pnpm 12. Public installs need no token.
 
 ```sh
-npm install --save-exact @xec-sh/ops@0.13.8
+npm install --save-exact @xec-sh/ops@0.13.9
 ```
 
 Use Node.js 20.19.0 or later to satisfy Core's runtime requirement. Operations reuse Core execution and cancellation, Loader scripting, and Kit presentation.
@@ -45,6 +45,8 @@ The workspace runner owns package dependencies and build caching. Xec owns prepa
 | `SecretManager` | Secret storage with pluggable providers |
 | `TaskManager` / `TaskExecutor` | Configured task execution |
 | `OutputFormatter` | Shared CLI presentation through Kit |
+| `@xec-sh/ops/audit` | Check all pnpm lockfile documents against OSV with `auditPnpmLock` |
+| `@xec-sh/ops/site` | Check routes, anchors, files and internal links with `verifyStaticSite` |
 | `@xec-sh/ops/release` | Immutable archives, publication journals, registry confirmation, and resume |
 
 Pipeline matrix values expand environment variables; they do not install runtimes. The reserved pipeline `cache` field does not implement artifact caching.

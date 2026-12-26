@@ -26,8 +26,8 @@ In a Git repository with a `package.json` and at least one commit, save the
 example below as `check.ts`. Use npm to install the CLI and Core, then run it.
 
 ```sh
-npm install --save-dev --save-exact @xec-sh/cli@0.13.8
-npm install --save-exact @xec-sh/core@0.13.8
+npm install --save-dev --save-exact @xec-sh/cli@0.13.9
+npm install --save-exact @xec-sh/core@0.13.9
 npx xec --help
 npx xec run check.ts
 ```
@@ -128,30 +128,18 @@ A finding or an incomplete response fails the check.
 
 ### Publish a tagged batch
 
-Choose an unused `VERSION` and run `--prepare` from a clean checkout.
-Review the commit, local tag and archive digests. Only the publisher can
-upload these archives. For a manual upload, use a dedicated npm profile.
-Registry-only publication needs the exact local tag and read access to `origin`.
-The remote tag may be absent. A conflicting tag blocks the upload. These
-commands leave remote Git refs unchanged.
+Use the pinned workspace driver and the [release guide](website/docs/ops/release.md).
+Review the inventory and plan before confirming each operation.
 
 ```sh
-pnpm exec xec release "$VERSION" --prepare
-pnpm exec xec release "$VERSION" --resume --registry-only
+pnpm exec xec release --list-packages
+pnpm exec xec release "$VERSION" --prepare --dry-run
+pnpm exec xec release "$VERSION" --prepare --yes
+pnpm exec xec release "$VERSION" --push --yes
+# Wait for the configured push workflow at this exact commit.
+pnpm exec xec release "$VERSION" --ship --managed-registry --yes
 ```
 
-For an interrupted publication, repeat the second command with the same
-version and sealed archives. Verify the downloaded bytes before announcing
-the release.
-
-For a stable release on a managed Omnitron controller, replace the second
-command with the managed upload.
-
-```sh
-pnpm exec xec release "$VERSION" --resume --registry-only --managed-registry
-```
-
-Only the upload of an approved `@xec-sh` archive receives a temporary publisher
-configuration. This mode requires the installed controller and its publisher
-role. CI, other workspaces, unscoped packages and alternate registries are refused.
-Use `--dry-run` to inspect the plan without contacting the publisher.
+Keep the tag, sealed inventory and publication journal. Retry the same shipping
+command after an interrupted operation. A release is complete when the registry
+archives and the GitHub release have both been verified.

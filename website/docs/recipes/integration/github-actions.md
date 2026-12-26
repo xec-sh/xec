@@ -1,151 +1,169 @@
 ---
 title: GitHub Actions Integration
-description: Run the same locked Xec scripts locally and on GitHub Actions
+description: Bootstrap a locked Xec project on a GitHub runner and call the same verification task used locally.
 source_files:
+  - .github/registry.ts
+  - .github/workflows/test.yml
+  - .xec/commands/verify.ts
   - apps/xec/src/commands/run.ts
-  - packages/ops/src/pipeline/index.ts
 ---
 
 # GitHub Actions Integration {#github-actions-integration}
 
 ## Problem {#problem}
 
-CI must execute the project’s declared build and deployment path without creating a different set of shell commands for each provider.
+A test added to a developer's local command can disappear from CI if a
+workflow maintains a second list of checks. Give the job a single project
+entry point and keep the runner setup in GitHub Actions.
 
 ## Solution {#solution}
 
-Install the committed project lockfile, then invoke its locally installed Xec CLI. GitHub owns job scheduling, credentials and artifacts; Xec owns the scripts and their execution lifecycle.
+Use a committed `.xec/config.yaml` for the checks and a locked development
+dependency on `@xec-sh/cli`. A pull request can then exercise the same code
+with read-only repository access and no publishing credentials.
 
 ## Quick Example {#quick-example}
 
-Use the [project registry settings](../../introduction/installation.md#project-installation).
-The example imports Ops and invokes the CLI. Declare both in the project and
-commit `.npmrc`, `package.json` and `package-lock.json`. The public packages
-need no credentials in GitHub Actions. Save the workflow below after running
-these commands.
-
-```bash
-npm install --save-dev --save-exact @xec-sh/cli@0.13.8 @xec-sh/ops@0.13.8
-```
+Start with the [`ci` task](../../guides/automation/ci-cd-pipelines.md#simple-build-pipeline).
+After checkout and a frozen installation, invoke it in one step.
 
 ```yaml
-name: Verify
-on: [push, pull_request]
-permissions:
-  contents: read
-jobs:
-  verify:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '24'
-          cache: npm
-      - run: npm ci
-      - run: npx --no-install xec run scripts/ci.ts
+- name: Verify the checkout
+  run: pnpm exec xec run ci
 ```
 
-The [checkout](https://github.com/actions/checkout) and [Node setup](https://github.com/actions/setup-node) actions document their runner requirements. Pin reviewed action commits where immutable workflow inputs are required.
+`ci` is the project's task name. In a repository with a typed verification
+command, use its declared interface instead. For example, the Xec repository
+uses `pnpm exec xec verify --ci` for its automation checks.
 
 ## Complete GitHub Actions Recipes {#complete-github-actions-recipes}
 
 ### Xec Action Setup {#xec-action-setup}
 
-No custom installation action is required. `npm ci` installs the exact CLI from the project lockfile. Avoid a global `@latest` install or caching `~/.xec`, which can contain configuration rather than reproducible dependency content. For pnpm projects, use the declared package-manager version, `pnpm install --frozen-lockfile` and `pnpm exec xec` instead.
+The first command on a clean runner cannot depend on an uninstalled CLI.
+The example below uses the checked-in
+[Xec package manager bootstrap](https://github.com/xec-sh/xec/blob/main/.github/registry.ts).
+It requires an exact `packageManager` in `package.json` and the matching
+pnpm manager document in `pnpm-lock.yaml`, including a SHA-512 for the
+runner's OS and architecture. It fetches the public pnpm archive anonymously,
+checks the bytes and version, then adds the executable to `GITHUB_PATH`.
+Run the install in the **next** step.
+
+This bootstrap is a file in the Xec repository. If your repository provisions
+the pinned pnpm version through a runner image or another reviewed bootstrap,
+replace that one step. Configure [registry access](../../introduction/installation.md#project-installation)
+and commit the lockfile before enabling the workflow.
 
 ### Complete CI/CD Workflow {#complete-cicd-workflow}
 
-Keep verification and production activation as separate jobs. This deployment job is added to the workflow above; it runs only on the main branch after verification:
+Save as `.github/workflows/ci.yml` in the project containing the `ci` task.
+This job covers validation. Keep deployment in a protected job that consumes
+an accepted artifact from the reviewed commit.
 
 ```yaml
-# Additional job under jobs:
-deploy:
-  needs: verify
-  if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-  runs-on: ubuntu-latest
-  environment: production
-  concurrency:
-    group: deploy-production
-    cancel-in-progress: false
-  permissions:
-    contents: read
-  steps:
-    - uses: actions/checkout@v7
-    - uses: actions/setup-node@v7
-      with:
-        node-version: '24'
-        package-manager-cache: false
-    - run: npm ci
-    - run: npx --no-install xec run scripts/deploy.ts
-      env:
-        RELEASE_COMMIT: ${{ github.sha }}
-        DEPLOY_TARGET: production
+name: Verify project
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22.23.4', '24.13.0']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - name: Provision the locked package manager
+        run: node --experimental-strip-types .github/registry.ts
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Verify the checkout
+        run: pnpm exec xec run ci
 ```
 
-The project’s `deploy.ts` consumes `RELEASE_COMMIT` and `DEPLOY_TARGET`, as in the [Node deployment recipe](../deployment/node-app-deploy.md), and deploys a verified artifact. Configure its credentials and artifact delivery explicitly. [Workflow permissions and environments](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax) apply independently of Xec.
+The example pins the action revisions. Review those pins and the Node
+matrix alongside changes to the project's supported runtimes.
 
 ### Xec Scripts for CI/CD {#xec-scripts-for-cicd}
 
-```typescript
-// scripts/ci.ts
-import { Pipeline } from '@xec-sh/ops';
-const result = await Pipeline.create('ci')
-  .step('lint', { run: 'npm run lint' })
-  .step('types', { run: 'npm run typecheck' })
-  .step('test', { run: 'npm test' })
-  .step('build', { run: 'npm run build', dependsOn: ['lint', 'types', 'test'] })
-  .run({}, { concurrency: 3, onEvent: event => { console.log(event); } });
-if (!result.success) throw new Error(`CI ${result.status}`);
-```
-
-Declare these package scripts in the application. If its build tool already owns the dependency graph and cache, call that tool once from the pipeline instead of duplicating the graph. `xec lint`, `xec test` and `xec deploy` are not universal built-in commands.
+When a task needs typed options or structured output, register a command in
+`.xec/commands/`. Let the command own argument validation, step order, deadlines
+and failure propagation. Inspect its generated help before using it in a job.
+An automation command can report a plan without running it if the project
+implements that option.
 
 ### Matrix Testing {#matrix-testing}
 
-Use a provider matrix for independent OS/runtime jobs. The CLI requires Node 22.18 or newer; library-only Node 20 validation runs without the CLI.
-
-```yaml
-# Job fragment; reuse the verification steps above.
-strategy:
-  fail-fast: false
-  matrix:
-    os: [ubuntu-latest, macos-latest, windows-latest]
-    node: ['22.18.0', '24']
-runs-on: ${{ matrix.os }}
-```
-
-Set `actions/setup-node`’s `node-version` to `${{ matrix.node }}` in that job. Confirm all project dependencies support the selected Node version.
+Each matrix job installs the locked graph on its own runtime. With
+`fail-fast: false`, an older Node failure still lets the newer Node job finish.
+Include the runtime and platform in artifact names. Keep one designated
+producer for the release batch so separate runs cannot publish competing bytes.
 
 ### Reusable Workflows {#reusable-workflows}
 
-A reusable workflow can expose a `workflow_call` interface while calling the same `scripts/ci.ts`. Keep permissions and secret forwarding explicit. Do not download and execute unreviewed pull-request code in a privileged deployment context.
+Share the runner setup through `workflow_call` when multiple projects use
+the same contract. Keep the command fixed and pass constrained inputs such
+as supported runtime versions. Avoid accepting arbitrary shell text or
+forwarding every secret from the caller.
 
 ## Usage Examples {#usage-examples}
 
+With the pinned pnpm already available, reproduce the failing matrix job
+from a clean checkout on the same Node version.
+
 ```bash
-npm ci
-npx --no-install xec run scripts/ci.ts
+pnpm install --frozen-lockfile
+pnpm exec xec run ci --dry-run
+pnpm exec xec run ci
 ```
 
-This is the same entry point used by the workflow. Deployment is a separate command with its own prepared artifact and credentials.
+The preview helps inspect the sequence. Only the final invocation runs the
+checks. For this example, `pnpm exec xec run ci:unit` isolates the tests.
 
 ## Best Practices {#best-practices}
 
-Keep the CLI in the lockfile, retain build artifacts by commit, preserve a nonzero verification exit code and avoid retries around ambiguous deployment mutations. Use repository-scoped concurrency for the same environment while allowing independent projects to run concurrently.
+Keep privileged publication separate from pull requests. If publication
+requires a successful `push` on `main`, verify the workflow, event, branch,
+commit and conclusion before the first upload. The Ops
+[release API](../../ops/release.md) provides a shared publication path for
+project commands. A successful test on a PR merge ref covers a different
+source identity.
 
 ## Troubleshooting {#troubleshooting}
 
 ### Workflow Debugging {#workflow-debugging}
 
-Check the installed Node/CLI versions, current directory and package script name. A missing dynamic command means the project did not define it; switch to the explicit `xec run scripts/name.ts` entry point rather than assuming a built-in exists.
+| Symptom | Inspect |
+| --- | --- |
+| Package manager lock mismatch | The exact `packageManager` and first YAML document in the lockfile. |
+| `pnpm` missing | The bootstrap step, its exit status and whether installation starts in a later step. |
+| `Task 'ci' not found` | Checkout directory, `.xec/config.yaml` and the task name. |
+| Job reports success after a failed test | Step error handling, skipped conditions and whether the command propagates the failed result. |
 
 ### Permission Issues {#permission-issues}
 
-Review the failing provider operation and the job’s credentials. Xec does not grant GitHub, registry, SSH or cloud permissions. Do not widen unrelated job permissions to hide an installation or target-resolution error.
+A read failure during dependency installation calls for checking registry
+URLs, scope configuration and the requested version. Public Xec packages
+are available without a publisher token. For an artifact or deployment
+permission error, inspect the affected job and protected environment
+separately.
 
 ## Related Topics {#related-topics}
 
-- [CI Integration](../../integrations/index.md)
-- [Pipeline API](../../ops/pipeline.md)
-- [Node.js Deployment](../deployment/node-app-deploy.md)
+- [CI/CD pipelines](../../guides/automation/ci-cd-pipelines.md)
+- [Project commands](../../commands/custom/creating-commands.md)
+- [Deployment automation](../../guides/automation/deployment.md)

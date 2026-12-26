@@ -98,20 +98,32 @@ async function receipt(directory: string, value: Record<string, unknown>): Promi
   finally { await file.close(); }
 }
 
-/** A successful upload or an immutable reservation must never cause another
- * PUT while the registry is scanning. Scope recovery to these bytes and registry. */
-async function recordedUploads(directory: string, registry: string): Promise<Map<string, { integrity: string; accepted: boolean }>> {
+// An authorization refusal precedes the write. A timeout, disconnect or 404
+// after dispatch says nothing about whether the registry accepted the bytes.
+const refused = new Set(['E401', 'ENEEDAUTH', 'E403', 'EOTP']);
+
+async function recordedUploads(release: PreparedRelease, registry: string) {
+  const directory = dirname(release.artifacts[0]!.file);
+  const expected = new Map(release.artifacts.map(({ name, integrity }) => [name, integrity]));
   const journal = await readFile(join(directory, 'publication.jsonl'), 'utf8').catch((error: NodeJS.ErrnoException) => {
     if (error.code !== 'ENOENT') throw error;
     return '';
   });
-  const uploads = new Map<string, { integrity: string; accepted: boolean }>();
+  const uploads = new Map<string, 'uncertain' | 'reserved' | 'accepted'>();
   for (const line of journal.trim().split('\n').filter(Boolean)) {
     const record = JSON.parse(line);
     if (record.registry !== registry) continue;
-    if (record.state === 'awaiting-registry' || record.state === 'registry-confirmed') {
-      uploads.set(record.name, { integrity: record.integrity, accepted: record.state === 'registry-confirmed' || record.accepted === true });
-    }
+    const prior = uploads.get(record.name);
+    // Older unconfirmed records inherit their identity from the dispatch.
+    const legacy = record.state === 'unconfirmed' && record.integrity === undefined && prior === 'uncertain';
+    if (!expected.has(record.name) || (!legacy && record.integrity !== expected.get(record.name)))
+      throw new Error('Pending publication integrity differs: ' + record.name);
+    if (record.state === 'dispatching') uploads.set(record.name, 'uncertain');
+    else if (record.state === 'unconfirmed' && prior === 'uncertain') {
+      if (refused.has(record.code)) uploads.delete(record.name);
+    } else if (record.state === 'awaiting-registry' || record.state === 'registry-confirmed') {
+      uploads.set(record.name, record.state === 'registry-confirmed' || record.accepted === true ? 'accepted' : 'reserved');
+    } else throw new Error('Invalid publication journal state for ' + record.name);
   }
   return uploads;
 }
@@ -190,6 +202,7 @@ export async function preflightPreparedRelease(root: string, version: string, op
   await assertCleanReleaseTree(root, run);
   if (!await assertReleaseHead(root, version, run)) throw new Error('Create the exact release tag before publication');
   const release = await loadPreparedRelease(root, version, run), registry = registryAddress(options.registry), tag = distributionTag(version);
+  const uploads = await recordedUploads(release, registry);
   let uploadRequired = false;
   // Check the complete batch before publishing its first package.
   for (const artifact of release.artifacts) {
@@ -197,7 +210,10 @@ export async function preflightPreparedRelease(root: string, version: string, op
     if ((manifest.publishConfig?.registry && registryAddress(manifest.publishConfig.registry) !== registry)
         || (manifest.publishConfig?.tag && manifest.publishConfig.tag !== tag)) throw new Error(`Packed publishConfig conflicts with the release destination: ${artifact.name}`);
     const exists = await registryArtifactMatches(root, artifact, options);
-    if (!exists) uploadRequired = true;
+    const prior = uploads.get(artifact.name);
+    if (!exists && prior === 'uncertain')
+      throw new Error(`Upload outcome unknown for ${artifact.name}@${version}. No new upload sent. Reconcile the registry before resuming`);
+    if (!exists && !prior) uploadRequired = true;
     const channel = await registryReleaseChannel(root, artifact, options);
     if (!exists && channel && semver.gt(channel, version)) throw new Error(`Publishing ${artifact.name}@${version} would move ${tag} backwards from ${channel}`);
   }
@@ -222,14 +238,15 @@ async function submitUploads(root: string, release: PreparedRelease, options: Pu
   const { version } = release;
   const registry = registryAddress(options.registry), tag = distributionTag(version);
   const directory = dirname(release.artifacts[0]!.file);
-  const uploads = await recordedUploads(directory, registry);
+  const uploads = await recordedUploads(release, registry);
   const awaiting: ReleaseArtifact[] = [];
   const interactive = options.interactive ?? Boolean(process.stdin.isTTY && process.stdout.isTTY);
   let otp: string | undefined;
   for (const artifact of release.artifacts) {
     const prior = uploads.get(artifact.name);
-    if (prior && prior.integrity !== artifact.integrity) throw new Error('Pending publication integrity differs: ' + artifact.name);
-    let accepted = prior?.accepted ?? true;
+    // Even if visibility regresses after preflight, a previous dispatch can
+    // only proceed to confirmation. Never use another PUT as a probe.
+    let accepted = prior === undefined || prior === 'accepted';
     let terminalChallenge = false;
     await verifyReleaseArtifact(artifact);
     if (prior === undefined && !await registryArtifactMatches(root, artifact, options)) {
@@ -249,6 +266,10 @@ async function submitUploads(root: string, release: PreparedRelease, options: Pu
               env: otp ? { ...options.env, npm_config_otp: otp } : options.env, redact: otp ? [otp] : [] });
         } catch (error) {
           const code = npmCode(error);
+          const rejected = code !== undefined && refused.has(code);
+          const failure = { name: artifact.name, integrity: artifact.integrity, state: 'unconfirmed', attempt, registry, code };
+          // Persist a known refusal before prompting or consulting the network.
+          if (rejected) await receipt(directory, failure);
           if (code === 'EOTP' && !terminalChallenge && attempt < 3) {
             if (interactive) {
               terminalChallenge = true;
@@ -265,7 +286,7 @@ async function submitUploads(root: string, release: PreparedRelease, options: Pu
             // A reservation can belong to different bytes. Verify it before another upload.
             accepted = false;
           } else if (!await registryArtifactMatches(root, artifact, options)) {
-            await receipt(directory, { name: artifact.name, state: 'unconfirmed', attempt, registry, code });
+            if (!rejected) await receipt(directory, failure);
             const hint = code === 'E404' || code === 'E401' || code === 'E403'
               ? ' Check npm whoami and the account or token write permissions for this package and scope.' : '';
             throw new Error(`Publication interrupted for ${artifact.name}.${hint} Resume using the saved archives; nothing was rolled back`, { cause: error });

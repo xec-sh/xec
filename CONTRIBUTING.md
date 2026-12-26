@@ -170,27 +170,7 @@ copies of superseded implementations.
 
 ## Release process
 
-Releases are explicit operator actions. The native recipe lives in
-`.xec/commands/release.ts` and uses the pinned published `@xec-sh/ops/release` API.
-Start with a clean checkout and frozen dependencies. Substitute the intended
-next version in these commands:
-
-```bash
-pnpm release VERSION --dry-run
-pnpm release VERSION --prepare
-```
-
-Preparation commits package versions and pending changelog entries, builds an
-isolated snapshot, validates exports and checks the packed Core/SSH pair and
-Linux helpers. It creates a local tag without publishing or pushing.
-After acceptance, `pnpm release VERSION --resume --registry-only` publishes
-the sealed archives to the Omnitron registry with the publisher role. A full `--resume` also pushes
-the release refs and creates the GitHub release.
-
-Read [Verified package releases](./website/docs/ops/release.md) for authentication,
-partial publication, GitHub-only recovery and tag handling. Inspect and resume
-an interrupted release; do not delete published versions, replace historical
-tags or rerun the build during publication.
+Follow the [workspace release procedure](website/docs/ops/release.md). Keep the public driver pinned until both package and GitHub verification finish. CI qualifies the exact pushed commit. Only the local publisher may upload packages.
 
 ## Troubleshooting
 

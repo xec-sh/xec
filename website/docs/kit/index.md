@@ -10,7 +10,7 @@ description: Terminal prompts, spinners, tables and colors for command-line appl
 Set the [project registry](../introduction/installation.md#project-installation) for npm.
 
 ```bash
-npm install --save-exact @xec-sh/kit@0.13.8
+npm install --save-exact @xec-sh/kit@0.13.9
 ```
 
 The prompt core is adapted from [Clack](https://github.com/bombshell-dev/clack) (MIT).

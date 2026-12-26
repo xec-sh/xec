@@ -81,7 +81,11 @@ test('managed recovery binds the remote, tag, checkout and original journal befo
   };
   const verify = () => verifyManagedSource(root, source, '1.2.3', run);
   await assert.rejects(verify(), { code: 'ENOENT' });
-  await symlink(dir, join(source, '.release-artifacts'), 'junction');
+  const foreign = join(source, '.release-artifacts');
+  await mkdir(foreign);
+  await assert.rejects(verify(), /original release directory/);
+  await rm(foreign, { recursive: true });
+  await symlink(dir, foreign, 'junction');
   await verify();
   remote = 'https://github.com/other/xec.git';
   await assert.rejects(verify(), /origin/);

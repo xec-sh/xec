@@ -961,6 +961,43 @@ it('recovers partial publication and lost replies without replay, retagging or o
   } finally { server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())); }
 }, 60000);
 
+it.each(['dispatching', 'unconfirmed'])('reconciles an interrupted %s upload without a second PUT', async state => {
+  const { root, release, run: real } = await prepared();
+  const [first, second] = release.artifacts;
+  const writes: string[] = [];
+  let visible = false, interrupted = false;
+  const run: ReleaseCommand = async (cwd, executable, args, options) => {
+    if (executable !== 'npm') return real(cwd, executable, args, options);
+    if (args[0] === 'publish') {
+      writes.push(args[1]!);
+      if (writes.length === 1) {
+        interrupted = state === 'dispatching';
+        throw new Error('Connection closed after upload');
+      }
+      return '';
+    }
+    if (interrupted) { interrupted = false; throw new Error('Registry offline'); }
+    const pkg = release.artifacts.find(a => args[1]!.startsWith(a.name + '@'))!;
+    if (!visible || !writes.includes(pkg.file)) throw new ReleaseCommandError('npm', 1, '{"error":{"code":"E404"}}', '');
+    if (args[0] === 'pack') {
+      await copyFile(pkg.file, join(args[args.indexOf('--pack-destination') + 1]!, 'verified.tgz'));
+      return '[{"filename":"verified.tgz"}]';
+    }
+    return JSON.stringify(args.includes('dist-tags') ? { rc: pkg.version } :
+      { name: pkg.name, version: pkg.version, dist: { integrity: pkg.integrity } });
+  };
+  let uploadsStarted = 0;
+  const options = { run, interactive: false, confirmationTimeoutMs: 0, beforeUpload: async () => { uploadsStarted++; } };
+  const publish = () => publishPreparedRelease(root, release.version, options);
+  await expect(publish()).rejects.toThrow(state === 'dispatching' ? 'Cannot verify registry state' : 'Publication interrupted');
+  await expect(publish()).rejects.toThrow('Upload outcome unknown');
+  expect(uploadsStarted).toBe(1);
+  expect(writes).toEqual([first!.file]);
+  visible = true;
+  await publish();
+  expect(writes).toEqual([first!.file, second!.file]);
+}, 30_000);
+
 it.each(['accepted', 'reserved'])('waits for a %s upload and resumes without another PUT', async outcome => {
   const fixture = await prepared();
   const artifacts = fixture.release.artifacts;

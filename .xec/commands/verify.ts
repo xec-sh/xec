@@ -27,10 +27,11 @@ function plan(ci: boolean) {
   const contracts = (name: string, file: string) =>
     steps.push({ name, command: process.execPath, args: ['--test', file], timeoutMs: 180_000 });
   contracts('verification', '.xec/tests/verify.test.js');
+  contracts('first-automation', '.xec/tests/first-automation.test.js');
   contracts('managed-publisher', '.xec/tests/managed-publisher.test.js');
   if (ci) {
     contracts('package-build', '.xec/tests/package-build.test.js');
-    contracts('repository-bootstrap', 'scripts/test/repository-bootstrap.test.js');
+    contracts('repository-bootstrap', '.xec/tests/repository-bootstrap.test.js');
   }
   return { mode: ci ? 'ci' : 'local', steps };
 }

@@ -1,69 +1,83 @@
 ---
 title: Design a project workflow
-description: Choose the right Xec entry point and keep compilation, execution, caching and deployment ownership explicit.
+description: Choose an Xec entry point, reuse a workspace build graph and plan how to recover from a failed run.
 ---
 
 # Design a project workflow
 
-Start with the smallest entry point that expresses the job. Reuse the same execution library as the workflow grows; keep infrastructure policy and application lifecycle in the systems that own them.
+Start with the outcome a developer needs. For the
+[catalog check](./first-automation.md), one test and one task are enough.
+When a store grows into a workspace, keep `xec run check` as the entry
+point and let the workspace tools decide which packages to test.
 
 ## Choose an entry point
 
-| Scenario | Entry point | Contract and boundary |
-| --- | --- | --- |
-| A command in an application or test | [`@xec-sh/core`](../../core/execution-engine/overview.md) | Typed process results, streams, explicit errors and cancellation |
-| A TypeScript script | [`xec run`](../../commands/built-in/run.md) | The orchestration executes locally; `$target` selects command destination |
-| Named environments and common tasks | [`.xec/config.yaml`](../../configuration/overview.md) | Project-owned targets, tasks, profiles and variables |
-| A discoverable project CLI | [`.xec/commands/*.ts`](../../commands/custom/creating-commands.md) | Commands register options, help and actions on the existing CLI |
-| Dependent operational steps | [`Pipeline`](../../ops/pipeline.md) or [`Workflow`](../../ops/workflow.md) | Explicit dependencies, bounded execution, failure and cancellation contracts |
-| Prompts and terminal output | [`@xec-sh/kit`](../../kit/index.md) | Shared input, cancellation, accessible output, tables and themes |
-| Immutable npm publication | [Release recipe](../../ops/release.md) | Prepare and verify first; publication resumes the same archives |
+| What the project needs | Where it belongs |
+| --- | --- |
+| A named command with a deadline | A task in [`.xec/config.yaml`](../../configuration/overview.md) |
+| A child process inside an existing application or test | [`@xec-sh/core`](../../core/execution-engine/overview.md) |
+| TypeScript that computes the next action from a result | A script run with [`xec run`](../../commands/built-in/run.md) |
+| Project-specific options and help | A [custom command](../../commands/custom/creating-commands.md) in `.xec/commands/` |
+| Several operations with explicit dependencies | A [pipeline](../../ops/pipeline.md) or [workflow](../../ops/workflow.md) |
+| Terminal input and progress displays | [`@xec-sh/kit`](../../kit/index.md) |
+| Package publication and recovery | The [release workflow](../../ops/release.md) |
+
+Choose one entry point for each job. If a task can call the tool directly,
+a script that forwards the arguments adds another place to maintain them.
 
 ## Separate execution from destination
 
-The CLI uses Node.js 22.18 or newer. The Core libraries provide runtime adapters for Node, Bun and Deno; those adapters do not turn the Node CLI into a browser or Deno application. Kit supports Node 20+ and Bun 1.2+. Package engines and the [installation guide](../../introduction/installation.md) describe the exact requirements.
+The CLI runs a TypeScript script locally. The target selects where an Xec
+command runs. A local file read still uses the CLI host's filesystem.
 
-| Target | Required environment | What remains your responsibility |
-| --- | --- | --- |
-| Local | A supported JavaScript runtime and the selected shell/tools | OS-specific command syntax, permissions and filesystem paths |
-| SSH | A reachable server, credentials and trusted host-key policy | Remote permissions and verification of detached processes |
-| Docker | A reachable Docker daemon | Image contents, volumes, networks and container lifecycle policy |
-| Kubernetes | `kubectl`, an authorized context and a selected pod/container | Cluster RBAC, workload state and tools available in the container |
+| Destination | Check before running |
+| --- | --- |
+| Local | Working directory, permissions and available executables |
+| SSH | Host identity, credentials and the path to the remote inputs |
+| Docker | Daemon access, image contents and mounted files |
+| Kubernetes | Context, namespace, pod, container and permissions |
 
-The published 0.13.0 SSH path uses the owned `@xec-sh/ssh` client and private protocol. Consumers call Xec APIs and do not import `ssh2`. An external OpenSSH client is not required for normal SSH execution; integrations with an SSH agent or external administration tools are separate choices.
-
-A tagged command escapes interpolated values. It does not make arbitrary shell source safe or guarantee that two operating systems provide the same programs. Prefer direct arguments for untrusted values that do not need shell syntax.
+For example, a test in a container needs a copy or mount of the same
+catalog used by the local check. Compare the input revision before
+investigating different test results.
 
 ## Keep the build graph where it belongs
 
-Xec can orchestrate Turbo without replacing it. Turbo owns package dependency ordering, declared build inputs/outputs and reusable build artifacts. Xec owns the surrounding process: setup, target selection, checks, release preparation and deployment hooks.
+Suppose the store already uses Turbo. Its `turbo.json` defines `build`
+and `test`, including which tests need compiled dependencies. Replace
+the single-project task in `.xec/config.yaml` with this workspace task.
 
-```typescript
-import { Pipeline } from '@xec-sh/ops';
-
-const result = await Pipeline.create('verify')
-  .step('install', { run: 'pnpm install --frozen-lockfile' })
-  .step('build', { run: 'pnpm exec turbo build', dependsOn: ['install'] })
-  .step('test', { run: 'pnpm exec turbo test', dependsOn: ['build'] })
-  .run({}, { concurrency: 2 });
-
-if (!result.success) throw new Error('Verification failed');
+```yaml
+version: '1.0'
+tasks:
+  check:
+    description: Build and test the workspace
+    command: pnpm exec turbo run build test
 ```
 
-This assumes the repository already declares its `build` and `test` tasks in `turbo.json`. A CI provider can call the same script; it still owns runner provisioning, credentials and scheduling.
+Install from the lockfile first. Developers and CI then run
+`pnpm exec xec run check`. Turbo schedules the package work and reuses
+outputs based on its declared inputs. Keep package scripts such as
+`test` focused on the individual package. Calling the root check from a
+package's test would start the graph again.
 
 ## Matrices and caches have different jobs
 
-A pipeline matrix expands combinations of environment parameters. A `node: ['22', '24']` axis alone does **not** install Node 22 or 24 or create two machines. Select the runtime, image or target explicitly when a variant needs a different environment.
+A matrix names the combinations to test. A row labelled `node: 24` needs
+a runner or image that actually provides Node 24. Have CI select each
+runtime and record `node --version` alongside the result.
 
-Core's opt-in result cache stores command results. Use it only when the command is safe to cache and its inputs/invalidation policy are known. `Pipeline.cache` is currently reserved and does not restore build artifacts. Use the build tool's artifact cache for that purpose.
+A build cache restores artifacts. Include inputs that change the output,
+such as the compiler version. A cached process result alone cannot restore
+a missing `dist/` directory.
 
 ## Design failure before deployment
 
-- A dependency prevents a step from starting until its prerequisites settle.
-- Concurrency limits control admission; they cannot recall a process started outside that scope.
-- A function step must pass its cancellation signal to its own asynchronous work and finish cleanup.
-- A timeout on an SSH channel does not prove that a detached remote process stopped.
-- Retry only operations that are safe to repeat. Recovery and rollback are explicit application contracts.
-
-The [pipeline reference](../../ops/pipeline.md) and [workflow reference](../../ops/workflow.md) describe the differences in their retry, observation and output contracts. Start with ordinary local commands and move a step to a remote target only when the workflow needs it.
+1. Make a test fail and verify that deployment never starts.
+2. Give concurrent work a limit. Wait for started jobs to finish or stop
+   before cleaning their shared directory.
+3. If a remote command times out, inspect the destination. The operation
+   may have completed after the connection closed.
+4. Match the deployed artifact to the reviewed revision before retrying
+   or rolling back. If you cannot determine which revision is active,
+   stop and report the uncertain outcome.

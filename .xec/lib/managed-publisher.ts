@@ -155,7 +155,8 @@ export async function verifyManagedSource(operator: string, source: string, vers
   if (!/^[0-9a-f]{40}$/.test(object) || await run(source, 'git', ['rev-parse', reference]) !== object ||
       await run(operator, 'git', ['rev-parse', reference + '^{commit}']) !== await run(source, 'git', ['rev-parse', 'HEAD']))
     throw new Error('Managed publication requires the original release tag');
-  const directory = join(operator, '.release-artifacts');
-  if (await realpath(directory) !== directory || await realpath(join(source, '.release-artifacts')) !== directory)
+  // Windows can expand the short name of a parent directory during realpath.
+  const directory = join(await realpath(operator), '.release-artifacts');
+  if (!(await lstat(directory)).isDirectory() || await realpath(join(source, '.release-artifacts')) !== await realpath(directory))
     throw new Error('Managed publication requires the original release directory');
 }

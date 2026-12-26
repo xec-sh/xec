@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Project commands can now declare a workspace release using `@xec-sh/cli/release`. Preparation, atomic refs, CI checks, publication, anonymous verification and GitHub recovery use one release policy.
+
 ## [0.13.4] - 2026-12-21
 
 - On normal shutdown, the CLI finishes writing stdout and stderr before it returns the command's exit code. Slow pipe readers receive complete script output.

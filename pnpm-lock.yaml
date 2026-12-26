@@ -510,9 +510,15 @@ importers:
       js-yaml:
         specifier: ^5.6.1
         version: 5.6.1
+      parse5:
+        specifier: 8.1.1
+        version: 8.1.1
       semver:
         specifier: ^7.8.6
         version: 7.8.6
+      yaml:
+        specifier: 2.9.1
+        version: 2.9.1
       zod:
         specifier: ^4.6.7
         version: 4.6.7

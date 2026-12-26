@@ -10,7 +10,7 @@
     "typecheck": "tsc6 --noEmit",
     "check:routes": "node scripts/check-routes.js",
     "test:browser": "playwright test --workers=1",
-    "test:examples": "node --test scripts/test/cli-examples.test.js"
+    "test:examples": "node --test tests/cli-examples.test.js"
   },
   "dependencies": {
     "@omnitron-dev/lumen": "0.4.37",

@@ -5,6 +5,13 @@ SSH, Docker and Kubernetes targets. People and AI agents use it on critical
 systems. Correct outcomes, recoverable ownership and fast delivery are part
 of the same engineering contract.
 
+## Choosing an automation boundary
+
+- Start with the [first automation](website/docs/guides/automation/first-automation.md). Inspect existing tasks and commands before adding any code.
+- Put a fixed sequence in `.xec/config.yaml`. Keep package dependency ordering and caching in the workspace build system. Use a typed command for decisions or input validation.
+- Keep project declarations focused on the inputs and acceptance criteria. Extend shared operations in the package that owns the behavior. Exercise the public entry point on both success and failure, then remove duplicate launchers and their callers.
+- For releases use [the shared workspace recipe](website/docs/ops/release.md). A tag or package upload alone cannot close a release.
+
 ## Scope and shared work
 
 - Work on `main` in the primary checkout unless the user requests another branch
