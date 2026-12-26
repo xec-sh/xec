@@ -2,6 +2,12 @@
 
 `@xec-sh/linux-fs` publishes a complete, previously synced file exactly when its destination name is free. Install this package on Linux x64 or arm64 for local operations that need the kernel's atomic no-replace guarantee.
 
+Set the [project registry](https://xec.sh/docs/introduction/installation#project-installation) for npm or pnpm 12. Public installs need no token.
+
+```sh
+npm install --save-exact @xec-sh/linux-fs@0.13.5
+```
+
 ```js
 import { constants } from 'node:fs';
 import { open } from 'node:fs/promises';
@@ -73,7 +79,7 @@ The npm archive includes the static executables. Installation needs no
 download or compilation. Builds use Zig 0.15.2, its standard SHA-256
 implementation and the included C and Zig sources.
 
-After a private release, copy the source commit, version, archive size and
+After a registry release, copy the source commit, version, archive size and
 SHA-512 integrity from the sealed batch into `.github/linux-fs-release.json`.
 The release check on main reads the tagged archive back from the registry
 and runs the same installed consumer tests on native x64 and arm64 runners.

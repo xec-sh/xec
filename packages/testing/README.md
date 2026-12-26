@@ -2,8 +2,10 @@
 
 Vitest helpers for Xec integration tests: SSH containers, Kubernetes fixtures, executable discovery, and environment checks.
 
+Set the [project registry](https://xec.sh/docs/introduction/installation#project-installation) for npm or pnpm 12. Public installs need no token.
+
 ```sh
-npm install -D @xec-sh/testing vitest
+npm install --save-exact -D @xec-sh/testing@0.13.5 vitest@^5.1.0
 ```
 
 Vitest 5.1 is a required peer. Use the Node versions supported by that runner and call lifecycle helpers inside Vitest test files.

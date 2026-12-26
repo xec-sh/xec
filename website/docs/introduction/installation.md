@@ -29,37 +29,54 @@ TypeScript check separately.
 
 ## Project installation {#project-installation}
 
-Xec packages come from the private registry. Obtain a reader account, then
-set the `@xec-sh` scope and authenticate in your user profile. Keep credentials
-out of project files. CI should use its own read-only session.
+Start in the directory containing `package.json`. For a new project, create
+it with `npm init -y`. Choose the configuration for your package manager.
 
-```bash
-npm config set @xec-sh:registry https://registry.omnitron.dev/ --location=user
-npm login --auth-type=legacy --registry=https://registry.omnitron.dev/
-npm whoami --registry=https://registry.omnitron.dev/
+The Omnitron registry serves `@xec-sh/*`, `@kysera/*` and `@omnitron-dev/*`
+and proxies public third-party dependencies. You can read package metadata
+and download archives without an account or token.
+
+If your project also uses private packages, keep their scopes assigned to
+an authorized registry before changing the default.
+
+For npm, set the default registry and the three scopes in the project's `.npmrc`.
+
+```ini
+registry=https://registry.omnitron.dev/
+@xec-sh:registry=https://registry.omnitron.dev/
+@kysera:registry=https://registry.omnitron.dev/
+@omnitron-dev:registry=https://registry.omnitron.dev/
 ```
 
-If the registry returns HTTP 401, renew your reader session. For a missing
-version, ask the registry operator to check its availability.
+For pnpm 12, merge this entry into `pnpm-workspace.yaml` at the project root.
+The `"@"` entry selects the default registry for other dependencies.
 
-In an existing Node.js project:
+```yaml
+registries:
+  https://registry.omnitron.dev/:
+    scopes: ["@", "@omnitron-dev", "@xec-sh", "@kysera"]
+```
+
+Commit the token-free project configuration with your manifest and lockfile.
+Use the same files in CI.
+
+These examples pin the CLI to Xec 0.13.5. Select a published version
+that meets your project's dependency policy. Install it locally with npm.
 
 ```bash
-npm install --save-dev --save-exact @xec-sh/cli
+npm install --save-dev --save-exact @xec-sh/cli@0.13.5
 npx xec --version
 npx xec --help
 ```
 
-With pnpm:
+Or use pnpm 12.
 
 ```bash
-pnpm add --save-dev --save-exact @xec-sh/cli
+pnpm add --save-dev --save-exact @xec-sh/cli@0.13.5
 pnpm exec xec --version
 ```
 
-If the project does not yet have a `package.json`, create it with `npm init -y`
-first. Commit the manifest and lockfile. Use `npm ci` or
-`pnpm install --frozen-lockfile` when reproducing that installation.
+Use `npm ci` or `pnpm install --frozen-lockfile` to reproduce the installation.
 
 Inside package scripts, the local executable is already on `PATH`:
 
@@ -77,7 +94,8 @@ not universal built-ins.
 
 ## Library installation {#package-overview}
 
-Install the package that owns the capability you need:
+Use the same [project registry settings](#project-installation) for libraries.
+Install only the packages your application uses.
 
 | Package | Responsibility |
 | --- | --- |
@@ -91,7 +109,7 @@ Install the package that owns the capability you need:
 | `@xec-sh/cli` | The `xec` executable and project command discovery |
 
 ```bash
-npm install --save-exact @xec-sh/core
+npm install --save-exact @xec-sh/core@0.13.5
 ```
 
 For an ESM project (`"type": "module"` in `package.json`), create `inspect.js`:
@@ -112,8 +130,11 @@ that package's declared peer dependencies before adding it.
 
 ## Global installation {#global-installation-recommended}
 
+Global npm installs ignore the project `.npmrc`. Set the registry for this
+command without changing the default for other projects.
+
 ```bash
-npm install --global @xec-sh/cli
+npm install --global --registry=https://registry.omnitron.dev/ @xec-sh/cli@0.13.5
 xec --version
 ```
 
@@ -132,25 +153,31 @@ its presence is part of your environment contract. See
 ## Container installation {#docker-installation}
 
 Use a Node image meeting the CLI requirement. This example assumes a project
-lockfile that already pins `@xec-sh/cli` and an `inspect.ts` file:
+lockfile that already pins `@xec-sh/cli`, an `inspect.ts` file and a project
+`.npmrc` containing only the public registry settings shown above.
 
 ```dockerfile
 FROM node:24-alpine
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN --mount=type=secret,id=npmrc,target=/root/.npmrc,required=true npm ci
+COPY package.json package-lock.json .npmrc ./
+RUN npm ci
 COPY inspect.ts ./
 CMD ["npm", "exec", "--", "xec", "run", "inspect.ts"]
 ```
 
-Pass the reader profile as a BuildKit secret during installation, for example
-`docker build --secret id=npmrc,src="$HOME/.npmrc" .`. Use a profile dedicated
-to the build and exclude credentials from the build context.
+Keep user profiles and credentials out of the build context. If a separate
+private dependency needs credentials, mount a dedicated BuildKit secret for
+the install step.
 
 A container does not gain Docker-daemon or cluster access automatically. Grant
 those capabilities only when the workflow requires them.
 
 ## Contributing installation {#development-installation}
+
+The Xec checkout already includes its
+[registry configuration](https://github.com/xec-sh/xec/blob/main/README.md#private-packages).
+You can install and verify the source locally without credentials.
+Publishing requires a [publisher role](../ops/release.md#private-registry).
 
 ```bash
 git clone https://github.com/xec-sh/xec.git
@@ -176,6 +203,18 @@ npx xec --version
 npx xec run -e "console.log('Xec is ready')"
 ```
 
+If a public install asks for credentials or contacts another registry, inspect
+scope overrides, environment settings and absolute archive URLs in the lockfile.
+A saved user session can also send stale credentials. Try a clean user profile.
+The following command lists available versions without installing anything.
+
+```bash
+npm view @xec-sh/cli versions --json --registry=https://registry.omnitron.dev/
+```
+
+If pnpm blocks a new version because of its publication date, wait until
+it meets your project's release age policy. Keep integrity checks enabled.
+
 If startup fails, check the Node version, the resolved executable and whether
 the local dependencies were installed from the lockfile. A missing project
 module should be installed in that project; clearing every cache or adding a
@@ -189,11 +228,11 @@ or a Node version manager with a user-owned installation directory.
 Update deliberately, review the lockfile and run the affected project checks:
 
 ```bash
-npm install --save-dev --save-exact @xec-sh/cli@VERSION
-npm install --save-exact @xec-sh/core@VERSION
+npm install --save-dev --save-exact @xec-sh/cli@0.13.5
+npm install --save-exact @xec-sh/core@0.13.5
 ```
 
-Replace `VERSION` with the release you intend to adopt. Only update packages your
+Replace `0.13.5` with the release you intend to adopt. Only update packages your
 project actually uses. To uninstall, use `npm uninstall @xec-sh/cli` or
 `npm uninstall --global @xec-sh/cli`; keep project configuration and operational
 data unless you independently intend to remove them.

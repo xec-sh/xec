@@ -2,7 +2,10 @@
 
 ## Unreleased
 
-- Build xec.sh with Lumen and Prism 0.4.16. Project tooling and the bundled compiler use the reviewed picomatch 4.0.7 parser.
+- Build xec.sh with Lumen and Prism 0.4.37. Share the sidebar data across layouts, extract reusable styles and keep mobile document navigation available without JavaScript.
+- Show how to install Xec 0.13.5 from the public Omnitron registry with npm and pnpm 12. Keep publisher credentials separate from package downloads.
+- Improve keyboard navigation and clipboard feedback in the execution explorer.
+- Keep the reviewed picomatch 4.0.7 parser fix in project tooling and the bundled compiler.
 
 ## [0.13.0] - 2026-11-15
 

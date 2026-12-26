@@ -229,13 +229,18 @@ summary {
   display: flex;
   align-items: center;
   gap: 12px;
-  max-width: 360px;
+  max-width: 420px;
   padding: 10px 14px;
   border-radius: 8px;
   background: var(--xec-raised);
   font-size: 13px;
   text-decoration: none;
   color: var(--xec-muted);
+}
+.hero .install-command code {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .hero .install-command > span:first-child {
   color: var(--xec-mint);

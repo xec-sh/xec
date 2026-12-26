@@ -9,8 +9,9 @@ cancellation and resource-ownership contracts across those environments.
 ## Getting started
 
 Use the Node version supported by the CLI (`apps/xec/package.json`) and the pnpm
-version pinned by the root `packageManager`. Sign in with a
-[private registry reader](./README.md#private-packages) before installing.
+version pinned by the root `packageManager`. The checkout includes the
+[registry configuration](./README.md#private-packages) for public reads.
+For application installs, follow [Get started](./README.md#get-started).
 Use Bun for Kit and Zig 0.15.2 for the Linux helpers. Docker and Kubernetes
 are needed only for the integration suites that use them.
 
@@ -183,7 +184,7 @@ Preparation commits package versions and pending changelog entries, builds an
 isolated snapshot, validates exports and checks the packed Core/SSH pair and
 Linux helpers. It creates a local tag without publishing or pushing.
 After acceptance, `pnpm release VERSION --resume --registry-only` publishes
-the sealed archives to the private registry. A full `--resume` also pushes
+the sealed archives to the Omnitron registry with the publisher role. A full `--resume` also pushes
 the release refs and creates the GitHub release.
 
 Read [Verified package releases](./website/docs/ops/release.md) for authentication,

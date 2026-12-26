@@ -2,8 +2,10 @@
 
 TypeScript and JavaScript execution for Xec, with module resolution, content-integrity checks, file watching, and a REPL.
 
+Set the [project registry](https://xec.sh/docs/introduction/installation#project-installation) for npm or pnpm 12. Public installs need no token.
+
 ```sh
-npm install @xec-sh/loader
+npm install --save-exact @xec-sh/loader@0.13.5
 ```
 
 The existing script APIs require Node.js 20 or later; native module graphs require the capability described below. Uses `esbuild` for transformation and `@xec-sh/kit` for terminal interaction.
@@ -21,7 +23,7 @@ await executor.executeScript('./check.ts', {
 
 `CodeEvaluator` evaluates inline code with top-level await. `streamExecute` supplies output callbacks; `streamLines` exposes an async iterator of stdout/stderr events. Script execution runs with the process's permissions; it is not a sandbox.
 
-In developing 0.13.0, inline evaluation and in-memory modules share one native
+Inline evaluation and in-memory modules share one native
 executor. Inline code needs a writable working directory so relative and bare
 imports resolve from the caller's project. Source files are private (0600) and
 remain alive until the evaluation callback settles; cleanup removes only the
@@ -63,7 +65,7 @@ Native notifications are the default. Explicit polling handles filesystems with 
 | `REPLServer` | Interactive evaluation |
 | `ScriptRuntime` | Environment, directory, retry and scope helpers |
 
-The developing 0.13.0 graph API requires native `module.registerHooks`: Node
+The graph API requires native `module.registerHooks`: Node
 22.15 or later with that capability, or a compatible runtime. Native graph tests
 also cover Deno 2.9.8. Node 20 and Bun reject this path before a network request;
 other script APIs keep their declared runtime support.

@@ -40,8 +40,9 @@ CLI does not make its TypeScript declarations available to an unrelated project.
 ```bash
 npm init -y
 npm pkg set type=module
-npm install @xec-sh/core @xec-sh/ops
-npm install --save-dev @xec-sh/cli typescript @types/node
+npm config set registry=https://registry.omnitron.dev/ --location=project
+npm install --save-exact @xec-sh/core@0.13.5 @xec-sh/ops@0.13.5
+npm install --save-exact --save-dev @xec-sh/cli@0.13.5 typescript @types/node
 ```
 
 Use ESM-aware resolution in `tsconfig.json`:

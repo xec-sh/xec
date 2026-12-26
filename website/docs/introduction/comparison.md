@@ -278,9 +278,12 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v2
-      - run: npm install -g @xec-sh/cli
-      - run: xec deploy.ts production
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install -g --registry=https://registry.omnitron.dev/ @xec-sh/cli@0.13.5
+      - run: xec run deploy.ts production
 ```
 
 **When to use native CI/CD:**

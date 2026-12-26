@@ -26,10 +26,11 @@ private CLI command classes.
 
 ### Test Structure {#test-structure}
 
-Install the helper package and its required Vitest runner:
+Configure the [project registry](../../introduction/installation.md#project-installation)
+and install the helper package with its required Vitest runner.
 
 ```bash
-npm install --save-dev @xec-sh/testing vitest
+npm install --save-exact --save-dev @xec-sh/testing@0.13.5 vitest@^5.1.0
 npx vitest run
 ```
 

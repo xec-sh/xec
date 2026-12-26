@@ -753,14 +753,14 @@ jobs:
     - name: Setup Node.js
       uses: actions/setup-node@v3
       with:
-        node-version: '18'
+        node-version: '24'
         cache: 'npm'
 
     - name: Install dependencies
       run: npm ci
 
     - name: Install Xec
-      run: npm install -g @xec-sh/cli
+      run: npm install -g --registry=https://registry.omnitron.dev/ @xec-sh/cli@0.13.5
 
     - name: Build application
       run: xec build:production

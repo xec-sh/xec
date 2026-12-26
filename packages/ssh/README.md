@@ -3,8 +3,11 @@
 Typed SSH clients, connection leases, channels, SFTP and forwarding. One package owns
 the protocol and resource lifetimes; Xec Core supplies command execution and target policy.
 
-**Development:** this package is being introduced for Xec 0.13.0. It is not part of
-the published 0.12.0 distribution.
+Set the [project registry](https://xec.sh/docs/introduction/installation#project-installation) for npm or pnpm 12. Public installs need no token.
+
+```sh
+npm install --save-exact @xec-sh/ssh@0.13.5
+```
 
 ```ts
 import { SSHClient } from '@xec-sh/ssh';

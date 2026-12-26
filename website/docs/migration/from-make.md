@@ -659,7 +659,7 @@ await $`npm run test:native`;
 ### Phase 2: Setup {#phase-2-setup}
 ```bash
 # Install Xec
-npm install -g @xec-sh/cli
+npm install -g --registry=https://registry.omnitron.dev/ @xec-sh/cli@0.13.5
 
 # Initialize configuration
 xec new project

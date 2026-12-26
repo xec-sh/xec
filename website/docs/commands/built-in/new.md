@@ -9,7 +9,7 @@ description: Create runnable project, script, command, task and profile starters
 an application or register an extension runtime.
 
 :::note Xec 0.13.0 scaffolding
-The behavior below describes Xec 0.13.0. Published 0.12.0 has older project,
+The examples use Xec 0.13.5. Version 0.12.0 has older project,
 task and profile templates, an ineffective extension generator and options that
 do not implement their advertised behavior. The current source fixes those
 starters, rejects unsupported previews and removes `--from` and the ineffective
@@ -49,10 +49,13 @@ an isolated directory to inspect a starter before adoption.
 
 ## Initialize a project {#project-creation}
 
+Before `pnpm add`, configure the [pnpm 12 registry](../../introduction/installation.md#project-installation)
+in the generated project.
+
 ```bash
 pnpm exec xec new project automation --skip-git --desc 'Project operations'
 cd automation
-pnpm add -D -E @xec-sh/cli
+pnpm add -D -E @xec-sh/cli@0.13.5
 pnpm exec xec run check
 ```
 

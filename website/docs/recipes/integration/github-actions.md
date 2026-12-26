@@ -18,7 +18,15 @@ Install the committed project lockfile, then invoke its locally installed Xec CL
 
 ## Quick Example {#quick-example}
 
-Declare `@xec-sh/cli` in the project and commit `package-lock.json` before using this workflow:
+Use the [project registry settings](../../introduction/installation.md#project-installation).
+The example imports Ops and invokes the CLI. Declare both in the project and
+commit `.npmrc`, `package.json` and `package-lock.json`. The public packages
+need no credentials in GitHub Actions. Save the workflow below after running
+these commands.
+
+```bash
+npm install --save-dev --save-exact @xec-sh/cli@0.13.5 @xec-sh/ops@0.13.5
+```
 
 ```yaml
 name: Verify

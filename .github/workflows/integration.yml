@@ -50,9 +50,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Install locked pnpm from the private registry
-        env:
-          OMNITRON_REGISTRY_READ_PASSWORD: ${{ secrets.OMNITRON_REGISTRY_READ_PASSWORD }}
+      - name: Install locked pnpm from the Omnitron registry
         run: node --experimental-strip-types .github/registry.ts
 
       # Bun is a build dependency: @xec-sh/kit uses the shared Xec package pipeline with Bun bundling.
@@ -159,9 +157,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Install locked pnpm from the private registry
-        env:
-          OMNITRON_REGISTRY_READ_PASSWORD: ${{ secrets.OMNITRON_REGISTRY_READ_PASSWORD }}
+      - name: Install locked pnpm from the Omnitron registry
         run: node --experimental-strip-types .github/registry.ts
 
       - uses: oven-sh/setup-bun@v2

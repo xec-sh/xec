@@ -4,7 +4,9 @@ Lumen builds the guides, API reference and executable examples for xec.sh. Prism
 
 ## Develop
 
-Run these commands from the repository root.
+Run these commands from the repository root. The workspace
+[registry settings](../README.md#private-packages) provide anonymous
+access to Xec, Lumen, Prism and their public dependencies.
 
 ```sh
 pnpm install --frozen-lockfile

@@ -2,8 +2,11 @@
 
 Run commands, TypeScript scripts, and configured tasks across local, SSH, Docker, and Kubernetes targets.
 
+For a shared project, [pin the local CLI](https://xec.sh/docs/introduction/installation#project-installation).
+For a global install, specify the public registry directly. No token is required.
+
 ```sh
-npm install -g @xec-sh/cli
+npm install --global --registry=https://registry.omnitron.dev/ @xec-sh/cli@0.13.5
 xec --help
 ```
 

@@ -163,10 +163,10 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v3
         with:
-          node-version: '18'
+          node-version: '24'
           
       - name: Install Xec
-        run: npm install -g @xec-sh/cli
+        run: npm install -g --registry=https://registry.omnitron.dev/ @xec-sh/cli@0.13.5
         
       - name: Install dependencies
         run: npm ci
@@ -760,7 +760,7 @@ try {
 
 ```yaml
 # .gitlab-ci.yml
-image: node:18
+image: node:24
 
 stages:
   - validate
@@ -769,7 +769,7 @@ stages:
   - deploy
 
 before_script:
-  - npm install -g @xec-sh/cli
+  - npm install -g --registry=https://registry.omnitron.dev/ @xec-sh/cli@0.13.5
   - npm ci
 
 validate:
@@ -834,7 +834,7 @@ pipeline {
     stages {
         stage('Setup') {
             steps {
-                sh 'npm install -g @xec-sh/cli'
+                sh 'npm install -g --registry=https://registry.omnitron.dev/ @xec-sh/cli@0.13.5'
                 sh 'npm ci'
             }
         }

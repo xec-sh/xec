@@ -11,8 +11,8 @@ Welcome to Xec! This guide will walk you through creating your first automation 
 ## Prerequisites {#prerequisites}
 
 Before you begin, ensure you have:
-- Node.js 20+ installed
-- Xec installed globally: `npm install -g @xec-sh/cli`
+- Node.js 22.18 or later
+- Xec installed globally: `npm install -g --registry=https://registry.omnitron.dev/ @xec-sh/cli@0.13.5`
 - Basic knowledge of JavaScript/TypeScript
 
 ## Your First Script {#your-first-script}

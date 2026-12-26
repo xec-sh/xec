@@ -445,7 +445,7 @@ tasks:
 ## Migration Checklist {#migration-checklist}
 
 ### Phase 1: Setup {#phase-1-setup}
-- [ ] Install Xec: `npm install -g @xec-sh/cli`
+- [ ] Install Xec: `npm install -g --registry=https://registry.omnitron.dev/ @xec-sh/cli@0.13.5`
 - [ ] Initialize Xec: `xec new project`
 - [ ] Create `.xec/config.yaml`
 

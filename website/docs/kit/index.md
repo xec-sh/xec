@@ -5,10 +5,12 @@ description: Terminal prompts, spinners, tables and colors for command-line appl
 
 # Kit Library {#kit-library}
 
-`@xec-sh/kit` provides the terminal UI for Xec's CLI and works as a standalone library for prompts, spinners, progress bars, tables, and colors. It supports Node.js 20+ and Bun 1.2+. The upcoming 0.13 release has no runtime dependencies: terminal controls and colors share Kit's own ANSI module. Published 0.12 packages still depend on `sisteransi`.
+`@xec-sh/kit` provides the terminal UI for Xec's CLI and works as a standalone library for prompts, spinners, progress bars, tables, and colors. It supports Node.js 20+ and Bun 1.2+. Kit 0.13 has no runtime dependencies. Terminal controls and colors share Kit's own ANSI module.
+
+Set the [project registry](../introduction/installation.md#project-installation) for npm.
 
 ```bash
-npm install @xec-sh/kit
+npm install --save-exact @xec-sh/kit@0.13.5
 ```
 
 The prompt core is adapted from [Clack](https://github.com/bombshell-dev/clack) (MIT).

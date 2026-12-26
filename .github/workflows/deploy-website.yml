@@ -6,6 +6,8 @@ on:
       - main
     paths:
       - 'website/**'
+      - '.github/registry.ts'
+      - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - '.github/workflows/deploy-website.yml'
@@ -14,6 +16,8 @@ on:
       - main
     paths:
       - 'website/**'
+      - '.github/registry.ts'
+      - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - '.github/workflows/deploy-website.yml'
@@ -42,9 +46,7 @@ jobs:
         with:
           node-version: '24.13.0'
 
-      - name: Install locked pnpm from the private registry
-        env:
-          OMNITRON_REGISTRY_READ_PASSWORD: ${{ secrets.OMNITRON_REGISTRY_READ_PASSWORD }}
+      - name: Install locked pnpm from the Omnitron registry
         run: node --experimental-strip-types .github/registry.ts
 
       - name: Install dependencies

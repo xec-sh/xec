@@ -851,8 +851,9 @@ await main().catch((error) => {
 ### Phase 1: Setup {#phase-1-setup}
 ```bash
 # Install Xec
-npm install -g @xec-sh/cli
-npm install @xec-sh/core
+npm install -g --registry=https://registry.omnitron.dev/ @xec-sh/cli@0.13.5
+npm config set registry=https://registry.omnitron.dev/ --location=project
+npm install --save-exact @xec-sh/core@0.13.5
 
 # Keep zx during transition
 npm install zx

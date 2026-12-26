@@ -9,8 +9,8 @@ description: Overview of the Xec ecosystem — packages, architecture, and integ
 
 Xec separates command execution, SSH connections, operations, script loading,
 terminal UI and test infrastructure into packages with explicit owners. The
-CLI composes those capabilities for project automation. The SSH package is
-introduced in the published 0.13.0 release.
+CLI composes those capabilities for project automation. These examples use
+Xec 0.13.5. The SSH package first shipped in 0.13.0.
 
 ## Architecture {#architecture}
 
@@ -34,11 +34,14 @@ flowchart TD
 
 ## Packages {#packages}
 
+Configure the [project registry for pnpm 12](./installation.md#project-installation)
+before using these examples. The same URL serves Xec and public dependencies.
+
 ### @xec-sh/core {#xec-shcore}
 The shell execution engine. Use it to run commands locally, over SSH, in Docker containers, or on Kubernetes pods.
 
 ```bash
-pnpm add @xec-sh/core
+pnpm add --save-exact @xec-sh/core@0.13.5
 ```
 
 ```typescript
@@ -68,15 +71,23 @@ const files = await glob('src/**/*.ts');
 
 ### @xec-sh/ssh {#xec-shssh}
 
+```bash
+pnpm add --save-exact @xec-sh/ssh@0.13.5
+```
+
 The owned SSH client: host trust, cryptography, connection leases, channels,
 SFTP and forwarding. Core delegates these mechanics to it. Applications such
 as terminals and file managers can use it independently of command execution.
 See [the SSH library guide](../ssh/overview.md) and
-[comparison with ssh2](../ssh/comparison.md) for the published 0.13.0 API.
+[comparison with ssh2](../ssh/comparison.md) for the SSH API.
 
 ### @xec-sh/linux-fs {#xec-shlinux-fs}
 
-The development branch includes an optional package for publishing a synced regular file on Linux x64 and arm64. `renameNoReplace` takes an open directory handle and two names in that directory. An existing destination returns `EEXIST`. A failed directory sync reports that publication already occurred. Callers can use that distinction to reconcile a record after an interruption.
+```bash
+pnpm add --save-exact @xec-sh/linux-fs@0.13.5
+```
+
+This optional package publishes a synced regular file on Linux x64 and arm64. `renameNoReplace` takes an open directory handle and two names in that directory. An existing destination returns `EEXIST`. A failed directory sync reports that publication already occurred. Callers can use that distinction to reconcile a record after an interruption.
 
 `describeLinuxTree` records a trusted source tree before delivery. `linuxTreeVerifierPath` locates the independent static verifier for x64 or arm64. A receiving administrator can verify a complete staged Linux tree before running an installer. The verifier checks ownership, permissions, content and internal symbolic links. Keep the verifier outside the transfer and authenticate it separately.
 
@@ -84,7 +95,7 @@ The development branch includes an optional package for publishing a synced regu
 The DevOps operations library. Use it standalone in any project — no CLI required.
 
 ```bash
-pnpm add @xec-sh/ops
+pnpm add --save-exact @xec-sh/ops@0.13.5
 ```
 
 ```typescript
@@ -104,7 +115,7 @@ await deployer.deploy('v1.2.3');
 
 // CI/CD Pipeline
 const result = await Pipeline.create('ci')
-  .step('test', { run: 'pnpm test', matrix: { node: ['18', '20'] } })
+  .step('test', { run: 'pnpm test', matrix: { node: ['22', '24'] } })
   .step('build', { run: 'pnpm build', dependsOn: ['test'] })
   .step('deploy', { run: 'pnpm deploy', dependsOn: ['build'], condition: ctx => ctx.branch === 'main' })
   .run({ branch: 'main' });
@@ -135,7 +146,7 @@ const config = new ConfigurationManager({
 TUI components for building CLI interfaces — prompts, spinners, tables, colors.
 
 ```bash
-pnpm add @xec-sh/kit
+pnpm add --save-exact @xec-sh/kit@0.13.5
 ```
 
 ```typescript
@@ -159,7 +170,7 @@ s.stop('Done!');
 Script loading, module resolution, REPL, TypeScript transformation.
 
 ```bash
-pnpm add @xec-sh/loader
+pnpm add --save-exact @xec-sh/loader@0.13.5
 ```
 
 ```typescript
@@ -187,7 +198,7 @@ Vitest helpers for Docker/SSH/Kubernetes test environments. Vitest 5.1 is a
 required peer; run the following in a `*.test.ts` file with `pnpm exec vitest run`.
 
 ```bash
-pnpm add -D @xec-sh/testing vitest
+pnpm add --save-exact -D @xec-sh/testing@0.13.5 vitest@^5.1.0
 ```
 
 ```typescript
@@ -206,12 +217,10 @@ describeSSH('SSH Tests', () => {
 The xec command-line tool — a thin wrapper over `@xec-sh/ops`.
 
 ```bash
-pnpm add -g @xec-sh/cli
-
-# Or use directly
-npx --package @xec-sh/cli xec run deploy.ts
-xec on server-1 "docker-compose up -d"
-xec in my-container "npm test"
+pnpm add --save-dev --save-exact @xec-sh/cli@0.13.5
+pnpm exec xec run deploy.ts
+pnpm exec xec on server-1 "docker-compose up -d"
+pnpm exec xec in my-container "npm test"
 ```
 
 ## When to Use Which Package {#when-to-use-which-package}

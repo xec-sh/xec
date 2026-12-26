@@ -27,18 +27,22 @@ Use Node.js 22.18 or later, the pnpm version in `packageManager`, Git, npm,
 `gh` CLI. Run from a clean checkout of the intended release branch. If the
 current installation serves applications, use a separate release checkout.
 
-Xec publishes `@xec-sh` packages with restricted access only at
-`https://registry.omnitron.dev/`. Authenticate as a reader in your user profile.
-Keep credentials outside the repository. Set `VERSION` to the reviewed, unused
-version. The frozen installation supplies the pinned published CLI, Ops and
-Kit that execute these commands before the candidate CLI has been built.
+To install a published package, use the [public registry settings](../introduction/installation.md#project-installation).
+The steps below are for maintainers of the Xec repository.
+
+The recipe targets `https://registry.omnitron.dev/` and passes
+`--access restricted` for npm uploads. The registry's access rules allow
+anyone to download the packages and reserve writes for the publisher.
+You can prepare the archives and verify their contents without a registry login.
+Keep publisher credentials outside the repository.
+
+Set `VERSION` to an unused release version. The frozen installation supplies
+the pinned published CLI, Ops and Kit before the candidate CLI has been built.
 
 ```bash
-npm login --auth-type=legacy --registry=https://registry.omnitron.dev/
-npm whoami --registry=https://registry.omnitron.dev/
 pnpm install --frozen-lockfile
 pnpm exec xec verify
-pnpm release "$VERSION" --dry-run
+pnpm release "$VERSION" --prepare --dry-run
 pnpm release "$VERSION" --prepare
 ```
 
@@ -84,7 +88,7 @@ Archives are read-only and checked by SHA-512 on every resume. A different
 archive for an already published version is a conflict, even if its source
 looks equivalent. Rebuilding a missing archive is not proof of equivalence.
 
-### Publish to the private registry {#private-registry}
+### Publish to the Omnitron registry {#private-registry}
 
 After acceptance, inspect the registry-only plan. Use a separate authorized
 publisher profile for the upload if you manage credentials yourself.
@@ -100,23 +104,49 @@ The command leaves remote refs and GitHub releases unchanged. It rejects
 `--prepare`, `--skip-npm`, `--github-only` and `--notes-from` in this mode.
 
 For a stable version on a local Omnitron controller with the publisher role,
-keep the reader profile active and use the following command instead of
-switching profiles.
+use the managed upload path. Review the dry run before executing the second
+command. Choose one upload path for the batch.
 
 ```bash
+pnpm release "$VERSION" --resume --registry-only --managed-registry --dry-run
 pnpm release "$VERSION" --resume --registry-only --managed-registry
 ```
 
 Only a verified upload of a sealed `@xec-sh` archive receives a temporary
-publisher profile. Reads and verification use the original profile. Managed
+publisher profile. Reads and verification need no publisher credentials. Managed
 publication requires the installed controller and a local checkout. It refuses
 Windows, CI, prereleases and `--workspace`. Add `--dry-run` to inspect the
 plan without requesting a publisher session.
 
 ### Complete a GitHub and registry release {#full-release}
 
-When the release includes GitHub, run the full recipe with the required
-registry and GitHub permissions.
+To run CI on the tagged source before a managed upload, push the exact
+branch and tag, then wait for the source and website checks. Use the
+[managed upload](#private-registry) after those checks pass. Finally, create
+the GitHub release from the same clean checkout. Set `BASE` to the full
+commit ID of the previous verified release.
+
+```bash
+pnpm release "$VERSION" --resume --skip-npm --skip-github
+```
+
+Wait for CI to pass on the pushed commit. Then publish and verify the
+sealed registry batch before creating the GitHub release.
+
+```bash
+pnpm release "$VERSION" --resume --registry-only --managed-registry
+pnpm release "$VERSION" --github-only --no-push --notes-from "$BASE"
+```
+
+After publication, record the tagged commit, version, archive length and
+SHA-512 integrity of `@xec-sh/linux-fs` from the sealed batch in
+`.github/linux-fs-release.json`. Push that change to `main` in a separate
+commit. The [Linux release check](https://github.com/xec-sh/xec/blob/main/.github/workflows/released-linux-fs.yml)
+verifies the downloaded archive and runs the consumer on native x64 and
+arm64. This check uses the published bytes.
+
+For a single invocation with an authorized npm publisher profile and
+GitHub access, run the full recipe.
 
 ```bash
 pnpm release "$VERSION" --resume
@@ -125,7 +155,7 @@ pnpm release "$VERSION" --resume
 This pushes only the exact release commit and selected annotated tag, atomically,
 without force or `--tags`. Divergent historical tags do not participate. An
 already advanced remote branch is preserved on resume. npm uploads the prepared
-archives to the private registry. GitHub release notes use the committed changes
+archives to the Omnitron registry. GitHub release notes use the committed changes
 and package inventory.
 
 If pushing separately, push the reviewed commit and tag, then use
@@ -139,8 +169,10 @@ bounds generated notes to complete commit entries within GitHub's body limit,
 preserves source and package identity, and links to the full history. Oversized
 supplied notes are rejected before remote writes.
 `--skip-npm` and `--skip-github` are explicit stage selections. `--offline` makes
-the isolated dependency installation use the existing pnpm store. `--yes` accepts
-the displayed execution plan in noninteractive use; it bypasses no checks.
+pnpm install from its local store. The packed Core and SSH test uses
+`npm install` in an isolated consumer, so plan for registry access.
+`--yes` accepts the displayed execution plan in noninteractive use.
+All checks still run.
 
 ## Changelog and release notes {#changelog-and-release-notes}
 
@@ -283,8 +315,8 @@ uses pnpm's workspace discovery and never parses workspace globs itself. Public
 package dependency cycles and packages outside the checkout are rejected.
 
 The following example uses the generic Ops defaults for a workspace that
-publishes to public npm. The Xec repository binds the private registry and
-restricted access in its own recipe.
+publishes to public npm. The Xec repository binds the Omnitron registry and
+the restricted upload option in its own recipe.
 
 ```typescript
 import {

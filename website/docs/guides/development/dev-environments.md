@@ -12,7 +12,7 @@ Development teams need consistent, reproducible local environments that match pr
 
 ## Prerequisites {#prerequisites}
 
-- Xec CLI installed (`npm install -g @xec-sh/cli`)
+- Xec CLI installed (`npm install -g --registry=https://registry.omnitron.dev/ @xec-sh/cli@0.13.5`)
 - Docker installed (for container-based environments)
 - Basic understanding of Xec configuration
 

@@ -2,8 +2,10 @@
 
 A TypeScript execution engine for local processes, SSH hosts, Docker containers, and Kubernetes pods.
 
+Set the [project registry](https://xec.sh/docs/introduction/installation#project-installation) for npm or pnpm 12. Public installs need no token.
+
 ```sh
-npm install @xec-sh/core
+npm install --save-exact @xec-sh/core@0.13.5
 ```
 
 ## Execute
@@ -53,6 +55,6 @@ Cancellation of a remote request does not by itself prove that a remote effect w
 
 ## Requirements
 
-Node.js 20.19.0 or later; Core also has Bun and Deno runtime checks. Shell syntax depends on the target OS. Docker and Kubernetes use the installed `docker` and `kubectl` CLIs. The developing 0.13.0 Core uses `@xec-sh/ssh`; the private protocol loads only when an SSH connection is requested.
+Node.js 20.19.0 or later; Core also has Bun and Deno runtime checks. Shell syntax depends on the target OS. Docker and Kubernetes use the installed `docker` and `kubectl` CLIs. Core loads the `@xec-sh/ssh` protocol only when an SSH connection is requested.
 
 [API reference](https://xec.sh/docs/api/execution-engine) · [Examples](examples) · [MIT license](../../LICENSE)

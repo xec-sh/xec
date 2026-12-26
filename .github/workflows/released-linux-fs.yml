@@ -26,10 +26,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Open the CI registry reader
-        env:
-          OMNITRON_REGISTRY_READ_PASSWORD: ${{ secrets.OMNITRON_REGISTRY_READ_PASSWORD }}
-        run: node --experimental-strip-types .github/registry.ts
       - name: Fetch and verify the released archive before extraction
         run: |
           version=$(node -p 'require("./.github/linux-fs-release.json").version')

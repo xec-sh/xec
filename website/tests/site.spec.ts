@@ -201,7 +201,12 @@ test('visual evidence covers coherent light/dark themes, mobile and file-tree do
   await expect(workflow).toHaveCSS('border-width', '1px');
   await expect(workflow).toHaveCSS('background-color', 'rgb(25, 27, 35)');
   await expect(page.locator('.install-command')).toHaveCSS('font-size', '13px');
-  await expect(page.locator('.install-command')).toHaveAccessibleName('Set up registry access and install the CLI');
+  const install = page.locator('.install-command');
+  await expect(install).toHaveAccessibleName('Install the Xec CLI from the public registry');
+  await expect(install).toHaveAttribute('href', '/docs/introduction/installation');
+  await expect(install.locator('code')).toHaveText(
+    'npm i -D -E @xec-sh/cli@0.13.5 --registry=https://registry.omnitron.dev/'
+  );
   await page.setViewportSize({ width: 320, height: 844 });
   await expect(page.getByRole('link', { name: 'Xec home', exact: true })).toBeVisible();
   await page.screenshot({ path: info.outputPath('home-mobile-320.png'), fullPage: true });
