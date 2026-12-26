@@ -10,6 +10,9 @@ commit and a policy. A completed release has two independently checked outputs:
 the published package inventory and a public GitHub release for the same tag.
 A pushed tag on its own proves neither.
 
+For a new project, [register the workspace command](#use-the-library-in-another-workspace)
+first. Run it from the repository root, alongside the project's lockfile.
+
 ## Release Xec {#release-xec}
 
 Use the pinned published driver from the workspace root. The CLI discovers
@@ -38,6 +41,7 @@ version, without a leading v.
 pnpm exec xec release --list-packages
 pnpm exec xec release VERSION --prepare --dry-run
 pnpm exec xec release VERSION --prepare --yes
+pnpm exec xec release VERSION --push --dry-run
 pnpm exec xec release VERSION --push --yes
 ```
 
@@ -60,10 +64,15 @@ The final receipt records both sources, the version, commit, package count and U
 
 ## Changelog and release notes {#changelog-and-release-notes}
 
-Write the changes under `## Unreleased` before preparing. Keep the exact
-notes range for retries. If unpublished tags are present, use `--notes-from`
-with the full commit ID of the previous verified release. A different note
-body on an existing release stops the operation.
+Commit changes under the first `## Unreleased` heading in each applicable
+`CHANGELOG.md`. When versions change, preparation moves those entries into a
+dated section. Review the result in the version commit.
+
+GitHub notes come from Git history and the package inventory. Without a baseline,
+they cover the committed history. For a release delta, pass `--notes-from` with
+the full commit ID of the previous published release when shipping or recovering.
+Keep the same baseline for retries. A different body on an existing GitHub release
+stops the operation.
 
 ## Published driver and producer reuse {#published-driver}
 
@@ -80,12 +89,24 @@ external inputs and a separate acceptance function in a source-only snapshot.
 | --- | --- |
 | Preparation failed before sealing | Fix the cause, inspect the version commit and repeat preparation. |
 | A pushed candidate failed its required CI | Fix the cause. Use a fresh version for changed source and keep the old tag immutable. |
-| An upload or GitHub response was lost | Repeat the identical shipping command. Existing artifacts and notes must match. |
+| An upload or GitHub response was lost | Repeat the identical shipping command or use `--resume` in place of `--ship`. Keep the registry flags and note range. |
 | All registry packages already exist, but GitHub is missing | Use `--github-only --yes` with the original sealed batch. Every registry artifact must verify before GitHub can be written. |
 
-For historical GitHub recovery, point `--workspace` at the clean tagged checkout
-containing the original release evidence. The command runs the installed driver.
-It never requests a publisher in this mode.
+Use `--github-only` only when all uploads already succeeded. This operation
+checks the exact tag and all registry bytes before reconciling GitHub. It skips
+the push workflow check and never requests a registry publisher. Omit
+`--managed-registry` even for the Omnitron registry.
+
+For historical recovery, run the installed driver with `--workspace` pointing
+to the clean tagged checkout containing the original release evidence.
+
+```sh
+pnpm exec xec release VERSION --github-only --workspace ../original --dry-run
+pnpm exec xec release VERSION --github-only --workspace ../original --yes
+```
+
+A successful preview still needs the sealed archives, exact remote tag and
+registry readback when you confirm.
 
 ### An upload is still awaiting the registry {#an-upload-is-still-awaiting-the-registry}
 
@@ -101,9 +122,23 @@ the interrupted stage with the original inputs.
 
 ## Use the library in another workspace {#use-the-library-in-another-workspace}
 
-Starting with Xec 0.13.9, a standard pnpm workspace needs one local declaration.
-Pin the published CLI, then save this as `.xec/commands/release.ts`. Substitute
-your own scope, repository and workflow. The default registry is npm.
+Suppose a pnpm workspace publishes `@example/catalog` to npm. Mark its root
+`private` if it only manages the workspace. Give each public package a version
+and a `build` script. Keep generated evidence out of Git by adding
+`node_modules/`, `.release-artifacts/`, `.xec/cache/` and `.xec/.tmp/` to
+`.gitignore`. Keep the accepted archives and journal available for retries.
+
+[Configure package reads](../introduction/installation.md#project-installation)
+and pin the driver at the workspace root.
+
+```sh
+pnpm add --workspace-root --save-dev --save-exact @xec-sh/cli@0.13.9
+```
+
+Save the following as `.xec/commands/release.ts`. Replace the scope, required
+package and GitHub repository together. Select a workflow that runs on pushes
+to the release branch. A workflow triggered only by tags or pull requests
+cannot satisfy this check.
 
 ```ts
 import { fileURLToPath } from 'node:url';
@@ -112,26 +147,58 @@ import { workspaceRelease } from '@xec-sh/cli/release';
 export const command = workspaceRelease({
   root: fileURLToPath(new URL('../../', import.meta.url)),
   scope: '@example',
+  requiredPackages: ['@example/catalog'],
   repository: 'example/sample',
   requiredCI: { workflow: 'ci.yml', branch: 'main' },
 });
 ```
 
-The default build runs the public workspaces in dependency order. For a project
-with an existing release check, set `build` to
-`{ executable: 'pnpm', args: ['exec', 'xec', 'run', 'release:check'] }`.
-Use `requiredPackages` to reject missing packages and `verifyArtifact` for a
-project-specific check such as running the packaged CLI in an isolated consumer.
-Set `registry` to `https://registry.omnitron.dev/` to use the managed publisher.
+The default build runs the public workspaces in dependency order. Supply
+`build` only to replace that build. To check the actual packed files before
+sealing, use a [typed archive verifier](../scripting/basics/typescript-setup.md#complete-typescript-example)
+as `verifyArtifact`.
+
+The release destination defaults to npm even when pnpm installs dependencies
+from a mirror. For an approved Omnitron scope, set `registry` to
+`https://registry.omnitron.dev/` and follow the [managed release](#full-release)
+steps. Managed publishing requires a stable version and runs outside CI.
 
 ## Run the recipe through Xec {#run-the-recipe-through-xec}
 
-Run `pnpm exec xec release --help` to inspect the registered command.
-A package script may expose `"release": "xec release"`. CI and maintainers use
-the same command. A project that already has a qualified remote producer can
-supply its inventory and publication callbacks directly to `shipRelease` from
-`@xec-sh/ops/release` under its existing lock. That path shares the Git tag,
-workflow, registry and GitHub checks with the workspace recipe.
+Commit the command, manifests, lockfile and ignore rules. Run the following
+local checks from a clean checkout. Replace `1.2.0` with your proposed version.
+
+```sh
+pnpm exec xec release --help
+pnpm exec xec release --list-packages
+pnpm exec xec release 1.2.0 --prepare --dry-run
+```
+
+Check the inventory, repository, registry and workflow. The list shows all
+public workspaces. The plan also checks scope and required packages. Confirm
+each step separately. For the example's npm destination, use these commands
+with a configured npm publisher and an authenticated GitHub CLI.
+
+```sh
+pnpm exec xec release 1.2.0 --prepare --yes
+pnpm exec xec release 1.2.0 --push --yes
+# Wait for ci.yml to succeed on main at the exact pushed commit.
+pnpm exec xec release 1.2.0 --ship --yes
+```
+
+## Choose a public API {#public-release-api}
+
+| Need | Public API |
+| --- | --- |
+| Register the complete pnpm workflow with native help and options | `workspaceRelease` from `@xec-sh/cli/release` |
+| Inspect local Git and package evidence programmatically | `planRelease(root, version)` from `@xec-sh/ops/release`. Check `blockers` in its result. |
+| Accept a project-specific archive | `PrepareReleaseOptions['verifyArtifact']` from `@xec-sh/ops/release` |
+| Integrate an existing producer under its own release lock | `shipRelease` from `@xec-sh/ops/release` |
+
+For the last case, supply the accepted inventory, exact commit, repository,
+notes and CI policy. The caller's `publish` callback reconciles missing uploads.
+The separate `verifyRegistry` callback must check the entire batch and throw on
+any mismatch. GitHub creation runs only after that verification succeeds.
 
 ## See also {#see-also}
 

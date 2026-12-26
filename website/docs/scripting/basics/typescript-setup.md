@@ -404,21 +404,34 @@ isolated SSH tests. Keep integration skip reasons visible.
 
 ## Complete TypeScript Example {#complete-typescript-example}
 
-A release inspection script can use the same public planner as the repository's
-release recipe, without publishing or modifying the checkout:
+Use `pnpm exec xec release VERSION --prepare --dry-run` with the
+[workspace release command](../../ops/release.md#use-the-library-in-another-workspace)
+to inspect a release. A useful TypeScript extension is a project-specific check
+on the actual archive. Suppose the catalog package must ship a schema even
+though it is absent from `exports`.
+
+Save this as `.xec/lib/verify-catalog.ts`. Pin `@xec-sh/ops` alongside the CLI
+as an exact workspace development dependency.
 
 ```typescript
-// scripts/plan-release.ts
-import '@xec-sh/cli/globals';
-import { planRelease } from '@xec-sh/ops/release';
+import { basename, dirname } from 'node:path';
+import type { PrepareReleaseOptions } from '@xec-sh/ops/release';
 
-const version = args[0];
-if (!version) throw new Error('Usage: xec run scripts/plan-release.ts VERSION');
-const plan = await planRelease(process.cwd(), version);
-console.log(JSON.stringify(plan, null, 2));
-if (plan.blockers.length) process.exitCode = 1;
+export const verifyCatalog: NonNullable<PrepareReleaseOptions['verifyArtifact']> =
+  async ({ artifact, run, signal }) => {
+    if (artifact.name !== '@example/catalog') return;
+    const file = './' + basename(artifact.file);
+    const entries = await run(dirname(artifact.file), 'tar', ['-tzf', file], { signal });
+    if (!entries.split(/\r?\n/).includes('package/schema.json')) {
+      throw new Error('Missing schema.json in ' + artifact.name);
+    }
+  };
 ```
 
-The [verified release workflow](../../ops/release.md) owns version commits,
-prepared archives, registry verification and resume. Do not duplicate it with
-ad-hoc `npm publish`, guessed tags or `git push --tags` inside a new example.
+Import `verifyCatalog` from `../lib/verify-catalog.ts` in the command and set
+`verifyArtifact: verifyCatalog` in `workspaceRelease`. The provided runner
+takes separate arguments and supports cancellation. Passing a relative archive
+name also keeps Windows drive letters out of tar's remote-path syntax.
+
+Test by excluding `schema.json` from the package's `files` list in a disposable
+workspace. Preparation should reject the archive even if the source file exists.

@@ -1,14 +1,29 @@
 // This runs before dependency installation, including in a Docker build.
 import { EOL } from 'node:os';
-import { join, dirname } from 'node:path';
 import { createHash } from 'node:crypto';
+import { join, dirname } from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { setTimeout as delay } from 'node:timers/promises';
 import { rm, mkdir, access, mkdtemp, readFile, writeFile, appendFile } from 'node:fs/promises';
 
 const registry = 'https://registry.omnitron.dev/';
 const auth = /^(?:OMNITRON_REGISTRY_.*(?:TOKEN|PASSWORD)|NODE_AUTH_TOKEN|NPM_TOKEN|NPM_AUTH_TOKEN|(?:NPM|PNPM)_CONFIG_(?:.*:)?(?:_?AUTH(?:_?TOKEN)?|_?PASSWORD|TOKEN))$/i;
 if (Object.keys(process.env).some(key => auth.test(key) && process.env[key])) {
   throw new Error('The public registry bootstrap requires a credential-free environment');
+}
+
+// Retry only the idempotent manager GET within one deadline. Pin, digest,
+// redirects, provisioning and subsequent installs all remain single attempts.
+async function download(url) {
+  const signal = AbortSignal.timeout(120000);
+  for (let attempt = 0; ; attempt++) {
+    const response = await fetch(url, { credentials: 'omit', redirect: 'error', signal });
+    if (response.ok) return Buffer.from(await response.arrayBuffer());
+    await response.body?.cancel();
+    if (attempt >= 3 || ![502, 503, 504].includes(response.status))
+      throw new Error('Package manager download failed: ' + response.status);
+    await delay(1000 * 2 ** attempt + Math.floor(Math.random() * 1000), undefined, { signal });
+  }
 }
 
 async function managerArchive() {
@@ -28,13 +43,9 @@ async function managerArchive() {
   const id = name + '@' + version;
   const [archives] = packages.split('\nsnapshots:\n');
   const entries = ('\n' + archives).split("\n  '" + id + "':");
-  const integrity = /^\n    resolution: \{integrity: (sha512-[A-Za-z0-9+/]{86}==)\}\n/.exec(entries[1] ?? '')?.[1];
+  const integrity = /^\n {4}resolution: \{integrity: (sha512-[A-Za-z0-9+/]{86}==)\}\n/.exec(entries[1] ?? '')?.[1];
   if (entries.length !== 2 || !integrity) throw new Error('Expected one lock integrity for ' + id);
-  const response = await fetch(registry + name + '/-/' + base + '-' + version + '.tgz', {
-    credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(120000),
-  });
-  if (!response.ok) throw new Error('Package manager download failed: ' + response.status);
-  const bytes = Buffer.from(await response.arrayBuffer());
+  const bytes = await download(registry + name + '/-/' + base + '-' + version + '.tgz');
   if ('sha512-' + createHash('sha512').update(bytes).digest('base64') !== integrity)
     throw new Error('Manager integrity mismatch');
   return { version, bytes };
@@ -45,9 +56,16 @@ async function provision(location, version, bytes) {
   const executable = process.platform === 'win32' ? 'pnpm.exe' : 'pnpm';
   const settings = {
     PNPM_CONFIG_HOME: location,
+    // Parallel jobs share one registry. Let pnpm retry individual fetches
+    // inside the frozen install, without replaying lifecycle scripts.
+    PNPM_CONFIG_NETWORK_CONCURRENCY: '6',
+    PNPM_CONFIG_FETCH_RETRIES: '4',
+    PNPM_CONFIG_FETCH_RETRY_FACTOR: '2',
+    PNPM_CONFIG_FETCH_RETRY_MINTIMEOUT: '3000',
+    PNPM_CONFIG_FETCH_RETRY_MAXTIMEOUT: '20000',
     NPM_CONFIG_USERCONFIG: join(location, 'public.npmrc'),
     NPM_CONFIG_GLOBALCONFIG: join(location, 'global.npmrc'),
-    NPM_CONFIG_REGISTRY: registry,
+    NPM_CONFIG_REGISTRY: registry, PNPM_CONFIG_REGISTRY: registry,
   };
   const create = { flag: 'wx', mode: 0o600 };
   await writeFile(settings.NPM_CONFIG_USERCONFIG, 'registry=' + registry + '\n', create);

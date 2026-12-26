@@ -158,6 +158,24 @@ Use structured output only where the command defines a structured result.
 Do not parse colored text as a deployment receipt or assume a generic output
 flag serializes everything a project script prints.
 
+### Workspace release {#workspace-release}
+
+After [registering the command](../ops/release.md#use-the-library-in-another-workspace),
+run `pnpm exec xec release --help`. Select one operation per invocation.
+
+| Operation | Effect with confirmation |
+| --- | --- |
+| `--list-packages` | Print the public inventory in dependency order. No version or confirmation needed. |
+| `--prepare` | Commit versions, build, verify archives and create the local tag. Add `--offline` for cached dependencies. |
+| `--push` | Push the configured branch and exact tag atomically. |
+| `--ship` or `--resume` | Require the configured push CI, reconcile registry uploads and verify GitHub. Add `--managed-registry` only for Omnitron publication. |
+| `--github-only` | Verify all existing uploads and recover GitHub. Only this operation accepts `--workspace <path>`. |
+
+Supply an exact version without a leading `v`. Use `--dry-run` for a local plan
+and `--yes` to perform the selected operation. The plan does not query remote
+services. Keep the same [notes baseline](../ops/release.md#changelog-and-release-notes)
+across shipping and recovery attempts.
+
 ## Exit codes {#exit-codes}
 
 The shared error handler maps recognized errors as follows. Native parser errors,

@@ -20,9 +20,10 @@ arguments, options and help.
 | Offer a validated project operation | Native project command | `xec deploy --help`, after defining it |
 | Embed execution in another application | Core/Ops library | Import the API in that application |
 
-There is no built-in universal `deploy`, `build` or `test` command. Projects own
-those definitions. For example, this repository's Xec tasks invoke Turbo to retain
-its package graph and cache; Xec owns the surrounding workflow and operator CLI.
+Projects define `deploy`, `build`, `test` and `release`. Reuse
+[`workspaceRelease`](../ops/release.md#use-the-library-in-another-workspace)
+for a pnpm release with native options and recovery. Existing build tools can
+keep their package graph and cache.
 
 ## Built-in commands {#1-built-in-commands}
 
