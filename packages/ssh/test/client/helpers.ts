@@ -14,12 +14,21 @@ export const PRIVATE_KEY_PATH = join(__dirname, 'fixtures', 'id_rsa');
 export const fixturePrompt = '__xec_ready__';
 
 /** ConPTY can emit terminal setup before the shell is ready to read input. */
-export async function shellRoundTrip(shell: SSHChannel, send: () => void, marker: string): Promise<string> {
-  let output = '', sent = false;
+export async function shellRoundTrip(
+  shell: SSHChannel,
+  send: () => void,
+  marker: string,
+  followUp?: { marker: string; send: () => void },
+): Promise<string> {
+  let output = '', sent = false, followedUp = false;
   for await (const [chunk] of on(shell, 'data', { signal: AbortSignal.timeout(10_000), close: ['end', 'close'] })) {
     output += chunk.toString();
     const text = stripVTControlCharacters(output);
-    if (sent && text.includes(marker)) return text;
+    if (sent && followUp && !followedUp && text.includes(followUp.marker)) {
+      followedUp = true;
+      followUp.send();
+    }
+    if (sent && (!followUp || followedUp) && text.includes(marker)) return text;
     if (!sent && text.includes(fixturePrompt)) { sent = true; send(); }
   }
   throw new Error('Fixture shell closed before completing the round trip');

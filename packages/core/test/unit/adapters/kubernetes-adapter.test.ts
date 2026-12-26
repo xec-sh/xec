@@ -1,5 +1,7 @@
+import { vi } from 'vitest';
 
 import { ExecutionError } from '../../../src/core/error.js';
+import { LocalAdapter } from '../../../src/adapters/local/index.js';
 import { KubernetesAdapter } from '../../../src/adapters/kubernetes/index.js';
 
 describe('KubernetesAdapter Simple Unit Tests', () => {
@@ -21,24 +23,29 @@ describe('KubernetesAdapter Simple Unit Tests', () => {
   });
 
   describe('getPodFromSelector', () => {
-    it('should handle null response gracefully', async () => {
+    it.each([
+      ['worker-1\n', 'worker-1'],
+      ['  \n', null],
+    ])('maps kubectl output %j to a pod or null', async (stdout, expected) => {
+      const adapter = new KubernetesAdapter({ namespace: 'test-ns' });
+      const execute = vi.spyOn(adapter, 'executeKubectl').mockResolvedValue({ stdout, stderr: '', exitCode: 0 });
+      await expect(adapter.getPodFromSelector('app=test')).resolves.toBe(expected);
+      expect(execute).toHaveBeenCalledExactlyOnceWith([
+        'get', 'pods', '-o', 'jsonpath={.items[0].metadata.name}', '-n', 'test-ns', '-l', 'app=test',
+      ]);
+    });
+
+    it('returns null on a failed lookup', async () => {
       const adapter = new KubernetesAdapter();
-      // This will fail in CI but that's okay for a unit test
-      // The important thing is it doesn't throw
-      try {
-        const result = await adapter.getPodFromSelector('app=test', 'default');
-        expect(result === null || typeof result === 'string').toBe(true);
-      } catch (error) {
-        // Expected in CI environment without kubectl
-        expect(error).toBeDefined();
-      }
+      vi.spyOn(adapter, 'executeKubectl').mockRejectedValue(new Error('kubectl unavailable'));
+      await expect(adapter.getPodFromSelector('app=test', 'default')).resolves.toBeNull();
     });
   });
 
   describe('execute error handling', () => {
     it('should throw error when pod is not specified', async () => {
       const adapter = new KubernetesAdapter();
-      
+
       await expect(adapter.execute({
         command: 'echo',
         args: ['test'],
@@ -51,7 +58,7 @@ describe('KubernetesAdapter Simple Unit Tests', () => {
 
     it('should require pod parameter', async () => {
       const adapter = new KubernetesAdapter();
-      
+
       try {
         await adapter.execute({
           command: 'ls',
@@ -72,11 +79,11 @@ describe('KubernetesAdapter Simple Unit Tests', () => {
       const adapter = new KubernetesAdapter({
         namespace: 'test-ns'
       });
-      
+
       const portForward = await adapter.portForward('test-pod', 8080, 80, {
         namespace: 'test-ns'
       });
-      
+
       expect(portForward).toBeDefined();
       expect(portForward.localPort).toBe(8080);
       expect(portForward.remotePort).toBe(80);
@@ -85,44 +92,35 @@ describe('KubernetesAdapter Simple Unit Tests', () => {
 
     it('should create port forward with dynamic port', async () => {
       const adapter = new KubernetesAdapter();
-      
+
       const portForward = await adapter.portForward('test-pod', 0, 80, {
         namespace: 'default',
         dynamicLocalPort: true
       });
-      
+
       expect(portForward).toBeDefined();
       expect(portForward.localPort).toBe(0); // Dynamic port starts at 0
       expect(portForward.remotePort).toBe(80);
       expect(portForward.isOpen).toBe(false);
     });
 
-    it('should handle streamLogs parameters', async () => {
-      const adapter = new KubernetesAdapter();
-      const logs: string[] = [];
-      
+    it('passes the log flags to the local adapter and reports a failed stream', async () => {
+      const adapter = new KubernetesAdapter({ kubectlPath: 'fixture-kubectl' });
+      const execute = vi.spyOn(LocalAdapter.prototype, 'execute').mockRejectedValue(new Error('log stream unavailable'));
       try {
-        const stream = await adapter.streamLogs(
-          'test-pod',
-          (line) => logs.push(line),
-          {
-            namespace: 'default',
-            container: 'nginx',
-            follow: true,
-            tail: 100,
-            timestamps: true
-          }
-        );
-        
-        expect(stream).toBeDefined();
-        expect(stream.stop).toBeDefined();
+        const stream = await adapter.streamLogs('test-pod', vi.fn(), {
+          namespace: 'default', container: 'nginx', follow: true, tail: 100, timestamps: true,
+        });
+        await expect(stream.completion).rejects.toThrow('log stream unavailable');
+        expect(execute).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+          command: 'fixture-kubectl',
+          shell: false,
+          args: ['logs', '-n', 'default', '-c', 'nginx', '-f', '--tail', '100', '--timestamps', 'test-pod'],
+        }));
         expect(typeof stream.stop).toBe('function');
-        
-        // Stop immediately to avoid hanging
-        stream.stop();
-      } catch (error) {
-        // Expected in CI environment without kubectl
-        expect(error).toBeDefined();
+      } finally {
+        execute.mockRestore();
+        await adapter.dispose();
       }
     });
   });
@@ -132,14 +130,8 @@ describe('KubernetesAdapter Simple Unit Tests', () => {
       const adapter = new KubernetesAdapter({
         kubectlPath: '/nonexistent/kubectl'
       });
-      
-      try {
-        await adapter.executeKubectl(['version', '--client']);
-        // If we get here, kubectl exists (unlikely in CI)
-      } catch (error) {
-        // This is expected - no kubectl in CI
-        expect(error).toBeDefined();
-      }
+
+      await expect(adapter.executeKubectl(['version', '--client'])).rejects.toThrow();
     });
   });
 
@@ -148,7 +140,7 @@ describe('KubernetesAdapter Simple Unit Tests', () => {
       const adapter = new KubernetesAdapter({
         kubectlPath: '/nonexistent/kubectl'
       });
-      
+
       const result = await adapter.isPodReady('test-pod', 'default');
       expect(result).toBe(false);
     });
@@ -157,17 +149,17 @@ describe('KubernetesAdapter Simple Unit Tests', () => {
   describe('isAvailable', () => {
     it('should check kubectl availability', async () => {
       const adapter = new KubernetesAdapter();
-      
-      // This will return false in CI without kubectl
-      const available = await adapter.isAvailable();
-      expect(typeof available).toBe('boolean');
+
+      const execute = vi.spyOn(adapter, 'executeKubectl').mockResolvedValue({ stdout: '', stderr: '', exitCode: 0 });
+      await expect(adapter.isAvailable()).resolves.toBe(true);
+      expect(execute.mock.calls.map(([args]) => args)).toEqual([['version', '--client'], ['get', 'ns']]);
     });
 
     it('should return false with invalid kubectl path', async () => {
       const adapter = new KubernetesAdapter({
         kubectlPath: '/nonexistent/kubectl'
       });
-      
+
       const available = await adapter.isAvailable();
       expect(available).toBe(false);
     });
@@ -176,20 +168,20 @@ describe('KubernetesAdapter Simple Unit Tests', () => {
   describe('dispose', () => {
     it('should clean up resources', async () => {
       const adapter = new KubernetesAdapter();
-      
+
       // Create a port forward
       const pf = await adapter.portForward('test-pod', 8080, 80);
-      
+
       // Add to internal set
       (adapter as any).portForwards = new Set([pf]);
-      
+
       // Dispose should not throw
       await expect(adapter.dispose()).resolves.toBeUndefined();
     });
 
     it('should handle dispose when no resources', async () => {
       const adapter = new KubernetesAdapter();
-      
+
       // Dispose should not throw even with no resources
       await expect(adapter.dispose()).resolves.toBeUndefined();
     });
@@ -198,22 +190,14 @@ describe('KubernetesAdapter Simple Unit Tests', () => {
   describe('copyFiles', () => {
     it('should handle file copy parameters', async () => {
       const adapter = new KubernetesAdapter();
-      
-      try {
-        await adapter.copyFiles(
-          '/local/file.txt',
-          'test-pod:/remote/file.txt',
-          {
-            namespace: 'default',
-            container: 'app',
-            direction: 'to'
-          }
-        );
-        // If we get here, kubectl exists (unlikely in CI)
-      } catch (error) {
-        // Expected in CI environment
-        expect(error).toBeDefined();
-      }
+
+      const execute = vi.spyOn(adapter, 'executeKubectl').mockResolvedValue({ stdout: '', stderr: '', exitCode: 0 });
+      const options = { namespace: 'default', container: 'app', direction: 'to' } as const;
+      await adapter.copyFiles('/local/file.txt', 'test-pod:/remote/file.txt', options);
+      expect(execute).toHaveBeenCalledExactlyOnceWith(
+        ['cp', '-n', 'default', '-c', 'app', '/local/file.txt', 'test-pod:/remote/file.txt'],
+        { ...options, throwOnNonZeroExit: true }
+      );
     });
   });
 });

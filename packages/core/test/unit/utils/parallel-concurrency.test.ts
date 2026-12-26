@@ -1,60 +1,72 @@
+import type { ProcessPromise } from '../../../src/index.js';
+
+import { PassThrough } from 'node:stream';
+
 import { $, parallel } from '../../../src/index.js';
 
 /**
- * A concurrency limit on an infrastructure tool is a safety control, not a
- * tuning knob: "roll out to 100 hosts, five at a time" is a different
- * operation from "hit all 100 now".
- *
- * The option existed only as `maxConcurrency` while every example — both
- * READMEs included — said `maxConcurrent`, and the second parameter was an
- * engine, so the documented call `parallel(cmds, { maxConcurrent: 5 })`
- * passed its options where an engine was expected. Both mistakes were
- * silent: the limit became Infinity and every command started at once.
+ * Each real child announces readiness, then waits for its input. Release a
+ * full group together so a serial scheduler cannot pass. Count all live
+ * children independently of the barrier to catch an ignored limit, even
+ * when some children take longer to initialise on Windows.
  */
+async function checkWidth(
+  width: number,
+  run: (commands: ProcessPromise[]) => ReturnType<typeof parallel>
+): Promise<void> {
+  const waiting: Array<() => void> = [];
+  const ids = ['one', 'two', 'three', 'four', 'five', 'six'];
+  // A shared deadline only bounds cleanup if a group cannot fill.
+  const signal = AbortSignal.timeout(20_000);
+  let active = 0;
+  let peak = 0;
+  const commands = ids.map(id => {
+    const stdin = new PassThrough();
+    return $.exec(process.execPath, {
+      args: ['-e', 'process.stdout.write("ready:"); process.stdin.pipe(process.stdout)'],
+      shell: false,
+      signal,
+      stdin,
+      onSpawn({ stdout }) {
+        if (!stdout) throw new Error('Expected piped stdout from the local child');
+        peak = Math.max(peak, ++active);
+        stdout.once('end', () => { active--; });
+        stdout.once('data', () => {
+          waiting.push(() => stdin.end(id));
+          if (waiting.length === width) {
+            for (const release of waiting.splice(0)) release();
+          }
+        });
+      },
+    }).nothrow();
+  });
+
+  const result = await run(commands);
+  expect(peak).toBe(width);
+  expect(active).toBe(0);
+  expect(result.failed).toEqual([]);
+  expect(result.results).toHaveLength(ids.length);
+  expect(result.succeeded.map(item => item.stdout)).toEqual(ids.map(id => 'ready:' + id));
+}
+
 describe('parallel honours its concurrency limit', () => {
-  /** Six commands of ~300ms each; the wall clock reveals the real limit. */
-  const batch = () => Array.from({ length: 6 }, () => $`sleep 0.3`.nothrow());
-
   it('limits with the documented option name and call shape', async () => {
-    const started = Date.now();
-    await parallel(batch(), { maxConcurrent: 2 });
-    const elapsed = Date.now() - started;
-
-    // Three waves of two: ~900ms. Unlimited would finish in ~300ms.
-    expect(elapsed).toBeGreaterThan(700);
+    await checkWidth(2, commands => parallel(commands, { maxConcurrent: 2 }));
   }, 30_000);
 
   it('accepts the older option spelling', async () => {
-    const started = Date.now();
-    await parallel(batch(), { maxConcurrency: 2 });
-
-    expect(Date.now() - started).toBeGreaterThan(700);
+    await checkWidth(2, commands => parallel(commands, { maxConcurrency: 2 }));
   }, 30_000);
 
   it('still accepts an explicit engine', async () => {
-    const started = Date.now();
-    await parallel(batch(), $, { maxConcurrent: 3 });
-    const elapsed = Date.now() - started;
-
-    // Two waves of three: ~600ms.
-    expect(elapsed).toBeGreaterThan(450);
-    expect(elapsed).toBeLessThan(1_500);
+    await checkWidth(3, commands => parallel(commands, $, { maxConcurrent: 3 }));
   }, 30_000);
 
   it('runs everything at once when no limit is given', async () => {
-    const started = Date.now();
-    await parallel(batch(), {});
-
-    expect(Date.now() - started).toBeLessThan(900);
+    await checkWidth(6, commands => parallel(commands, {}));
   }, 30_000);
 
-  it('returns a result for every command', async () => {
-    const result = await parallel(
-      [$`echo one`.nothrow(), $`echo two`.nothrow()],
-      { maxConcurrent: 1 }
-    );
-
-    expect(result.results).toHaveLength(2);
-    expect(result.succeeded).toHaveLength(2);
+  it('returns a result for every command with a single worker', async () => {
+    await checkWidth(1, commands => parallel(commands, { maxConcurrent: 1 }));
   }, 30_000);
 });

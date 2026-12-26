@@ -35,10 +35,17 @@ it('uses existing SSHClient for a real pinned PTY; probes and mismatches never a
     await expect(ssh.connect({ host: '127.0.0.1', port, username: 'steel', hostHash: 'sha256' } as never)).rejects.toMatchObject({ code: 'EINVAL' });
     await ssh.connect({ host: '127.0.0.1', port, username: 'steel', password: 'password', expectedHostFingerprint: known });
     const shell = await ssh.requestShell({ term: 'xterm-256color', cols: 80, rows: 24 });
+    // Submit the complete program before changing the window. ConPTY can
+    // redraw the input buffer during a resize and lose part of a command.
     const text = await shellRoundTrip(shell, () => {
-      shell.setWindow(30, 100, 0, 0);
-      shell.write("printf '__xec_size__'; stty size; printf 'xec-pty-%s\\n' result\r");
-    }, 'xec-pty-result');
+      shell.write("printf 'xec-start-%s\\n' ready; read -r reply; printf '__xec_size__%s\\n' \"$(stty size)\"; printf 'xec-pty-%s\\n' result\r");
+    }, 'xec-pty-result', {
+      marker: 'xec-start-ready',
+      send() {
+        shell.setWindow(30, 100, 0, 0);
+        shell.write('\r');
+      },
+    });
     expect(text).toContain('xec-pty-result');
     expect(text).toContain('__xec_size__30 100');
     shell.destroy();
