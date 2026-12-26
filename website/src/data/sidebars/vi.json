@@ -1,0 +1,1001 @@
+[
+  {
+    "type": "category",
+    "label": "Giới thiệu",
+    "href": "/vi/docs/introduction",
+    "items": [
+      {
+        "type": "doc",
+        "id": "vi/introduction/what-is-xec",
+        "label": "Xec là gì?"
+      },
+      {
+        "type": "doc",
+        "id": "vi/introduction/security-and-privacy",
+        "label": "Bảo mật và quyền riêng tư"
+      },
+      {
+        "type": "doc",
+        "id": "vi/introduction/installation",
+        "label": "Cài đặt"
+      },
+      {
+        "type": "doc",
+        "id": "vi/introduction/quick-start",
+        "label": "Bắt đầu nhanh"
+      },
+      {
+        "type": "doc",
+        "id": "vi/introduction/core-concepts",
+        "label": "Khái niệm cốt lõi"
+      },
+      {
+        "type": "doc",
+        "id": "vi/introduction/portable-scripts",
+        "label": "Script khả chuyển"
+      },
+      {
+        "type": "doc",
+        "id": "vi/introduction/when-to-use",
+        "label": "Khi nào nên dùng Xec"
+      },
+      {
+        "type": "doc",
+        "id": "vi/introduction/comparison",
+        "label": "So sánh với các công cụ khác"
+      },
+      {
+        "type": "doc",
+        "id": "vi/introduction/architecture",
+        "label": "Kiến trúc"
+      },
+      {
+        "type": "doc",
+        "id": "vi/introduction/philosophy",
+        "label": "Triết lý & Nguyên tắc thiết kế"
+      },
+      {
+        "type": "doc",
+        "id": "vi/introduction/ecosystem",
+        "label": "Hệ sinh thái Xec"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Engine thực thi",
+    "href": "/vi/docs/core/execution-engine/overview",
+    "items": [
+      {
+        "type": "doc",
+        "id": "vi/core/execution-engine/template-literals",
+        "label": "API Template Literals"
+      },
+      {
+        "type": "category",
+        "label": "Adapter",
+        "items": [
+          {
+            "type": "doc",
+            "id": "vi/core/execution-engine/adapters/concept",
+            "label": "Khái niệm Adapter"
+          },
+          {
+            "type": "doc",
+            "id": "vi/core/execution-engine/adapters/local-adapter",
+            "label": "LocalAdapter"
+          },
+          {
+            "type": "doc",
+            "id": "vi/core/execution-engine/adapters/ssh-adapter",
+            "label": "Adapter SSH"
+          },
+          {
+            "type": "doc",
+            "id": "vi/core/execution-engine/adapters/docker-adapter",
+            "label": "Adapter Docker"
+          },
+          {
+            "type": "doc",
+            "id": "vi/core/execution-engine/adapters/k8s-adapter",
+            "label": "Adapter Kubernetes"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Tính năng",
+        "items": [
+          {
+            "type": "doc",
+            "id": "vi/core/execution-engine/features/connection-pooling",
+            "label": "Nhóm kết nối"
+          },
+          {
+            "type": "doc",
+            "id": "vi/core/execution-engine/features/error-handling",
+            "label": "Xử lý lỗi"
+          },
+          {
+            "type": "doc",
+            "id": "vi/core/execution-engine/features/streaming",
+            "label": "Truyền luồng"
+          },
+          {
+            "type": "doc",
+            "id": "vi/core/execution-engine/features/file-operations",
+            "label": "Thao tác tệp"
+          },
+          {
+            "type": "doc",
+            "id": "vi/core/execution-engine/features/port-forwarding",
+            "label": "Chuyển tiếp cổng"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "API",
+        "items": [
+          {
+            "type": "doc",
+            "id": "vi/core/execution-engine/api/execution-api",
+            "label": "API thực thi"
+          },
+          {
+            "type": "doc",
+            "id": "vi/core/execution-engine/api/chaining",
+            "label": "Nối chuỗi lệnh"
+          },
+          {
+            "type": "doc",
+            "id": "vi/core/execution-engine/api/composition",
+            "label": "Kết hợp lệnh"
+          },
+          {
+            "type": "doc",
+            "id": "vi/core/execution-engine/api/extensions",
+            "label": "Mở rộng Xec"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Hiệu năng",
+        "items": [
+          {
+            "type": "doc",
+            "id": "vi/core/execution-engine/performance/optimization",
+            "label": "Tối ưu hiệu năng"
+          },
+          {
+            "type": "doc",
+            "id": "vi/core/execution-engine/performance/connection-reuse",
+            "label": "Tái sử dụng kết nối"
+          },
+          {
+            "type": "doc",
+            "id": "vi/core/execution-engine/performance/parallel-execution",
+            "label": "Thực thi song song"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Thư viện SSH",
+    "href": "/vi/docs/ssh/overview",
+    "items": [
+      {
+        "type": "doc",
+        "id": "vi/ssh/overview",
+        "label": "Thư viện SSH"
+      },
+      {
+        "type": "doc",
+        "id": "vi/ssh/connections",
+        "label": "Kết nối và lỗi"
+      },
+      {
+        "type": "doc",
+        "id": "vi/ssh/channels-and-files",
+        "label": "Kênh và tệp"
+      },
+      {
+        "type": "doc",
+        "id": "vi/ssh/security",
+        "label": "Tin cậy và mật mã SSH"
+      },
+      {
+        "type": "doc",
+        "id": "vi/ssh/comparison",
+        "label": "So sánh với ssh2"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Viết script",
+    "items": [
+      {
+        "type": "category",
+        "label": "Cơ bản",
+        "items": [
+          {
+            "type": "doc",
+            "id": "vi/scripting/basics/first-script",
+            "label": "Script đầu tiên"
+          },
+          {
+            "type": "doc",
+            "id": "vi/scripting/basics/execution-context",
+            "label": "Ngữ cảnh thực thi script"
+          },
+          {
+            "type": "doc",
+            "id": "vi/scripting/basics/command-execution",
+            "label": "Thực thi lệnh"
+          },
+          {
+            "type": "doc",
+            "id": "vi/scripting/basics/typescript-setup",
+            "label": "Cấu hình TypeScript"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Các mẫu phổ biến",
+        "items": [
+          {
+            "type": "doc",
+            "id": "vi/scripting/patterns/error-handling",
+            "label": "Mẫu xử lý lỗi"
+          },
+          {
+            "type": "doc",
+            "id": "vi/scripting/patterns/async-patterns",
+            "label": "Mẫu bất đồng bộ"
+          },
+          {
+            "type": "doc",
+            "id": "vi/scripting/patterns/streaming",
+            "label": "Mẫu truyền luồng"
+          },
+          {
+            "type": "doc",
+            "id": "vi/scripting/patterns/chaining",
+            "label": "Mẫu nối chuỗi"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Lệnh",
+    "href": "/vi/docs/commands/overview",
+    "items": [
+      {
+        "type": "doc",
+        "id": "vi/commands/cli-reference",
+        "label": "Tham chiếu CLI"
+      },
+      {
+        "type": "doc",
+        "id": "vi/commands/error-codes",
+        "label": "Mã lỗi"
+      },
+      {
+        "type": "category",
+        "label": "Lệnh tích hợp sẵn",
+        "items": [
+          {
+            "type": "doc",
+            "id": "vi/commands/built-in/completion",
+            "label": "completion"
+          },
+          {
+            "type": "doc",
+            "id": "vi/commands/built-in/config",
+            "label": "config"
+          },
+          {
+            "type": "doc",
+            "id": "vi/commands/built-in/copy",
+            "label": "copy"
+          },
+          {
+            "type": "doc",
+            "id": "vi/commands/built-in/docker",
+            "label": "docker"
+          },
+          {
+            "type": "doc",
+            "id": "vi/commands/built-in/doctor",
+            "label": "doctor"
+          },
+          {
+            "type": "doc",
+            "id": "vi/commands/built-in/forward",
+            "label": "forward"
+          },
+          {
+            "type": "doc",
+            "id": "vi/commands/built-in/in",
+            "label": "in"
+          },
+          {
+            "type": "doc",
+            "id": "vi/commands/built-in/on",
+            "label": "on"
+          },
+          {
+            "type": "doc",
+            "id": "vi/commands/built-in/logs",
+            "label": "logs"
+          },
+          {
+            "type": "doc",
+            "id": "vi/commands/built-in/new",
+            "label": "new"
+          },
+          {
+            "type": "doc",
+            "id": "vi/commands/built-in/watch",
+            "label": "watch"
+          },
+          {
+            "type": "doc",
+            "id": "vi/commands/built-in/run",
+            "label": "run"
+          },
+          {
+            "type": "doc",
+            "id": "vi/commands/built-in/secrets",
+            "label": "secrets"
+          },
+          {
+            "type": "doc",
+            "id": "vi/commands/built-in/inspect",
+            "label": "inspect"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Lệnh tùy chỉnh",
+        "items": [
+          {
+            "type": "doc",
+            "id": "vi/commands/custom/creating-commands",
+            "label": "Tạo lệnh tùy chỉnh"
+          },
+          {
+            "type": "doc",
+            "id": "vi/commands/custom/command-structure",
+            "label": "Cấu trúc lệnh"
+          },
+          {
+            "type": "doc",
+            "id": "vi/commands/custom/command-testing",
+            "label": "Kiểm thử lệnh"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Cấu hình",
+    "href": "/vi/docs/configuration/overview",
+    "items": [
+      {
+        "type": "doc",
+        "id": "vi/configuration/config-file",
+        "label": "Cấu trúc tệp cấu hình"
+      },
+      {
+        "type": "category",
+        "label": "Target",
+        "items": [
+          {
+            "type": "doc",
+            "id": "vi/configuration/targets/overview",
+            "label": "Tổng quan về Target"
+          },
+          {
+            "type": "doc",
+            "id": "vi/configuration/targets/ssh-targets",
+            "label": "Target SSH"
+          },
+          {
+            "type": "doc",
+            "id": "vi/configuration/targets/docker-targets",
+            "label": "Target Docker"
+          },
+          {
+            "type": "doc",
+            "id": "vi/configuration/targets/kubernetes-targets",
+            "label": "Target Kubernetes"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Tác vụ",
+        "items": [
+          {
+            "type": "doc",
+            "id": "vi/configuration/tasks/overview",
+            "label": "Tổng quan về tác vụ"
+          },
+          {
+            "type": "doc",
+            "id": "vi/configuration/tasks/simple-tasks",
+            "label": "Tác vụ lệnh và script"
+          },
+          {
+            "type": "doc",
+            "id": "vi/configuration/tasks/multi-step-tasks",
+            "label": "Tác vụ đa bước"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Profile",
+        "items": [
+          {
+            "type": "doc",
+            "id": "vi/configuration/profiles/overview",
+            "label": "Tổng quan về Profile"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Biến",
+        "items": [
+          {
+            "type": "doc",
+            "id": "vi/configuration/variables/overview",
+            "label": "Tổng quan về biến"
+          },
+          {
+            "type": "doc",
+            "id": "vi/configuration/variables/environment",
+            "label": "Biến môi trường"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Lệnh",
+        "items": [
+          {
+            "type": "doc",
+            "id": "vi/configuration/commands/defaults",
+            "label": "Giá trị mặc định cho lệnh"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Nâng cao",
+        "items": [
+          {
+            "type": "doc",
+            "id": "vi/configuration/advanced/validation",
+            "label": "Xác thực cấu hình"
+          },
+          {
+            "type": "doc",
+            "id": "vi/configuration/advanced/best-practices",
+            "label": "Thực hành tốt về cấu hình"
+          },
+          {
+            "type": "doc",
+            "id": "vi/configuration/advanced/troubleshooting",
+            "label": "Khắc phục sự cố cấu hình"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Hướng dẫn",
+    "items": [
+      {
+        "type": "category",
+        "label": "Tự động hóa",
+        "items": [
+          {
+            "type": "doc",
+            "id": "vi/guides/automation/workflow-design",
+            "label": "Thiết kế quy trình dự án"
+          },
+          {
+            "type": "doc",
+            "id": "vi/guides/automation/first-automation",
+            "label": "Tự động hóa Xec đầu tiên"
+          },
+          {
+            "type": "doc",
+            "id": "vi/guides/automation/ci-cd-pipelines",
+            "label": "Xây dựng pipeline CI/CD"
+          },
+          {
+            "type": "doc",
+            "id": "vi/guides/automation/deployment",
+            "label": "Tự động hóa triển khai"
+          },
+          {
+            "type": "doc",
+            "id": "vi/guides/automation/testing",
+            "label": "Tự động hóa kiểm thử"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Hạ tầng",
+        "items": [
+          {
+            "type": "doc",
+            "id": "vi/guides/infrastructure/server-management",
+            "label": "Quản lý máy chủ"
+          },
+          {
+            "type": "doc",
+            "id": "vi/guides/infrastructure/container-orchestration",
+            "label": "Điều phối container"
+          },
+          {
+            "type": "doc",
+            "id": "vi/guides/infrastructure/multi-environment",
+            "label": "Làm việc đa môi trường"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Phát triển",
+        "items": [
+          {
+            "type": "doc",
+            "id": "vi/guides/development/dev-environments",
+            "label": "Môi trường phát triển cục bộ"
+          },
+          {
+            "type": "doc",
+            "id": "vi/guides/development/debugging",
+            "label": "Kỹ thuật gỡ lỗi"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Nâng cao",
+        "items": [
+          {
+            "type": "doc",
+            "id": "vi/guides/advanced/error-handling",
+            "label": "Xử lý lỗi"
+          },
+          {
+            "type": "doc",
+            "id": "vi/guides/advanced/security",
+            "label": "Thực hành tốt về bảo mật"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Target",
+    "href": "/vi/docs/targets/overview",
+    "items": [
+      {
+        "type": "category",
+        "label": "Cục bộ",
+        "items": [
+          {
+            "type": "doc",
+            "id": "vi/targets/local/overview",
+            "label": "Tổng quan Target cục bộ"
+          },
+          {
+            "type": "doc",
+            "id": "vi/targets/local/shell-config",
+            "label": "Cấu hình shell"
+          },
+          {
+            "type": "doc",
+            "id": "vi/targets/local/cross-platform",
+            "label": "Script Windows và đa nền tảng"
+          },
+          {
+            "type": "doc",
+            "id": "vi/targets/local/troubleshooting",
+            "label": "Khắc phục sự cố Target cục bộ"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "SSH",
+        "items": [
+          {
+            "type": "doc",
+            "id": "vi/targets/ssh/overview",
+            "label": "Tổng quan Target SSH"
+          },
+          {
+            "type": "doc",
+            "id": "vi/targets/ssh/connection-config",
+            "label": "Cấu hình kết nối SSH"
+          },
+          {
+            "type": "doc",
+            "id": "vi/targets/ssh/authentication",
+            "label": "Xác thực SSH"
+          },
+          {
+            "type": "doc",
+            "id": "vi/targets/ssh/sudo-security",
+            "label": "Xử lý mật khẩu sudo an toàn"
+          },
+          {
+            "type": "doc",
+            "id": "vi/targets/ssh/interactive-shell",
+            "label": "Shell SSH tương tác"
+          },
+          {
+            "type": "doc",
+            "id": "vi/targets/ssh/tunneling",
+            "label": "SSH Tunneling"
+          },
+          {
+            "type": "doc",
+            "id": "vi/targets/ssh/batch-operations",
+            "label": "Thao tác hàng loạt qua SSH"
+          },
+          {
+            "type": "doc",
+            "id": "vi/targets/ssh/reliability",
+            "label": "Độ tin cậy và quyền sở hữu SSH"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Docker",
+        "items": [
+          {
+            "type": "doc",
+            "id": "vi/targets/docker/overview",
+            "label": "Tổng quan Target Docker"
+          },
+          {
+            "type": "doc",
+            "id": "vi/targets/docker/container-lifecycle",
+            "label": "Vòng đời container Docker"
+          },
+          {
+            "type": "doc",
+            "id": "vi/targets/docker/compose-integration",
+            "label": "Tích hợp Docker Compose"
+          },
+          {
+            "type": "doc",
+            "id": "vi/targets/docker/volume-management",
+            "label": "Quản lý volume Docker"
+          },
+          {
+            "type": "doc",
+            "id": "vi/targets/docker/networking",
+            "label": "Mạng Docker"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Kubernetes",
+        "items": [
+          {
+            "type": "doc",
+            "id": "vi/targets/kubernetes/overview",
+            "label": "Tổng quan Target Kubernetes"
+          },
+          {
+            "type": "doc",
+            "id": "vi/targets/kubernetes/pod-execution",
+            "label": "Thực thi trong Pod"
+          },
+          {
+            "type": "doc",
+            "id": "vi/targets/kubernetes/multi-container",
+            "label": "Pod đa container"
+          },
+          {
+            "type": "doc",
+            "id": "vi/targets/kubernetes/port-forwarding",
+            "label": "Chuyển tiếp cổng"
+          },
+          {
+            "type": "doc",
+            "id": "vi/targets/kubernetes/log-streaming",
+            "label": "Truyền luồng log"
+          },
+          {
+            "type": "doc",
+            "id": "vi/targets/kubernetes/file-operations",
+            "label": "Thao tác tệp"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Giải pháp mẫu",
+    "href": "/vi/docs/recipes",
+    "items": [
+      {
+        "type": "category",
+        "label": "Triển khai",
+        "items": [
+          {
+            "type": "doc",
+            "id": "vi/recipes/deployment/node-app-deploy",
+            "label": "Triển khai ứng dụng Node.js"
+          },
+          {
+            "type": "doc",
+            "id": "vi/recipes/deployment/static-site-deploy",
+            "label": "Triển khai trang tĩnh"
+          },
+          {
+            "type": "doc",
+            "id": "vi/recipes/deployment/docker-deploy",
+            "label": "Triển khai container Docker"
+          },
+          {
+            "type": "doc",
+            "id": "vi/recipes/deployment/k8s-deploy",
+            "label": "Triển khai trên Kubernetes"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Bảo trì",
+        "items": [
+          {
+            "type": "doc",
+            "id": "vi/recipes/maintenance/log-aggregation",
+            "label": "Tổng hợp log"
+          },
+          {
+            "type": "doc",
+            "id": "vi/recipes/maintenance/backup-restore",
+            "label": "Sao lưu và khôi phục"
+          },
+          {
+            "type": "doc",
+            "id": "vi/recipes/maintenance/health-checks",
+            "label": "Giám sát tình trạng dịch vụ"
+          },
+          {
+            "type": "doc",
+            "id": "vi/recipes/maintenance/certificate-renewal",
+            "label": "Quản lý chứng chỉ SSL"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Phát triển",
+        "items": [
+          {
+            "type": "doc",
+            "id": "vi/recipes/development/database-setup",
+            "label": "Thiết lập cơ sở dữ liệu"
+          },
+          {
+            "type": "doc",
+            "id": "vi/recipes/development/api-mocking",
+            "label": "Giả lập API"
+          },
+          {
+            "type": "doc",
+            "id": "vi/recipes/development/test-data",
+            "label": "Tạo dữ liệu kiểm thử"
+          },
+          {
+            "type": "doc",
+            "id": "vi/recipes/development/hot-reload",
+            "label": "Quy trình phát triển Hot Reload"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Tích hợp",
+        "items": [
+          {
+            "type": "doc",
+            "id": "vi/recipes/integration/github-actions",
+            "label": "Tích hợp GitHub Actions"
+          },
+          {
+            "type": "doc",
+            "id": "vi/recipes/integration/gitlab-ci",
+            "label": "Mẫu tích hợp GitLab CI"
+          },
+          {
+            "type": "doc",
+            "id": "vi/recipes/integration/jenkins",
+            "label": "Mẫu tích hợp Jenkins"
+          },
+          {
+            "type": "doc",
+            "id": "vi/recipes/integration/aws-integration",
+            "label": "Mẫu tích hợp AWS"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "doc",
+    "id": "vi/patterns/index",
+    "label": "Mẫu phổ biến & Thực hành tốt"
+  },
+  {
+    "type": "doc",
+    "id": "vi/integrations/index",
+    "label": "Các tích hợp"
+  },
+  {
+    "type": "category",
+    "label": "Thư viện Ops",
+    "href": "/vi/docs/ops",
+    "items": [
+      {
+        "type": "doc",
+        "id": "vi/ops/deploy",
+        "label": "Engine triển khai"
+      },
+      {
+        "type": "doc",
+        "id": "vi/ops/pipeline",
+        "label": "Engine pipeline CI/CD"
+      },
+      {
+        "type": "doc",
+        "id": "vi/ops/workflow",
+        "label": "Engine quy trình DAG"
+      },
+      {
+        "type": "doc",
+        "id": "vi/ops/health",
+        "label": "Framework Health Check"
+      },
+      {
+        "type": "doc",
+        "id": "vi/ops/discovery",
+        "label": "Khám phá hạ tầng"
+      },
+      {
+        "type": "doc",
+        "id": "vi/ops/retry",
+        "label": "Chính sách thử lại"
+      },
+      {
+        "type": "doc",
+        "id": "vi/ops/release",
+        "label": "Phát hành gói đã xác minh"
+      },
+      {
+        "type": "doc",
+        "id": "vi/ops/config",
+        "label": "Quản lý cấu hình"
+      },
+      {
+        "type": "doc",
+        "id": "vi/ops/secrets",
+        "label": "Quản lý Secret"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Thư viện Kit",
+    "href": "/vi/docs/kit",
+    "items": [
+      {
+        "type": "doc",
+        "id": "vi/kit/prompts",
+        "label": "Prompt tương tác"
+      },
+      {
+        "type": "doc",
+        "id": "vi/kit/components",
+        "label": "Thành phần giao diện"
+      },
+      {
+        "type": "doc",
+        "id": "vi/kit/table",
+        "label": "Bảng"
+      },
+      {
+        "type": "doc",
+        "id": "vi/kit/theming",
+        "label": "Màu sắc & Giao diện"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Chuyển đổi",
+    "items": [
+      {
+        "type": "doc",
+        "id": "vi/migration/from-npm-scripts",
+        "label": "Chuyển từ npm Scripts"
+      },
+      {
+        "type": "doc",
+        "id": "vi/migration/from-make",
+        "label": "Chuyển từ Make"
+      },
+      {
+        "type": "doc",
+        "id": "vi/migration/from-gulp-grunt",
+        "label": "Chuyển từ Gulp/Grunt"
+      },
+      {
+        "type": "doc",
+        "id": "vi/migration/from-shell-scripts",
+        "label": "Chuyển từ Shell Scripts"
+      },
+      {
+        "type": "doc",
+        "id": "vi/migration/from-zx",
+        "label": "Chuyển từ zx/shelljs"
+      },
+      {
+        "type": "doc",
+        "id": "vi/migration/from-webpack",
+        "label": "Chuyển từ Webpack Build Scripts"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Tham chiếu API",
+    "href": "/vi/docs/api",
+    "items": [
+      {
+        "type": "doc",
+        "id": "vi/api/execution-engine",
+        "label": "API Engine thực thi"
+      },
+      {
+        "type": "doc",
+        "id": "vi/api/process-promise",
+        "label": "API ProcessPromise"
+      },
+      {
+        "type": "doc",
+        "id": "vi/api/types",
+        "label": "Định nghĩa kiểu"
+      }
+    ]
+  }
+]

@@ -243,7 +243,7 @@ test('visual evidence covers coherent light/dark themes, mobile and file-tree do
   await expect(page.locator('.install-command')).toHaveCSS('font-size', '13px');
   const install = page.locator('.install-command');
   await expect(install).toHaveAccessibleName('Install the Xec CLI from the public registry');
-  await expect(install).toHaveAttribute('href', '/docs/introduction/installation');
+  await expect(install).toHaveAttribute('href', '/docs/introduction/installation/');
   const command = `npm i -D -E @xec-sh/cli@${cliPackage.version} --registry=https://registry.omnitron.dev/`;
   await expect(install.locator('code')).toHaveText(command);
   expect(await install.locator('code').textContent()).toBe(command);
@@ -260,7 +260,7 @@ test('visual evidence covers coherent light/dark themes, mobile and file-tree do
   await page.goto('/docs/configuration/overview#file-structure');
   await expect(page.locator('.lumen-file-tree')).toBeVisible();
   await expect(page.locator('#xec-manual-items')).toHaveCount(0);
-  await expect(page.locator('[data-component="ManualSidebar"] a[href="/docs/configuration/overview"]')).toBeVisible();
+  await expect(page.locator('[data-component="ManualSidebar"] a[href="/docs/configuration/overview/"]')).toBeVisible();
   await page.screenshot({ path: info.outputPath('documentation-tree.png') });
   await page.goto('/docs/ops/pipeline');
   const sectionNav = page.getByRole('navigation', { name: 'Table of contents', exact: true });

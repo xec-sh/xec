@@ -1,0 +1,1001 @@
+[
+  {
+    "type": "category",
+    "label": "Giriş",
+    "href": "/tr/docs/introduction",
+    "items": [
+      {
+        "type": "doc",
+        "id": "tr/introduction/what-is-xec",
+        "label": "Xec Nedir?"
+      },
+      {
+        "type": "doc",
+        "id": "tr/introduction/security-and-privacy",
+        "label": "Güvenlik ve Gizlilik"
+      },
+      {
+        "type": "doc",
+        "id": "tr/introduction/installation",
+        "label": "Kurulum"
+      },
+      {
+        "type": "doc",
+        "id": "tr/introduction/quick-start",
+        "label": "Hızlı Başlangıç"
+      },
+      {
+        "type": "doc",
+        "id": "tr/introduction/core-concepts",
+        "label": "Temel Kavramlar"
+      },
+      {
+        "type": "doc",
+        "id": "tr/introduction/portable-scripts",
+        "label": "Taşınabilir Betikler"
+      },
+      {
+        "type": "doc",
+        "id": "tr/introduction/when-to-use",
+        "label": "Xec Ne Zaman Kullanılır?"
+      },
+      {
+        "type": "doc",
+        "id": "tr/introduction/comparison",
+        "label": "Diğer Araçlarla Karşılaştırma"
+      },
+      {
+        "type": "doc",
+        "id": "tr/introduction/architecture",
+        "label": "Mimari"
+      },
+      {
+        "type": "doc",
+        "id": "tr/introduction/philosophy",
+        "label": "Felsefe ve Tasarım İlkeleri"
+      },
+      {
+        "type": "doc",
+        "id": "tr/introduction/ecosystem",
+        "label": "Xec Ekosistemi"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Yürütme Motoru",
+    "href": "/tr/docs/core/execution-engine/overview",
+    "items": [
+      {
+        "type": "doc",
+        "id": "tr/core/execution-engine/template-literals",
+        "label": "Şablon Dizgileri API'si"
+      },
+      {
+        "type": "category",
+        "label": "Adaptörler",
+        "items": [
+          {
+            "type": "doc",
+            "id": "tr/core/execution-engine/adapters/concept",
+            "label": "Adaptör Kavramı"
+          },
+          {
+            "type": "doc",
+            "id": "tr/core/execution-engine/adapters/local-adapter",
+            "label": "LocalAdapter"
+          },
+          {
+            "type": "doc",
+            "id": "tr/core/execution-engine/adapters/ssh-adapter",
+            "label": "SSH Adaptörü"
+          },
+          {
+            "type": "doc",
+            "id": "tr/core/execution-engine/adapters/docker-adapter",
+            "label": "Docker Adaptörü"
+          },
+          {
+            "type": "doc",
+            "id": "tr/core/execution-engine/adapters/k8s-adapter",
+            "label": "Kubernetes Adaptörü"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Özellikler",
+        "items": [
+          {
+            "type": "doc",
+            "id": "tr/core/execution-engine/features/connection-pooling",
+            "label": "Bağlantı Havuzlama"
+          },
+          {
+            "type": "doc",
+            "id": "tr/core/execution-engine/features/error-handling",
+            "label": "Hata Yönetimi"
+          },
+          {
+            "type": "doc",
+            "id": "tr/core/execution-engine/features/streaming",
+            "label": "Akış"
+          },
+          {
+            "type": "doc",
+            "id": "tr/core/execution-engine/features/file-operations",
+            "label": "Dosya İşlemleri"
+          },
+          {
+            "type": "doc",
+            "id": "tr/core/execution-engine/features/port-forwarding",
+            "label": "Port Yönlendirme"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "API",
+        "items": [
+          {
+            "type": "doc",
+            "id": "tr/core/execution-engine/api/execution-api",
+            "label": "Yürütme API'si"
+          },
+          {
+            "type": "doc",
+            "id": "tr/core/execution-engine/api/chaining",
+            "label": "Zincirleme"
+          },
+          {
+            "type": "doc",
+            "id": "tr/core/execution-engine/api/composition",
+            "label": "Bileşim"
+          },
+          {
+            "type": "doc",
+            "id": "tr/core/execution-engine/api/extensions",
+            "label": "Xec'i Genişletme"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Performans",
+        "items": [
+          {
+            "type": "doc",
+            "id": "tr/core/execution-engine/performance/optimization",
+            "label": "Performans Optimizasyonu"
+          },
+          {
+            "type": "doc",
+            "id": "tr/core/execution-engine/performance/connection-reuse",
+            "label": "Bağlantı Yeniden Kullanımı"
+          },
+          {
+            "type": "doc",
+            "id": "tr/core/execution-engine/performance/parallel-execution",
+            "label": "Paralel Yürütme"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "SSH Kütüphanesi",
+    "href": "/tr/docs/ssh/overview",
+    "items": [
+      {
+        "type": "doc",
+        "id": "tr/ssh/overview",
+        "label": "SSH Kütüphanesi"
+      },
+      {
+        "type": "doc",
+        "id": "tr/ssh/connections",
+        "label": "Bağlantılar ve Hatalar"
+      },
+      {
+        "type": "doc",
+        "id": "tr/ssh/channels-and-files",
+        "label": "Kanallar ve Dosyalar"
+      },
+      {
+        "type": "doc",
+        "id": "tr/ssh/security",
+        "label": "SSH Güveni ve Kriptografi"
+      },
+      {
+        "type": "doc",
+        "id": "tr/ssh/comparison",
+        "label": "ssh2 ile Karşılaştırma"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Betik Yazımı",
+    "items": [
+      {
+        "type": "category",
+        "label": "Temeller",
+        "items": [
+          {
+            "type": "doc",
+            "id": "tr/scripting/basics/first-script",
+            "label": "İlk Betik"
+          },
+          {
+            "type": "doc",
+            "id": "tr/scripting/basics/execution-context",
+            "label": "Betik Yürütme Bağlamı"
+          },
+          {
+            "type": "doc",
+            "id": "tr/scripting/basics/command-execution",
+            "label": "Komut Yürütme"
+          },
+          {
+            "type": "doc",
+            "id": "tr/scripting/basics/typescript-setup",
+            "label": "TypeScript Kurulumu"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Desenler",
+        "items": [
+          {
+            "type": "doc",
+            "id": "tr/scripting/patterns/error-handling",
+            "label": "Hata Yönetimi Desenleri"
+          },
+          {
+            "type": "doc",
+            "id": "tr/scripting/patterns/async-patterns",
+            "label": "Asenkron Desenler"
+          },
+          {
+            "type": "doc",
+            "id": "tr/scripting/patterns/streaming",
+            "label": "Akış Desenleri"
+          },
+          {
+            "type": "doc",
+            "id": "tr/scripting/patterns/chaining",
+            "label": "Zincirleme Desenleri"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Komutlar",
+    "href": "/tr/docs/commands/overview",
+    "items": [
+      {
+        "type": "doc",
+        "id": "tr/commands/cli-reference",
+        "label": "CLI Referansı"
+      },
+      {
+        "type": "doc",
+        "id": "tr/commands/error-codes",
+        "label": "Hata Kodları"
+      },
+      {
+        "type": "category",
+        "label": "Yerleşik Komutlar",
+        "items": [
+          {
+            "type": "doc",
+            "id": "tr/commands/built-in/completion",
+            "label": "completion"
+          },
+          {
+            "type": "doc",
+            "id": "tr/commands/built-in/config",
+            "label": "config"
+          },
+          {
+            "type": "doc",
+            "id": "tr/commands/built-in/copy",
+            "label": "copy"
+          },
+          {
+            "type": "doc",
+            "id": "tr/commands/built-in/docker",
+            "label": "docker"
+          },
+          {
+            "type": "doc",
+            "id": "tr/commands/built-in/doctor",
+            "label": "doctor"
+          },
+          {
+            "type": "doc",
+            "id": "tr/commands/built-in/forward",
+            "label": "forward"
+          },
+          {
+            "type": "doc",
+            "id": "tr/commands/built-in/in",
+            "label": "in"
+          },
+          {
+            "type": "doc",
+            "id": "tr/commands/built-in/on",
+            "label": "on"
+          },
+          {
+            "type": "doc",
+            "id": "tr/commands/built-in/logs",
+            "label": "logs"
+          },
+          {
+            "type": "doc",
+            "id": "tr/commands/built-in/new",
+            "label": "new"
+          },
+          {
+            "type": "doc",
+            "id": "tr/commands/built-in/watch",
+            "label": "watch"
+          },
+          {
+            "type": "doc",
+            "id": "tr/commands/built-in/run",
+            "label": "run"
+          },
+          {
+            "type": "doc",
+            "id": "tr/commands/built-in/secrets",
+            "label": "secrets"
+          },
+          {
+            "type": "doc",
+            "id": "tr/commands/built-in/inspect",
+            "label": "inspect"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Özel Komutlar",
+        "items": [
+          {
+            "type": "doc",
+            "id": "tr/commands/custom/creating-commands",
+            "label": "Özel Komutlar Oluşturma"
+          },
+          {
+            "type": "doc",
+            "id": "tr/commands/custom/command-structure",
+            "label": "Komut Yapısı"
+          },
+          {
+            "type": "doc",
+            "id": "tr/commands/custom/command-testing",
+            "label": "Komut Testi"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Yapılandırma",
+    "href": "/tr/docs/configuration/overview",
+    "items": [
+      {
+        "type": "doc",
+        "id": "tr/configuration/config-file",
+        "label": "Yapılandırma Dosyası Yapısı"
+      },
+      {
+        "type": "category",
+        "label": "Hedefler",
+        "items": [
+          {
+            "type": "doc",
+            "id": "tr/configuration/targets/overview",
+            "label": "Hedeflere Genel Bakış"
+          },
+          {
+            "type": "doc",
+            "id": "tr/configuration/targets/ssh-targets",
+            "label": "SSH Hedefleri"
+          },
+          {
+            "type": "doc",
+            "id": "tr/configuration/targets/docker-targets",
+            "label": "Docker Hedefleri"
+          },
+          {
+            "type": "doc",
+            "id": "tr/configuration/targets/kubernetes-targets",
+            "label": "Kubernetes Hedefleri"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Görevler",
+        "items": [
+          {
+            "type": "doc",
+            "id": "tr/configuration/tasks/overview",
+            "label": "Görevlere Genel Bakış"
+          },
+          {
+            "type": "doc",
+            "id": "tr/configuration/tasks/simple-tasks",
+            "label": "Komut ve Betik Görevleri"
+          },
+          {
+            "type": "doc",
+            "id": "tr/configuration/tasks/multi-step-tasks",
+            "label": "Çok Adımlı Görevler"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Profiller",
+        "items": [
+          {
+            "type": "doc",
+            "id": "tr/configuration/profiles/overview",
+            "label": "Profillere Genel Bakış"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Değişkenler",
+        "items": [
+          {
+            "type": "doc",
+            "id": "tr/configuration/variables/overview",
+            "label": "Değişkenlere Genel Bakış"
+          },
+          {
+            "type": "doc",
+            "id": "tr/configuration/variables/environment",
+            "label": "Ortam Değişkenleri"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Komutlar",
+        "items": [
+          {
+            "type": "doc",
+            "id": "tr/configuration/commands/defaults",
+            "label": "Komut Varsayılanları"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Gelişmiş",
+        "items": [
+          {
+            "type": "doc",
+            "id": "tr/configuration/advanced/validation",
+            "label": "Yapılandırma Doğrulama"
+          },
+          {
+            "type": "doc",
+            "id": "tr/configuration/advanced/best-practices",
+            "label": "Yapılandırma En İyi Uygulamaları"
+          },
+          {
+            "type": "doc",
+            "id": "tr/configuration/advanced/troubleshooting",
+            "label": "Yapılandırma Sorun Giderme"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Kılavuzlar",
+    "items": [
+      {
+        "type": "category",
+        "label": "Otomasyon",
+        "items": [
+          {
+            "type": "doc",
+            "id": "tr/guides/automation/workflow-design",
+            "label": "Proje İş Akışı Tasarlama"
+          },
+          {
+            "type": "doc",
+            "id": "tr/guides/automation/first-automation",
+            "label": "İlk Xec Otomasyonunuz"
+          },
+          {
+            "type": "doc",
+            "id": "tr/guides/automation/ci-cd-pipelines",
+            "label": "CI/CD İşlem Hatları Oluşturma"
+          },
+          {
+            "type": "doc",
+            "id": "tr/guides/automation/deployment",
+            "label": "Dağıtım Otomasyonu"
+          },
+          {
+            "type": "doc",
+            "id": "tr/guides/automation/testing",
+            "label": "Test Otomasyonu"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Altyapı",
+        "items": [
+          {
+            "type": "doc",
+            "id": "tr/guides/infrastructure/server-management",
+            "label": "Sunucu Yönetimi"
+          },
+          {
+            "type": "doc",
+            "id": "tr/guides/infrastructure/container-orchestration",
+            "label": "Konteyner Orkestrasyonu"
+          },
+          {
+            "type": "doc",
+            "id": "tr/guides/infrastructure/multi-environment",
+            "label": "Ortamlar Arası Çalışma"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Geliştirme",
+        "items": [
+          {
+            "type": "doc",
+            "id": "tr/guides/development/dev-environments",
+            "label": "Yerel Geliştirme Ortamları"
+          },
+          {
+            "type": "doc",
+            "id": "tr/guides/development/debugging",
+            "label": "Hata Ayıklama Teknikleri"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Gelişmiş",
+        "items": [
+          {
+            "type": "doc",
+            "id": "tr/guides/advanced/error-handling",
+            "label": "Hata Yönetimi"
+          },
+          {
+            "type": "doc",
+            "id": "tr/guides/advanced/security",
+            "label": "Güvenlik En İyi Uygulamaları"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Hedefler",
+    "href": "/tr/docs/targets/overview",
+    "items": [
+      {
+        "type": "category",
+        "label": "Yerel",
+        "items": [
+          {
+            "type": "doc",
+            "id": "tr/targets/local/overview",
+            "label": "Yerel Hedefe Genel Bakış"
+          },
+          {
+            "type": "doc",
+            "id": "tr/targets/local/shell-config",
+            "label": "Kabuk Yapılandırması"
+          },
+          {
+            "type": "doc",
+            "id": "tr/targets/local/cross-platform",
+            "label": "Windows ve Çapraz Platform Betikleri"
+          },
+          {
+            "type": "doc",
+            "id": "tr/targets/local/troubleshooting",
+            "label": "Yerel Hedef Sorun Giderme"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "SSH",
+        "items": [
+          {
+            "type": "doc",
+            "id": "tr/targets/ssh/overview",
+            "label": "SSH Hedefine Genel Bakış"
+          },
+          {
+            "type": "doc",
+            "id": "tr/targets/ssh/connection-config",
+            "label": "SSH Bağlantı Yapılandırması"
+          },
+          {
+            "type": "doc",
+            "id": "tr/targets/ssh/authentication",
+            "label": "SSH Kimlik Doğrulama"
+          },
+          {
+            "type": "doc",
+            "id": "tr/targets/ssh/sudo-security",
+            "label": "Güvenli Sudo Parola Yönetimi"
+          },
+          {
+            "type": "doc",
+            "id": "tr/targets/ssh/interactive-shell",
+            "label": "Etkileşimli SSH Kabukları"
+          },
+          {
+            "type": "doc",
+            "id": "tr/targets/ssh/tunneling",
+            "label": "SSH Tünelleme"
+          },
+          {
+            "type": "doc",
+            "id": "tr/targets/ssh/batch-operations",
+            "label": "SSH Toplu İşlemleri"
+          },
+          {
+            "type": "doc",
+            "id": "tr/targets/ssh/reliability",
+            "label": "SSH Güvenilirliği ve Sahiplik"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Docker",
+        "items": [
+          {
+            "type": "doc",
+            "id": "tr/targets/docker/overview",
+            "label": "Docker Hedefine Genel Bakış"
+          },
+          {
+            "type": "doc",
+            "id": "tr/targets/docker/container-lifecycle",
+            "label": "Docker Konteyner Yaşam Döngüsü"
+          },
+          {
+            "type": "doc",
+            "id": "tr/targets/docker/compose-integration",
+            "label": "Docker Compose Entegrasyonu"
+          },
+          {
+            "type": "doc",
+            "id": "tr/targets/docker/volume-management",
+            "label": "Docker Birim Yönetimi"
+          },
+          {
+            "type": "doc",
+            "id": "tr/targets/docker/networking",
+            "label": "Docker Ağ Yönetimi"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Kubernetes",
+        "items": [
+          {
+            "type": "doc",
+            "id": "tr/targets/kubernetes/overview",
+            "label": "Kubernetes Hedefine Genel Bakış"
+          },
+          {
+            "type": "doc",
+            "id": "tr/targets/kubernetes/pod-execution",
+            "label": "Pod Yürütme"
+          },
+          {
+            "type": "doc",
+            "id": "tr/targets/kubernetes/multi-container",
+            "label": "Çoklu Konteyner Pod'ları"
+          },
+          {
+            "type": "doc",
+            "id": "tr/targets/kubernetes/port-forwarding",
+            "label": "Port Yönlendirme"
+          },
+          {
+            "type": "doc",
+            "id": "tr/targets/kubernetes/log-streaming",
+            "label": "Günlük Akışı"
+          },
+          {
+            "type": "doc",
+            "id": "tr/targets/kubernetes/file-operations",
+            "label": "Dosya İşlemleri"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Tarifler",
+    "href": "/tr/docs/recipes",
+    "items": [
+      {
+        "type": "category",
+        "label": "Dağıtım",
+        "items": [
+          {
+            "type": "doc",
+            "id": "tr/recipes/deployment/node-app-deploy",
+            "label": "Node.js Uygulama Dağıtımı"
+          },
+          {
+            "type": "doc",
+            "id": "tr/recipes/deployment/static-site-deploy",
+            "label": "Statik Site Dağıtımı"
+          },
+          {
+            "type": "doc",
+            "id": "tr/recipes/deployment/docker-deploy",
+            "label": "Docker Konteyner Dağıtımı"
+          },
+          {
+            "type": "doc",
+            "id": "tr/recipes/deployment/k8s-deploy",
+            "label": "Kubernetes Dağıtımı"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Bakım",
+        "items": [
+          {
+            "type": "doc",
+            "id": "tr/recipes/maintenance/log-aggregation",
+            "label": "Günlük Toplama"
+          },
+          {
+            "type": "doc",
+            "id": "tr/recipes/maintenance/backup-restore",
+            "label": "Yedekleme ve Geri Yükleme"
+          },
+          {
+            "type": "doc",
+            "id": "tr/recipes/maintenance/health-checks",
+            "label": "Servis Sağlığı İzleme"
+          },
+          {
+            "type": "doc",
+            "id": "tr/recipes/maintenance/certificate-renewal",
+            "label": "SSL Sertifika Yönetimi"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Geliştirme",
+        "items": [
+          {
+            "type": "doc",
+            "id": "tr/recipes/development/database-setup",
+            "label": "Veritabanı Kurulumu"
+          },
+          {
+            "type": "doc",
+            "id": "tr/recipes/development/api-mocking",
+            "label": "API Mocklama"
+          },
+          {
+            "type": "doc",
+            "id": "tr/recipes/development/test-data",
+            "label": "Test Verisi Üretimi"
+          },
+          {
+            "type": "doc",
+            "id": "tr/recipes/development/hot-reload",
+            "label": "Hot Reload Geliştirme İş Akışları"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Entegrasyon",
+        "items": [
+          {
+            "type": "doc",
+            "id": "tr/recipes/integration/github-actions",
+            "label": "GitHub Actions Entegrasyonu"
+          },
+          {
+            "type": "doc",
+            "id": "tr/recipes/integration/gitlab-ci",
+            "label": "GitLab CI Entegrasyon Tarifi"
+          },
+          {
+            "type": "doc",
+            "id": "tr/recipes/integration/jenkins",
+            "label": "Jenkins Entegrasyon Tarifi"
+          },
+          {
+            "type": "doc",
+            "id": "tr/recipes/integration/aws-integration",
+            "label": "AWS Entegrasyon Tarifi"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "doc",
+    "id": "tr/patterns/index",
+    "label": "Ortak Desenler ve En İyi Uygulamalar"
+  },
+  {
+    "type": "doc",
+    "id": "tr/integrations/index",
+    "label": "Entegrasyonlar"
+  },
+  {
+    "type": "category",
+    "label": "Ops Kütüphanesi",
+    "href": "/tr/docs/ops",
+    "items": [
+      {
+        "type": "doc",
+        "id": "tr/ops/deploy",
+        "label": "Dağıtım Motoru"
+      },
+      {
+        "type": "doc",
+        "id": "tr/ops/pipeline",
+        "label": "CI/CD İşlem Hattı Motoru"
+      },
+      {
+        "type": "doc",
+        "id": "tr/ops/workflow",
+        "label": "DAG İş Akışı Motoru"
+      },
+      {
+        "type": "doc",
+        "id": "tr/ops/health",
+        "label": "Sağlık Kontrolü Çatısı"
+      },
+      {
+        "type": "doc",
+        "id": "tr/ops/discovery",
+        "label": "Altyapı Keşfi"
+      },
+      {
+        "type": "doc",
+        "id": "tr/ops/retry",
+        "label": "Yeniden Deneme Politikaları"
+      },
+      {
+        "type": "doc",
+        "id": "tr/ops/release",
+        "label": "Doğrulanmış Paket Sürümleri"
+      },
+      {
+        "type": "doc",
+        "id": "tr/ops/config",
+        "label": "Yapılandırma Yönetimi"
+      },
+      {
+        "type": "doc",
+        "id": "tr/ops/secrets",
+        "label": "Gizli Veri Yönetimi"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Kit Kütüphanesi",
+    "href": "/tr/docs/kit",
+    "items": [
+      {
+        "type": "doc",
+        "id": "tr/kit/prompts",
+        "label": "İstemler"
+      },
+      {
+        "type": "doc",
+        "id": "tr/kit/components",
+        "label": "Bileşenler"
+      },
+      {
+        "type": "doc",
+        "id": "tr/kit/table",
+        "label": "Tablolar"
+      },
+      {
+        "type": "doc",
+        "id": "tr/kit/theming",
+        "label": "Renkler ve Temalandırma"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Geçiş",
+    "items": [
+      {
+        "type": "doc",
+        "id": "tr/migration/from-npm-scripts",
+        "label": "npm Betiklerinden Geçiş"
+      },
+      {
+        "type": "doc",
+        "id": "tr/migration/from-make",
+        "label": "Make'ten Geçiş"
+      },
+      {
+        "type": "doc",
+        "id": "tr/migration/from-gulp-grunt",
+        "label": "Gulp/Grunt'tan Geçiş"
+      },
+      {
+        "type": "doc",
+        "id": "tr/migration/from-shell-scripts",
+        "label": "Kabuk Betiklerinden Geçiş"
+      },
+      {
+        "type": "doc",
+        "id": "tr/migration/from-zx",
+        "label": "zx/shelljs'ten Geçiş"
+      },
+      {
+        "type": "doc",
+        "id": "tr/migration/from-webpack",
+        "label": "Webpack Derleme Betiklerinden Geçiş"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "API Referansı",
+    "href": "/tr/docs/api",
+    "items": [
+      {
+        "type": "doc",
+        "id": "tr/api/execution-engine",
+        "label": "Yürütme Motoru API'si"
+      },
+      {
+        "type": "doc",
+        "id": "tr/api/process-promise",
+        "label": "ProcessPromise API'si"
+      },
+      {
+        "type": "doc",
+        "id": "tr/api/types",
+        "label": "Tür Tanımları"
+      }
+    ]
+  }
+]

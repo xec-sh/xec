@@ -1,0 +1,1001 @@
+[
+  {
+    "type": "category",
+    "label": "Introduction",
+    "href": "/fr/docs/introduction",
+    "items": [
+      {
+        "type": "doc",
+        "id": "fr/introduction/what-is-xec",
+        "label": "Qu'est-ce que Xec ?"
+      },
+      {
+        "type": "doc",
+        "id": "fr/introduction/security-and-privacy",
+        "label": "Sécurité et confidentialité"
+      },
+      {
+        "type": "doc",
+        "id": "fr/introduction/installation",
+        "label": "Installation"
+      },
+      {
+        "type": "doc",
+        "id": "fr/introduction/quick-start",
+        "label": "Démarrage rapide"
+      },
+      {
+        "type": "doc",
+        "id": "fr/introduction/core-concepts",
+        "label": "Concepts fondamentaux"
+      },
+      {
+        "type": "doc",
+        "id": "fr/introduction/portable-scripts",
+        "label": "Scripts portables"
+      },
+      {
+        "type": "doc",
+        "id": "fr/introduction/when-to-use",
+        "label": "Quand utiliser Xec"
+      },
+      {
+        "type": "doc",
+        "id": "fr/introduction/comparison",
+        "label": "Comparaison avec d'autres outils"
+      },
+      {
+        "type": "doc",
+        "id": "fr/introduction/architecture",
+        "label": "Architecture"
+      },
+      {
+        "type": "doc",
+        "id": "fr/introduction/philosophy",
+        "label": "Philosophie et principes de conception"
+      },
+      {
+        "type": "doc",
+        "id": "fr/introduction/ecosystem",
+        "label": "L'écosystème Xec"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Moteur d'exécution",
+    "href": "/fr/docs/core/execution-engine/overview",
+    "items": [
+      {
+        "type": "doc",
+        "id": "fr/core/execution-engine/template-literals",
+        "label": "API des littéraux de gabarit"
+      },
+      {
+        "type": "category",
+        "label": "Adaptateurs",
+        "items": [
+          {
+            "type": "doc",
+            "id": "fr/core/execution-engine/adapters/concept",
+            "label": "Concept d'adaptateur"
+          },
+          {
+            "type": "doc",
+            "id": "fr/core/execution-engine/adapters/local-adapter",
+            "label": "LocalAdapter"
+          },
+          {
+            "type": "doc",
+            "id": "fr/core/execution-engine/adapters/ssh-adapter",
+            "label": "Adaptateur SSH"
+          },
+          {
+            "type": "doc",
+            "id": "fr/core/execution-engine/adapters/docker-adapter",
+            "label": "Adaptateur Docker"
+          },
+          {
+            "type": "doc",
+            "id": "fr/core/execution-engine/adapters/k8s-adapter",
+            "label": "Adaptateur Kubernetes"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Fonctionnalités",
+        "items": [
+          {
+            "type": "doc",
+            "id": "fr/core/execution-engine/features/connection-pooling",
+            "label": "Pool de connexions"
+          },
+          {
+            "type": "doc",
+            "id": "fr/core/execution-engine/features/error-handling",
+            "label": "Gestion des erreurs"
+          },
+          {
+            "type": "doc",
+            "id": "fr/core/execution-engine/features/streaming",
+            "label": "Streaming"
+          },
+          {
+            "type": "doc",
+            "id": "fr/core/execution-engine/features/file-operations",
+            "label": "Opérations sur les fichiers"
+          },
+          {
+            "type": "doc",
+            "id": "fr/core/execution-engine/features/port-forwarding",
+            "label": "Redirection de ports"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "API",
+        "items": [
+          {
+            "type": "doc",
+            "id": "fr/core/execution-engine/api/execution-api",
+            "label": "API d'exécution"
+          },
+          {
+            "type": "doc",
+            "id": "fr/core/execution-engine/api/chaining",
+            "label": "Chaînage"
+          },
+          {
+            "type": "doc",
+            "id": "fr/core/execution-engine/api/composition",
+            "label": "Composition"
+          },
+          {
+            "type": "doc",
+            "id": "fr/core/execution-engine/api/extensions",
+            "label": "Étendre Xec"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Performances",
+        "items": [
+          {
+            "type": "doc",
+            "id": "fr/core/execution-engine/performance/optimization",
+            "label": "Optimisation des performances"
+          },
+          {
+            "type": "doc",
+            "id": "fr/core/execution-engine/performance/connection-reuse",
+            "label": "Réutilisation des connexions"
+          },
+          {
+            "type": "doc",
+            "id": "fr/core/execution-engine/performance/parallel-execution",
+            "label": "Exécution parallèle"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Bibliothèque SSH",
+    "href": "/fr/docs/ssh/overview",
+    "items": [
+      {
+        "type": "doc",
+        "id": "fr/ssh/overview",
+        "label": "Bibliothèque SSH"
+      },
+      {
+        "type": "doc",
+        "id": "fr/ssh/connections",
+        "label": "Connexions et défaillances"
+      },
+      {
+        "type": "doc",
+        "id": "fr/ssh/channels-and-files",
+        "label": "Canaux et fichiers"
+      },
+      {
+        "type": "doc",
+        "id": "fr/ssh/security",
+        "label": "Confiance et cryptographie SSH"
+      },
+      {
+        "type": "doc",
+        "id": "fr/ssh/comparison",
+        "label": "Comparaison avec ssh2"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Scripting",
+    "items": [
+      {
+        "type": "category",
+        "label": "Notions de base",
+        "items": [
+          {
+            "type": "doc",
+            "id": "fr/scripting/basics/first-script",
+            "label": "Premier script"
+          },
+          {
+            "type": "doc",
+            "id": "fr/scripting/basics/execution-context",
+            "label": "Contexte d'exécution des scripts"
+          },
+          {
+            "type": "doc",
+            "id": "fr/scripting/basics/command-execution",
+            "label": "Exécution de commandes"
+          },
+          {
+            "type": "doc",
+            "id": "fr/scripting/basics/typescript-setup",
+            "label": "Configuration TypeScript"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Modèles",
+        "items": [
+          {
+            "type": "doc",
+            "id": "fr/scripting/patterns/error-handling",
+            "label": "Modèles de gestion des erreurs"
+          },
+          {
+            "type": "doc",
+            "id": "fr/scripting/patterns/async-patterns",
+            "label": "Modèles asynchrones"
+          },
+          {
+            "type": "doc",
+            "id": "fr/scripting/patterns/streaming",
+            "label": "Modèles de streaming"
+          },
+          {
+            "type": "doc",
+            "id": "fr/scripting/patterns/chaining",
+            "label": "Modèles de chaînage"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Commandes",
+    "href": "/fr/docs/commands/overview",
+    "items": [
+      {
+        "type": "doc",
+        "id": "fr/commands/cli-reference",
+        "label": "Référence CLI"
+      },
+      {
+        "type": "doc",
+        "id": "fr/commands/error-codes",
+        "label": "Codes d'erreur"
+      },
+      {
+        "type": "category",
+        "label": "Commandes intégrées",
+        "items": [
+          {
+            "type": "doc",
+            "id": "fr/commands/built-in/completion",
+            "label": "completion"
+          },
+          {
+            "type": "doc",
+            "id": "fr/commands/built-in/config",
+            "label": "config"
+          },
+          {
+            "type": "doc",
+            "id": "fr/commands/built-in/copy",
+            "label": "copy"
+          },
+          {
+            "type": "doc",
+            "id": "fr/commands/built-in/docker",
+            "label": "docker"
+          },
+          {
+            "type": "doc",
+            "id": "fr/commands/built-in/doctor",
+            "label": "doctor"
+          },
+          {
+            "type": "doc",
+            "id": "fr/commands/built-in/forward",
+            "label": "forward"
+          },
+          {
+            "type": "doc",
+            "id": "fr/commands/built-in/in",
+            "label": "in"
+          },
+          {
+            "type": "doc",
+            "id": "fr/commands/built-in/on",
+            "label": "on"
+          },
+          {
+            "type": "doc",
+            "id": "fr/commands/built-in/logs",
+            "label": "logs"
+          },
+          {
+            "type": "doc",
+            "id": "fr/commands/built-in/new",
+            "label": "new"
+          },
+          {
+            "type": "doc",
+            "id": "fr/commands/built-in/watch",
+            "label": "watch"
+          },
+          {
+            "type": "doc",
+            "id": "fr/commands/built-in/run",
+            "label": "run"
+          },
+          {
+            "type": "doc",
+            "id": "fr/commands/built-in/secrets",
+            "label": "secrets"
+          },
+          {
+            "type": "doc",
+            "id": "fr/commands/built-in/inspect",
+            "label": "inspect"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Commandes personnalisées",
+        "items": [
+          {
+            "type": "doc",
+            "id": "fr/commands/custom/creating-commands",
+            "label": "Créer des commandes personnalisées"
+          },
+          {
+            "type": "doc",
+            "id": "fr/commands/custom/command-structure",
+            "label": "Structure d'une commande"
+          },
+          {
+            "type": "doc",
+            "id": "fr/commands/custom/command-testing",
+            "label": "Test des commandes"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Configuration",
+    "href": "/fr/docs/configuration/overview",
+    "items": [
+      {
+        "type": "doc",
+        "id": "fr/configuration/config-file",
+        "label": "Structure du fichier de configuration"
+      },
+      {
+        "type": "category",
+        "label": "Cibles",
+        "items": [
+          {
+            "type": "doc",
+            "id": "fr/configuration/targets/overview",
+            "label": "Aperçu des cibles"
+          },
+          {
+            "type": "doc",
+            "id": "fr/configuration/targets/ssh-targets",
+            "label": "Cibles SSH"
+          },
+          {
+            "type": "doc",
+            "id": "fr/configuration/targets/docker-targets",
+            "label": "Cibles Docker"
+          },
+          {
+            "type": "doc",
+            "id": "fr/configuration/targets/kubernetes-targets",
+            "label": "Cibles Kubernetes"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Tâches",
+        "items": [
+          {
+            "type": "doc",
+            "id": "fr/configuration/tasks/overview",
+            "label": "Aperçu des tâches"
+          },
+          {
+            "type": "doc",
+            "id": "fr/configuration/tasks/simple-tasks",
+            "label": "Tâches de commande et de script"
+          },
+          {
+            "type": "doc",
+            "id": "fr/configuration/tasks/multi-step-tasks",
+            "label": "Tâches multi-étapes"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Profils",
+        "items": [
+          {
+            "type": "doc",
+            "id": "fr/configuration/profiles/overview",
+            "label": "Aperçu des profils"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Variables",
+        "items": [
+          {
+            "type": "doc",
+            "id": "fr/configuration/variables/overview",
+            "label": "Aperçu des variables"
+          },
+          {
+            "type": "doc",
+            "id": "fr/configuration/variables/environment",
+            "label": "Variables d'environnement"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Commandes",
+        "items": [
+          {
+            "type": "doc",
+            "id": "fr/configuration/commands/defaults",
+            "label": "Valeurs par défaut des commandes"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Avancé",
+        "items": [
+          {
+            "type": "doc",
+            "id": "fr/configuration/advanced/validation",
+            "label": "Validation de la configuration"
+          },
+          {
+            "type": "doc",
+            "id": "fr/configuration/advanced/best-practices",
+            "label": "Bonnes pratiques de configuration"
+          },
+          {
+            "type": "doc",
+            "id": "fr/configuration/advanced/troubleshooting",
+            "label": "Dépannage de la configuration"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Guides",
+    "items": [
+      {
+        "type": "category",
+        "label": "Automatisation",
+        "items": [
+          {
+            "type": "doc",
+            "id": "fr/guides/automation/workflow-design",
+            "label": "Concevoir un workflow de projet"
+          },
+          {
+            "type": "doc",
+            "id": "fr/guides/automation/first-automation",
+            "label": "Votre première automatisation Xec"
+          },
+          {
+            "type": "doc",
+            "id": "fr/guides/automation/ci-cd-pipelines",
+            "label": "Construire des pipelines CI/CD"
+          },
+          {
+            "type": "doc",
+            "id": "fr/guides/automation/deployment",
+            "label": "Automatisation du déploiement"
+          },
+          {
+            "type": "doc",
+            "id": "fr/guides/automation/testing",
+            "label": "Automatisation des tests"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Infrastructure",
+        "items": [
+          {
+            "type": "doc",
+            "id": "fr/guides/infrastructure/server-management",
+            "label": "Gestion des serveurs"
+          },
+          {
+            "type": "doc",
+            "id": "fr/guides/infrastructure/container-orchestration",
+            "label": "Orchestration de conteneurs"
+          },
+          {
+            "type": "doc",
+            "id": "fr/guides/infrastructure/multi-environment",
+            "label": "Travailler entre environnements"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Développement",
+        "items": [
+          {
+            "type": "doc",
+            "id": "fr/guides/development/dev-environments",
+            "label": "Environnements de développement locaux"
+          },
+          {
+            "type": "doc",
+            "id": "fr/guides/development/debugging",
+            "label": "Techniques de débogage"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Avancé",
+        "items": [
+          {
+            "type": "doc",
+            "id": "fr/guides/advanced/error-handling",
+            "label": "Gestion des erreurs"
+          },
+          {
+            "type": "doc",
+            "id": "fr/guides/advanced/security",
+            "label": "Bonnes pratiques de sécurité"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Cibles",
+    "href": "/fr/docs/targets/overview",
+    "items": [
+      {
+        "type": "category",
+        "label": "Local",
+        "items": [
+          {
+            "type": "doc",
+            "id": "fr/targets/local/overview",
+            "label": "Aperçu de la cible locale"
+          },
+          {
+            "type": "doc",
+            "id": "fr/targets/local/shell-config",
+            "label": "Configuration du shell"
+          },
+          {
+            "type": "doc",
+            "id": "fr/targets/local/cross-platform",
+            "label": "Scripts Windows et multiplateformes"
+          },
+          {
+            "type": "doc",
+            "id": "fr/targets/local/troubleshooting",
+            "label": "Dépannage de la cible locale"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "SSH",
+        "items": [
+          {
+            "type": "doc",
+            "id": "fr/targets/ssh/overview",
+            "label": "Aperçu de la cible SSH"
+          },
+          {
+            "type": "doc",
+            "id": "fr/targets/ssh/connection-config",
+            "label": "Configuration de la connexion SSH"
+          },
+          {
+            "type": "doc",
+            "id": "fr/targets/ssh/authentication",
+            "label": "Authentification SSH"
+          },
+          {
+            "type": "doc",
+            "id": "fr/targets/ssh/sudo-security",
+            "label": "Gestion sécurisée du mot de passe sudo"
+          },
+          {
+            "type": "doc",
+            "id": "fr/targets/ssh/interactive-shell",
+            "label": "Shells SSH interactifs"
+          },
+          {
+            "type": "doc",
+            "id": "fr/targets/ssh/tunneling",
+            "label": "Tunnels SSH"
+          },
+          {
+            "type": "doc",
+            "id": "fr/targets/ssh/batch-operations",
+            "label": "Opérations par lots SSH"
+          },
+          {
+            "type": "doc",
+            "id": "fr/targets/ssh/reliability",
+            "label": "Fiabilité et propriété SSH"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Docker",
+        "items": [
+          {
+            "type": "doc",
+            "id": "fr/targets/docker/overview",
+            "label": "Aperçu de la cible Docker"
+          },
+          {
+            "type": "doc",
+            "id": "fr/targets/docker/container-lifecycle",
+            "label": "Cycle de vie des conteneurs Docker"
+          },
+          {
+            "type": "doc",
+            "id": "fr/targets/docker/compose-integration",
+            "label": "Intégration Docker Compose"
+          },
+          {
+            "type": "doc",
+            "id": "fr/targets/docker/volume-management",
+            "label": "Gestion des volumes Docker"
+          },
+          {
+            "type": "doc",
+            "id": "fr/targets/docker/networking",
+            "label": "Réseau Docker"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Kubernetes",
+        "items": [
+          {
+            "type": "doc",
+            "id": "fr/targets/kubernetes/overview",
+            "label": "Aperçu de la cible Kubernetes"
+          },
+          {
+            "type": "doc",
+            "id": "fr/targets/kubernetes/pod-execution",
+            "label": "Exécution dans les pods"
+          },
+          {
+            "type": "doc",
+            "id": "fr/targets/kubernetes/multi-container",
+            "label": "Pods multi-conteneurs"
+          },
+          {
+            "type": "doc",
+            "id": "fr/targets/kubernetes/port-forwarding",
+            "label": "Redirection de ports"
+          },
+          {
+            "type": "doc",
+            "id": "fr/targets/kubernetes/log-streaming",
+            "label": "Streaming des journaux"
+          },
+          {
+            "type": "doc",
+            "id": "fr/targets/kubernetes/file-operations",
+            "label": "Opérations sur les fichiers"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Recettes",
+    "href": "/fr/docs/recipes",
+    "items": [
+      {
+        "type": "category",
+        "label": "Déploiement",
+        "items": [
+          {
+            "type": "doc",
+            "id": "fr/recipes/deployment/node-app-deploy",
+            "label": "Déploiement d'applications Node.js"
+          },
+          {
+            "type": "doc",
+            "id": "fr/recipes/deployment/static-site-deploy",
+            "label": "Déploiement de sites statiques"
+          },
+          {
+            "type": "doc",
+            "id": "fr/recipes/deployment/docker-deploy",
+            "label": "Déploiement de conteneurs Docker"
+          },
+          {
+            "type": "doc",
+            "id": "fr/recipes/deployment/k8s-deploy",
+            "label": "Déploiement Kubernetes"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Maintenance",
+        "items": [
+          {
+            "type": "doc",
+            "id": "fr/recipes/maintenance/log-aggregation",
+            "label": "Agrégation de journaux"
+          },
+          {
+            "type": "doc",
+            "id": "fr/recipes/maintenance/backup-restore",
+            "label": "Sauvegarde et restauration"
+          },
+          {
+            "type": "doc",
+            "id": "fr/recipes/maintenance/health-checks",
+            "label": "Surveillance de l'état des services"
+          },
+          {
+            "type": "doc",
+            "id": "fr/recipes/maintenance/certificate-renewal",
+            "label": "Gestion des certificats SSL"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Développement",
+        "items": [
+          {
+            "type": "doc",
+            "id": "fr/recipes/development/database-setup",
+            "label": "Configuration de base de données"
+          },
+          {
+            "type": "doc",
+            "id": "fr/recipes/development/api-mocking",
+            "label": "Simulation d'API"
+          },
+          {
+            "type": "doc",
+            "id": "fr/recipes/development/test-data",
+            "label": "Génération de données de test"
+          },
+          {
+            "type": "doc",
+            "id": "fr/recipes/development/hot-reload",
+            "label": "Workflows de développement avec rechargement à chaud"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Intégration",
+        "items": [
+          {
+            "type": "doc",
+            "id": "fr/recipes/integration/github-actions",
+            "label": "Intégration GitHub Actions"
+          },
+          {
+            "type": "doc",
+            "id": "fr/recipes/integration/gitlab-ci",
+            "label": "Recette d'intégration GitLab CI"
+          },
+          {
+            "type": "doc",
+            "id": "fr/recipes/integration/jenkins",
+            "label": "Recette d'intégration Jenkins"
+          },
+          {
+            "type": "doc",
+            "id": "fr/recipes/integration/aws-integration",
+            "label": "Recette d'intégration AWS"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "doc",
+    "id": "fr/patterns/index",
+    "label": "Modèles courants et bonnes pratiques"
+  },
+  {
+    "type": "doc",
+    "id": "fr/integrations/index",
+    "label": "Intégrations"
+  },
+  {
+    "type": "category",
+    "label": "Bibliothèque Ops",
+    "href": "/fr/docs/ops",
+    "items": [
+      {
+        "type": "doc",
+        "id": "fr/ops/deploy",
+        "label": "Moteur de déploiement"
+      },
+      {
+        "type": "doc",
+        "id": "fr/ops/pipeline",
+        "label": "Moteur de pipelines CI/CD"
+      },
+      {
+        "type": "doc",
+        "id": "fr/ops/workflow",
+        "label": "Moteur de workflows DAG"
+      },
+      {
+        "type": "doc",
+        "id": "fr/ops/health",
+        "label": "Framework de vérification d'état"
+      },
+      {
+        "type": "doc",
+        "id": "fr/ops/discovery",
+        "label": "Découverte d'infrastructure"
+      },
+      {
+        "type": "doc",
+        "id": "fr/ops/retry",
+        "label": "Politiques de nouvelle tentative"
+      },
+      {
+        "type": "doc",
+        "id": "fr/ops/release",
+        "label": "Publications de paquets vérifiées"
+      },
+      {
+        "type": "doc",
+        "id": "fr/ops/config",
+        "label": "Gestion de la configuration"
+      },
+      {
+        "type": "doc",
+        "id": "fr/ops/secrets",
+        "label": "Gestion des secrets"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Bibliothèque Kit",
+    "href": "/fr/docs/kit",
+    "items": [
+      {
+        "type": "doc",
+        "id": "fr/kit/prompts",
+        "label": "Invites interactives"
+      },
+      {
+        "type": "doc",
+        "id": "fr/kit/components",
+        "label": "Composants"
+      },
+      {
+        "type": "doc",
+        "id": "fr/kit/table",
+        "label": "Tableaux"
+      },
+      {
+        "type": "doc",
+        "id": "fr/kit/theming",
+        "label": "Couleurs et thèmes"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Migration",
+    "items": [
+      {
+        "type": "doc",
+        "id": "fr/migration/from-npm-scripts",
+        "label": "Migrer depuis les scripts npm"
+      },
+      {
+        "type": "doc",
+        "id": "fr/migration/from-make",
+        "label": "Migrer depuis Make"
+      },
+      {
+        "type": "doc",
+        "id": "fr/migration/from-gulp-grunt",
+        "label": "Migrer depuis Gulp/Grunt"
+      },
+      {
+        "type": "doc",
+        "id": "fr/migration/from-shell-scripts",
+        "label": "Migrer depuis les scripts shell"
+      },
+      {
+        "type": "doc",
+        "id": "fr/migration/from-zx",
+        "label": "Migrer depuis zx/shelljs"
+      },
+      {
+        "type": "doc",
+        "id": "fr/migration/from-webpack",
+        "label": "Migrer depuis les scripts de build Webpack"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Référence API",
+    "href": "/fr/docs/api",
+    "items": [
+      {
+        "type": "doc",
+        "id": "fr/api/execution-engine",
+        "label": "API du moteur d'exécution"
+      },
+      {
+        "type": "doc",
+        "id": "fr/api/process-promise",
+        "label": "API ProcessPromise"
+      },
+      {
+        "type": "doc",
+        "id": "fr/api/types",
+        "label": "Définitions de types"
+      }
+    ]
+  }
+]

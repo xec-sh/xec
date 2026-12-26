@@ -3,19 +3,51 @@ import type { LumenSidebarItem, LumenPageLayoutProps } from '@omnitron-dev/lumen
 import React from 'react';
 import { Link, Button } from '@omnitron-dev/prism/ui';
 import { PortalIslandHost } from '@omnitron-dev/lumen-ui/runtime';
-import { PrismProvider, PrismThemeScript } from '@omnitron-dev/prism/core';
 import { DocSidebar } from '@omnitron-dev/prism/components/doc-layout';
+import { PrismProvider, PrismThemeScript } from '@omnitron-dev/prism/core';
 import { DocLayout, LumenFooter, DocPagination, DocSectionNav } from '@omnitron-dev/lumen-ui';
 
 import { Home } from './home.tsx';
 import { xecTheme } from './theme.ts';
+import { LocaleSelector } from './locale-selector.tsx';
 import { SearchTrigger, ThemeSelector } from './controls.tsx';
-import { MainNavigation, MobileNavigation, manual } from './navigation.tsx';
+import { corpusIndex, alternateRoutes } from './translations.ts';
+import {
+  buildSidebar,
+  MainNavigation,
+  MobileNavigation,
+  type ManualEntry,
+  StaticLocaleNavigation,
+} from './navigation.tsx';
+import {
+  pageHref,
+  LOCALE_INFO,
+  SITE_STRINGS,
+  resolveLocale,
+  localizeRoute,
+  localeFromRoute,
+  type SiteLocale,
+  DOCUMENT_STRINGS,
+  SUPPORTED_LOCALES,
+} from './i18n.ts';
 
 export function SiteLayout({ children, document: doc, documents, config }: LumenPageLayoutProps) {
-  const byId = new Map(documents.map((item) => [item.id, item]));
-  const byRoute = new Map(documents.map((item) => [item.routePath, item]));
-  const items = config.sidebars.docs ?? [];
+  if (!doc.routePath) throw new Error(`Page document has no public route: ${doc.id}`);
+  const locale = resolveLocale(doc.locale ?? localeFromRoute(doc.routePath));
+  const strings = SITE_STRINGS[locale];
+  const docStrings = DOCUMENT_STRINGS[locale];
+  const { byId, byRoute } = corpusIndex(documents);
+
+  const hrefs = alternateRoutes(doc, documents);
+  for (const loc of SUPPORTED_LOCALES) {
+    if (hrefs[loc] !== localizeRoute(doc.routePath, loc)) throw new Error('Inconsistent alternate for ' + doc.path);
+    hrefs[loc] = pageHref(hrefs[loc]);
+  }
+
+  const sidebarKey = locale === 'en' ? 'docs' : `${locale}-docs`;
+  const items = config.sidebars[sidebarKey] ?? [];
+  const manual = buildSidebar(items as unknown as ManualEntry[], locale);
+
   const flatten = (entries: LumenSidebarItem[]): string[] =>
     entries.flatMap((item) =>
       item.type === 'doc'
@@ -24,49 +56,104 @@ export function SiteLayout({ children, document: doc, documents, config }: Lumen
           ? [...(item.href && byRoute.get(item.href) ? [byRoute.get(item.href)!.id] : []), ...flatten(item.items)]
           : []
     );
+
   const ordered = [...new Set(flatten(items))].map((id) => byId.get(id));
   const index = ordered.findIndex((item) => item?.id === doc.id);
-  if (doc.routePath && index >= 0 && doc.routePath !== '/docs/' + doc.id.replace(/\/index$/, '')) {
-    throw new Error(`Sidebar route does not match the generated page: ${doc.id}`);
+  const docPrefix = locale === 'en' ? '' : `${locale}/`;
+  const expectedBareId = docPrefix && doc.id.startsWith(docPrefix) ? doc.id.slice(docPrefix.length) : doc.id;
+  const expectedRoute = localizeRoute('/docs/' + expectedBareId.replace(/\/index$/, ''), locale);
+  if (index >= 0 && doc.routePath !== expectedRoute) {
+    throw new Error(`Sidebar route does not match the generated page: ${doc.id} (${doc.routePath} !== ${expectedRoute})`);
   }
+
   const adjacent = (item: typeof doc | undefined) =>
-    item?.routePath ? { href: item.routePath, label: item.title } : undefined;
-  const sidebarProps = { activeId: doc.routePath, title: 'The Xec manual' };
+    item?.routePath ? { href: pageHref(item.routePath), label: item.title } : undefined;
+
+  const activeHref = pageHref(doc.routePath);
+  const sidebarProps = { activeId: activeHref, title: strings.manualTitle, locale };
   const headings = (doc.headers ?? [])
     .filter((item) => item.depth === 2 || item.depth === 3)
     .map((item) => ({ ...item, level: item.depth }));
   const home = doc.frontmatter?.layout === 'home';
   const page = doc.id.startsWith('page:');
+
+  const siteUrl = config.url?.replace(/\/$/, '') ?? 'https://xec.sh';
+  const alternateUrl = (path: string) => siteUrl + path;
+  const l = (route: string) => pageHref(localizeRoute(route, locale));
+  const homeHref = pageHref(localizeRoute('/', locale));
+
   return (
     <PrismProvider modeStorageKey="xec-theme" themeOverrides={xecTheme}>
       <link rel="icon" href="/img/favicon.svg" type="image/svg+xml" />
+      <meta property="og:site_name" content="Xec" />
+      <meta property="og:url" content={alternateUrl(hrefs[locale])} />
+      {SUPPORTED_LOCALES.map((loc: SiteLocale) => (
+        <link key={loc} rel="alternate" hrefLang={LOCALE_INFO[loc].hrefLang} href={alternateUrl(hrefs[loc])} />
+      ))}
+      <link rel="alternate" hrefLang="x-default" href={alternateUrl(hrefs.en)} />
       <PrismThemeScript modeStorageKey="xec-theme" />
-      <div className="xec-site">
+      <div className="xec-site" data-locale={locale}>
         <a className="skip-link" href="#main-content">
-          Skip to content
+          {docStrings.skipToContent}
         </a>
         <header className="site-header">
-          <a className="brand" href="/" aria-label="Xec home">
+          <a className="brand" href={homeHref} aria-label={docStrings.homeAria}>
             <span>
               xec<span className="brand-period">.</span>
             </span>
           </a>
-          <MainNavigation currentPath={doc.routePath} />
+          <MainNavigation currentPath={doc.routePath} locale={locale} />
           <div className="header-actions">
-            <PortalIslandHost islandId="search" component="SearchTrigger" hydrate="load" props={{}}>
-              <SearchTrigger />
+            <PortalIslandHost
+              islandId="site-locale"
+              component="LocaleSelector"
+              hydrate="load"
+              props={{ locale, currentPath: doc.routePath }}
+            >
+              <LocaleSelector locale={locale} currentPath={doc.routePath} disabled />
             </PortalIslandHost>
-            <PortalIslandHost islandId="theme" component="ThemeSelector" hydrate="load" props={{}}>
-              <ThemeSelector preview />
+            <PortalIslandHost islandId="search" component="SearchTrigger" hydrate="load" props={{ locale }}>
+              <SearchTrigger locale={locale} />
             </PortalIslandHost>
-            <Button className="source-link" component="a" href="https://github.com/xec-sh/xec" target="_blank" rel="noopener noreferrer" size="small">
+            <PortalIslandHost islandId="theme" component="ThemeSelector" hydrate="load" props={{ locale }}>
+              <ThemeSelector preview locale={locale} />
+            </PortalIslandHost>
+            <Button
+              className="source-link"
+              component="a"
+              href="https://github.com/xec-sh/xec"
+              target="_blank"
+              rel="noopener noreferrer"
+              size="small"
+            >
               GitHub ↗
             </Button>
           </div>
           <div className="mobile-nav">
-            <PortalIslandHost islandId="main-navigation" component="MobileNavigation" hydrate="load"
-              props={{ activeId: doc.routePath, title: 'Navigation', label: 'Open navigation', iconOnly: true }}>
-              <MobileNavigation activeId={doc.routePath} title="Navigation" label="Open navigation" iconOnly disabled />
+            <PortalIslandHost
+              islandId="main-navigation"
+              component="MobileNavigation"
+              hydrate="load"
+              props={{
+                activeId: activeHref,
+                title: strings.mobileNavTitle,
+                label: strings.openNav,
+                locale,
+                currentPath: doc.routePath,
+                iconOnly: true,
+                showLocales: true,
+              }}
+            >
+              <MobileNavigation
+                activeId={activeHref}
+                title={strings.mobileNavTitle}
+                label={strings.openNav}
+                locale={locale}
+                currentPath={doc.routePath}
+                iconOnly
+                showLocales
+                disabled
+              />
             </PortalIslandHost>
           </div>
         </header>
@@ -87,29 +174,39 @@ export function SiteLayout({ children, document: doc, documents, config }: Lumen
               }
             }
           `}</style>
+          <StaticLocaleNavigation locale={locale} hrefs={hrefs} />
         </noscript>
         {home ? (
-          <Home />
+          <Home locale={locale} />
         ) : (
           <>
             <div className="document-context">
-              <Link href="/docs/introduction">Documentation</Link>
+              <Link href={l('/docs/introduction')}>{docStrings.documentationLabel}</Link>
               <span>/</span>
               <strong>{doc.title}</strong>
             </div>
             {!page && (
               <div className="mobile-document-nav">
-                <PortalIslandHost islandId="section-navigation" component="MobileManual" hydrate="load"
-                  props={{ ...sidebarProps, label: 'Browse documentation' }}>
-                  <MobileNavigation {...sidebarProps} items={manual} label="Browse documentation" disabled />
+                <PortalIslandHost
+                  islandId="section-navigation"
+                  component="MobileManual"
+                  hydrate="load"
+                  props={{ ...sidebarProps, label: strings.browseDocs }}
+                >
+                  <MobileNavigation {...sidebarProps} items={manual} label={strings.browseDocs} disabled />
                 </PortalIslandHost>
               </div>
             )}
             <DocLayout
               sidebar={
                 !page && (
-                  <nav aria-label="Documentation sections">
-                    <PortalIslandHost islandId="documentation-navigation" component="ManualSidebar" hydrate="load" props={sidebarProps}>
+                  <nav aria-label={strings.docSectionsAria}>
+                    <PortalIslandHost
+                      islandId="documentation-navigation"
+                      component="ManualSidebar"
+                      hydrate="load"
+                      props={sidebarProps}
+                    >
                       <DocSidebar {...sidebarProps} items={manual} />
                     </PortalIslandHost>
                   </nav>
@@ -118,18 +215,22 @@ export function SiteLayout({ children, document: doc, documents, config }: Lumen
               sectionNav={
                 headings.length > 0 && (
                   <>
-                    <p className="sidebar-label">ON THIS PAGE</p>
+                    <p className="sidebar-label">{docStrings.onThisPage}</p>
                     <PortalIslandHost
                       islandId="page-sections"
                       component="DocSectionNav"
                       hydrate="load"
-                      props={{ headings }}
+                      props={{ headings, ariaLabel: docStrings.tocAria }}
                     >
-                      <DocSectionNav headings={headings} />
+                      <DocSectionNav headings={headings} ariaLabel={docStrings.tocAria} />
                     </PortalIslandHost>
                     <div className="page-tools">
-                      <Link href={`${doc.routePath}.md`} target="_blank" rel="noopener noreferrer">Read Markdown ↗</Link>
-                      <Link href="/llms.txt" target="_blank" rel="noopener noreferrer">Agent index ↗</Link>
+                      <Link href={`${doc.routePath}.md`} target="_blank" rel="noopener noreferrer">
+                        {docStrings.readMarkdown}
+                      </Link>
+                      <Link href="/llms.txt" target="_blank" rel="noopener noreferrer">
+                        {docStrings.agentIndex}
+                      </Link>
                     </div>
                   </>
                 )
@@ -138,42 +239,58 @@ export function SiteLayout({ children, document: doc, documents, config }: Lumen
               <div id="main-content" tabIndex={-1}>
                 {children}
               </div>
-              {index >= 0 && <DocPagination prev={adjacent(ordered[index - 1])} next={adjacent(ordered[index + 1])} />}
+              {index >= 0 && (
+                <DocPagination
+                  prev={adjacent(ordered[index - 1])}
+                  next={adjacent(ordered[index + 1])}
+                  labels={{
+                    navigation: docStrings.paginationAria,
+                    previous: docStrings.previous,
+                    next: docStrings.next,
+                  }}
+                />
+              )}
             </DocLayout>
           </>
         )}
         <LumenFooter
-          copyright="Xec · Open source / MIT"
+          copyright={docStrings.footerCopyright}
           columns={[
             {
-              title: 'Start',
+              title: docStrings.footerStart,
               items: [
-                { label: 'Install', href: '/docs/introduction/installation' },
-                { label: 'Quick start', href: '/docs/introduction/quick-start' },
-                { label: 'Choose a workflow', href: '/docs/introduction/when-to-use' },
+                { label: docStrings.footerInstall, href: l('/docs/introduction/installation') },
+                { label: docStrings.footerQuickStart, href: l('/docs/introduction/quick-start') },
+                { label: docStrings.footerWorkflow, href: l('/docs/introduction/when-to-use') },
               ],
             },
             {
-              title: 'Build',
+              title: docStrings.footerBuild,
               items: [
-                { label: 'Execution engine', href: '/docs/core/execution-engine/overview' },
-                { label: 'Project commands', href: '/docs/commands/custom/creating-commands' },
-                { label: 'Kit examples', href: '/docs/kit' },
+                { label: docStrings.footerEngine, href: l('/docs/core/execution-engine/overview') },
+                { label: docStrings.footerCommands, href: l('/docs/commands/custom/creating-commands') },
+                { label: docStrings.footerKit, href: l('/docs/kit') },
               ],
             },
             {
-              title: 'Connect',
+              title: docStrings.footerConnect,
               items: [
                 { label: 'GitHub ↗', href: 'https://github.com/xec-sh/xec', external: true },
-                { label: 'Packages', href: '/docs/introduction/installation#package-overview' },
+                { label: docStrings.footerPackages, href: l('/docs/introduction/installation#package-overview') },
                 { label: 'Lumen ↗', href: 'https://omnitron.dev/docs/lumen/overview', external: true },
               ],
             },
           ]}
         />
         <div className="site-colophon">
-          <span>MADE FOR BUILDERS.</span>
-          <span>Static pages. Local search. Built with <Link href="https://omnitron.dev/" target="_blank" rel="noopener noreferrer">Lumen + Prism</Link>.</span>
+          <span>{docStrings.colophonLeft}</span>
+          <span>
+            {docStrings.colophonRightPrefix}
+            <Link href="https://omnitron.dev/" target="_blank" rel="noopener noreferrer">
+              Lumen + Prism
+            </Link>
+            {docStrings.colophonRightSuffix}
+          </span>
         </div>
         <div id="xec-interactive-root" />
       </div>

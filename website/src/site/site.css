@@ -918,18 +918,19 @@ summary {
 @media (max-width: 600px) {
   .site-header {
     height: 68px;
-    padding: 0 20px;
-    gap: 12px;
+    padding: 0 14px;
+    gap: 8px;
   }
   .brand {
-    font-size: 27px;
+    font-size: 25px;
   }
   .header-actions {
-    gap: 1px;
+    gap: 2px;
   }
   .search-trigger {
     min-width: 0 !important;
     font-size: 12px !important;
+    padding-inline: 6px !important;
   }
   .search-trigger kbd {
     display: none;
@@ -1105,3 +1106,60 @@ summary {
 }
 
 .site-colophon a { color: inherit; text-underline-offset: 3px; }
+
+.static-locales {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  justify-content: center;
+  font-size: 13px;
+  padding: 8px 20px;
+  border-bottom: 1px solid var(--xec-border);
+}
+.static-locales a {
+  padding-block: 4px;
+  text-decoration: none;
+  color: var(--xec-muted);
+}
+.static-locales a[aria-current] {
+  color: var(--xec-accent);
+  font-weight: 700;
+}
+
+.mobile-locale-list {
+  margin-top: 16px;
+  padding: 14px 12px 24px;
+  border-top: 1px solid var(--xec-border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mobile-locale-heading {
+  margin: 0 0 8px;
+  padding: 0 8px;
+  font: 11px var(--xec-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--xec-muted);
+}
+.mobile-locale-link {
+  display: block;
+  padding: 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  text-decoration: none;
+  color: var(--xec-muted);
+}
+.mobile-locale-link:hover {
+  background: var(--xec-raised);
+  color: var(--xec-text);
+}
+
+@media (max-width: 420px) {
+  .search-trigger .search-trigger-label {
+    display: none;
+  }
+  .search-trigger .MuiButton-startIcon {
+    margin-right: 0;
+  }
+}

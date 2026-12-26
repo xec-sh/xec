@@ -1,0 +1,1001 @@
+[
+  {
+    "type": "category",
+    "label": "Вступ",
+    "href": "/uk/docs/introduction",
+    "items": [
+      {
+        "type": "doc",
+        "id": "uk/introduction/what-is-xec",
+        "label": "Що таке Xec?"
+      },
+      {
+        "type": "doc",
+        "id": "uk/introduction/security-and-privacy",
+        "label": "Безпека та приватність"
+      },
+      {
+        "type": "doc",
+        "id": "uk/introduction/installation",
+        "label": "Встановлення"
+      },
+      {
+        "type": "doc",
+        "id": "uk/introduction/quick-start",
+        "label": "Швидкий старт"
+      },
+      {
+        "type": "doc",
+        "id": "uk/introduction/core-concepts",
+        "label": "Основні концепції"
+      },
+      {
+        "type": "doc",
+        "id": "uk/introduction/portable-scripts",
+        "label": "Портативні скрипти"
+      },
+      {
+        "type": "doc",
+        "id": "uk/introduction/when-to-use",
+        "label": "Коли використовувати Xec"
+      },
+      {
+        "type": "doc",
+        "id": "uk/introduction/comparison",
+        "label": "Порівняння з іншими інструментами"
+      },
+      {
+        "type": "doc",
+        "id": "uk/introduction/architecture",
+        "label": "Архітектура"
+      },
+      {
+        "type": "doc",
+        "id": "uk/introduction/philosophy",
+        "label": "Філософія та принципи проєктування"
+      },
+      {
+        "type": "doc",
+        "id": "uk/introduction/ecosystem",
+        "label": "Екосистема Xec"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Рушій виконання",
+    "href": "/uk/docs/core/execution-engine/overview",
+    "items": [
+      {
+        "type": "doc",
+        "id": "uk/core/execution-engine/template-literals",
+        "label": "API шаблонних літералів"
+      },
+      {
+        "type": "category",
+        "label": "Адаптери",
+        "items": [
+          {
+            "type": "doc",
+            "id": "uk/core/execution-engine/adapters/concept",
+            "label": "Концепція адаптерів"
+          },
+          {
+            "type": "doc",
+            "id": "uk/core/execution-engine/adapters/local-adapter",
+            "label": "LocalAdapter"
+          },
+          {
+            "type": "doc",
+            "id": "uk/core/execution-engine/adapters/ssh-adapter",
+            "label": "Адаптер SSH"
+          },
+          {
+            "type": "doc",
+            "id": "uk/core/execution-engine/adapters/docker-adapter",
+            "label": "Адаптер Docker"
+          },
+          {
+            "type": "doc",
+            "id": "uk/core/execution-engine/adapters/k8s-adapter",
+            "label": "Адаптер Kubernetes"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Можливості",
+        "items": [
+          {
+            "type": "doc",
+            "id": "uk/core/execution-engine/features/connection-pooling",
+            "label": "Пулінг з'єднань"
+          },
+          {
+            "type": "doc",
+            "id": "uk/core/execution-engine/features/error-handling",
+            "label": "Обробка помилок"
+          },
+          {
+            "type": "doc",
+            "id": "uk/core/execution-engine/features/streaming",
+            "label": "Потокова передача"
+          },
+          {
+            "type": "doc",
+            "id": "uk/core/execution-engine/features/file-operations",
+            "label": "Операції з файлами"
+          },
+          {
+            "type": "doc",
+            "id": "uk/core/execution-engine/features/port-forwarding",
+            "label": "Перенаправлення портів"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "API",
+        "items": [
+          {
+            "type": "doc",
+            "id": "uk/core/execution-engine/api/execution-api",
+            "label": "API виконання"
+          },
+          {
+            "type": "doc",
+            "id": "uk/core/execution-engine/api/chaining",
+            "label": "Ланцюжки викликів"
+          },
+          {
+            "type": "doc",
+            "id": "uk/core/execution-engine/api/composition",
+            "label": "Композиція"
+          },
+          {
+            "type": "doc",
+            "id": "uk/core/execution-engine/api/extensions",
+            "label": "Розширення Xec"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Продуктивність",
+        "items": [
+          {
+            "type": "doc",
+            "id": "uk/core/execution-engine/performance/optimization",
+            "label": "Оптимізація продуктивності"
+          },
+          {
+            "type": "doc",
+            "id": "uk/core/execution-engine/performance/connection-reuse",
+            "label": "Повторне використання з'єднань"
+          },
+          {
+            "type": "doc",
+            "id": "uk/core/execution-engine/performance/parallel-execution",
+            "label": "Паралельне виконання"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Бібліотека SSH",
+    "href": "/uk/docs/ssh/overview",
+    "items": [
+      {
+        "type": "doc",
+        "id": "uk/ssh/overview",
+        "label": "Бібліотека SSH"
+      },
+      {
+        "type": "doc",
+        "id": "uk/ssh/connections",
+        "label": "З'єднання та збої"
+      },
+      {
+        "type": "doc",
+        "id": "uk/ssh/channels-and-files",
+        "label": "Канали та файли"
+      },
+      {
+        "type": "doc",
+        "id": "uk/ssh/security",
+        "label": "Довіра та криптографія SSH"
+      },
+      {
+        "type": "doc",
+        "id": "uk/ssh/comparison",
+        "label": "Порівняння з ssh2"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Написання скриптів",
+    "items": [
+      {
+        "type": "category",
+        "label": "Основи",
+        "items": [
+          {
+            "type": "doc",
+            "id": "uk/scripting/basics/first-script",
+            "label": "Перший скрипт"
+          },
+          {
+            "type": "doc",
+            "id": "uk/scripting/basics/execution-context",
+            "label": "Контекст виконання скрипта"
+          },
+          {
+            "type": "doc",
+            "id": "uk/scripting/basics/command-execution",
+            "label": "Виконання команд"
+          },
+          {
+            "type": "doc",
+            "id": "uk/scripting/basics/typescript-setup",
+            "label": "Налаштування TypeScript"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Патерни",
+        "items": [
+          {
+            "type": "doc",
+            "id": "uk/scripting/patterns/error-handling",
+            "label": "Патерни обробки помилок"
+          },
+          {
+            "type": "doc",
+            "id": "uk/scripting/patterns/async-patterns",
+            "label": "Асинхронні патерни"
+          },
+          {
+            "type": "doc",
+            "id": "uk/scripting/patterns/streaming",
+            "label": "Патерни потокової передачі"
+          },
+          {
+            "type": "doc",
+            "id": "uk/scripting/patterns/chaining",
+            "label": "Патерни ланцюжків викликів"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Команди",
+    "href": "/uk/docs/commands/overview",
+    "items": [
+      {
+        "type": "doc",
+        "id": "uk/commands/cli-reference",
+        "label": "Довідник CLI"
+      },
+      {
+        "type": "doc",
+        "id": "uk/commands/error-codes",
+        "label": "Коди помилок"
+      },
+      {
+        "type": "category",
+        "label": "Вбудовані команди",
+        "items": [
+          {
+            "type": "doc",
+            "id": "uk/commands/built-in/completion",
+            "label": "completion"
+          },
+          {
+            "type": "doc",
+            "id": "uk/commands/built-in/config",
+            "label": "config"
+          },
+          {
+            "type": "doc",
+            "id": "uk/commands/built-in/copy",
+            "label": "copy"
+          },
+          {
+            "type": "doc",
+            "id": "uk/commands/built-in/docker",
+            "label": "docker"
+          },
+          {
+            "type": "doc",
+            "id": "uk/commands/built-in/doctor",
+            "label": "doctor"
+          },
+          {
+            "type": "doc",
+            "id": "uk/commands/built-in/forward",
+            "label": "forward"
+          },
+          {
+            "type": "doc",
+            "id": "uk/commands/built-in/in",
+            "label": "in"
+          },
+          {
+            "type": "doc",
+            "id": "uk/commands/built-in/on",
+            "label": "on"
+          },
+          {
+            "type": "doc",
+            "id": "uk/commands/built-in/logs",
+            "label": "logs"
+          },
+          {
+            "type": "doc",
+            "id": "uk/commands/built-in/new",
+            "label": "new"
+          },
+          {
+            "type": "doc",
+            "id": "uk/commands/built-in/watch",
+            "label": "watch"
+          },
+          {
+            "type": "doc",
+            "id": "uk/commands/built-in/run",
+            "label": "run"
+          },
+          {
+            "type": "doc",
+            "id": "uk/commands/built-in/secrets",
+            "label": "secrets"
+          },
+          {
+            "type": "doc",
+            "id": "uk/commands/built-in/inspect",
+            "label": "inspect"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Власні команди",
+        "items": [
+          {
+            "type": "doc",
+            "id": "uk/commands/custom/creating-commands",
+            "label": "Створення власних команд"
+          },
+          {
+            "type": "doc",
+            "id": "uk/commands/custom/command-structure",
+            "label": "Структура команди"
+          },
+          {
+            "type": "doc",
+            "id": "uk/commands/custom/command-testing",
+            "label": "Тестування команд"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Конфігурація",
+    "href": "/uk/docs/configuration/overview",
+    "items": [
+      {
+        "type": "doc",
+        "id": "uk/configuration/config-file",
+        "label": "Структура файлу конфігурації"
+      },
+      {
+        "type": "category",
+        "label": "Цілі",
+        "items": [
+          {
+            "type": "doc",
+            "id": "uk/configuration/targets/overview",
+            "label": "Огляд цілей"
+          },
+          {
+            "type": "doc",
+            "id": "uk/configuration/targets/ssh-targets",
+            "label": "Цілі SSH"
+          },
+          {
+            "type": "doc",
+            "id": "uk/configuration/targets/docker-targets",
+            "label": "Цілі Docker"
+          },
+          {
+            "type": "doc",
+            "id": "uk/configuration/targets/kubernetes-targets",
+            "label": "Цілі Kubernetes"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Завдання",
+        "items": [
+          {
+            "type": "doc",
+            "id": "uk/configuration/tasks/overview",
+            "label": "Огляд завдань"
+          },
+          {
+            "type": "doc",
+            "id": "uk/configuration/tasks/simple-tasks",
+            "label": "Завдання з командами та скриптами"
+          },
+          {
+            "type": "doc",
+            "id": "uk/configuration/tasks/multi-step-tasks",
+            "label": "Багатокрокові завдання"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Профілі",
+        "items": [
+          {
+            "type": "doc",
+            "id": "uk/configuration/profiles/overview",
+            "label": "Огляд профілів"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Змінні",
+        "items": [
+          {
+            "type": "doc",
+            "id": "uk/configuration/variables/overview",
+            "label": "Огляд змінних"
+          },
+          {
+            "type": "doc",
+            "id": "uk/configuration/variables/environment",
+            "label": "Змінні середовища"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Команди",
+        "items": [
+          {
+            "type": "doc",
+            "id": "uk/configuration/commands/defaults",
+            "label": "Параметри команд за замовчуванням"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Розширені налаштування",
+        "items": [
+          {
+            "type": "doc",
+            "id": "uk/configuration/advanced/validation",
+            "label": "Валідація конфігурації"
+          },
+          {
+            "type": "doc",
+            "id": "uk/configuration/advanced/best-practices",
+            "label": "Найкращі практики конфігурації"
+          },
+          {
+            "type": "doc",
+            "id": "uk/configuration/advanced/troubleshooting",
+            "label": "Усунення несправностей конфігурації"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Посібники",
+    "items": [
+      {
+        "type": "category",
+        "label": "Автоматизація",
+        "items": [
+          {
+            "type": "doc",
+            "id": "uk/guides/automation/workflow-design",
+            "label": "Проєктування робочого процесу проєкту"
+          },
+          {
+            "type": "doc",
+            "id": "uk/guides/automation/first-automation",
+            "label": "Ваша перша автоматизація Xec"
+          },
+          {
+            "type": "doc",
+            "id": "uk/guides/automation/ci-cd-pipelines",
+            "label": "Побудова пайплайнів CI/CD"
+          },
+          {
+            "type": "doc",
+            "id": "uk/guides/automation/deployment",
+            "label": "Автоматизація розгортання"
+          },
+          {
+            "type": "doc",
+            "id": "uk/guides/automation/testing",
+            "label": "Автоматизація тестування"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Інфраструктура",
+        "items": [
+          {
+            "type": "doc",
+            "id": "uk/guides/infrastructure/server-management",
+            "label": "Керування серверами"
+          },
+          {
+            "type": "doc",
+            "id": "uk/guides/infrastructure/container-orchestration",
+            "label": "Оркестрація контейнерів"
+          },
+          {
+            "type": "doc",
+            "id": "uk/guides/infrastructure/multi-environment",
+            "label": "Робота в різних середовищах"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Розробка",
+        "items": [
+          {
+            "type": "doc",
+            "id": "uk/guides/development/dev-environments",
+            "label": "Локальні середовища розробки"
+          },
+          {
+            "type": "doc",
+            "id": "uk/guides/development/debugging",
+            "label": "Методи налагодження"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Розширені налаштування",
+        "items": [
+          {
+            "type": "doc",
+            "id": "uk/guides/advanced/error-handling",
+            "label": "Обробка помилок"
+          },
+          {
+            "type": "doc",
+            "id": "uk/guides/advanced/security",
+            "label": "Найкращі практики безпеки"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Цілі",
+    "href": "/uk/docs/targets/overview",
+    "items": [
+      {
+        "type": "category",
+        "label": "Локальна ціль",
+        "items": [
+          {
+            "type": "doc",
+            "id": "uk/targets/local/overview",
+            "label": "Огляд локальної цілі"
+          },
+          {
+            "type": "doc",
+            "id": "uk/targets/local/shell-config",
+            "label": "Налаштування оболонки"
+          },
+          {
+            "type": "doc",
+            "id": "uk/targets/local/cross-platform",
+            "label": "Windows та кросплатформні скрипти"
+          },
+          {
+            "type": "doc",
+            "id": "uk/targets/local/troubleshooting",
+            "label": "Усунення несправностей локальної цілі"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "SSH",
+        "items": [
+          {
+            "type": "doc",
+            "id": "uk/targets/ssh/overview",
+            "label": "Огляд цілі SSH"
+          },
+          {
+            "type": "doc",
+            "id": "uk/targets/ssh/connection-config",
+            "label": "Налаштування з'єднання SSH"
+          },
+          {
+            "type": "doc",
+            "id": "uk/targets/ssh/authentication",
+            "label": "Автентифікація SSH"
+          },
+          {
+            "type": "doc",
+            "id": "uk/targets/ssh/sudo-security",
+            "label": "Безпечна обробка пароля sudo"
+          },
+          {
+            "type": "doc",
+            "id": "uk/targets/ssh/interactive-shell",
+            "label": "Інтерактивні оболонки SSH"
+          },
+          {
+            "type": "doc",
+            "id": "uk/targets/ssh/tunneling",
+            "label": "Тунелювання SSH"
+          },
+          {
+            "type": "doc",
+            "id": "uk/targets/ssh/batch-operations",
+            "label": "Пакетні операції SSH"
+          },
+          {
+            "type": "doc",
+            "id": "uk/targets/ssh/reliability",
+            "label": "Надійність та володіння SSH"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Docker",
+        "items": [
+          {
+            "type": "doc",
+            "id": "uk/targets/docker/overview",
+            "label": "Огляд цілі Docker"
+          },
+          {
+            "type": "doc",
+            "id": "uk/targets/docker/container-lifecycle",
+            "label": "Життєвий цикл контейнера Docker"
+          },
+          {
+            "type": "doc",
+            "id": "uk/targets/docker/compose-integration",
+            "label": "Інтеграція з Docker Compose"
+          },
+          {
+            "type": "doc",
+            "id": "uk/targets/docker/volume-management",
+            "label": "Керування томами Docker"
+          },
+          {
+            "type": "doc",
+            "id": "uk/targets/docker/networking",
+            "label": "Мережа в Docker"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Kubernetes",
+        "items": [
+          {
+            "type": "doc",
+            "id": "uk/targets/kubernetes/overview",
+            "label": "Огляд цілі Kubernetes"
+          },
+          {
+            "type": "doc",
+            "id": "uk/targets/kubernetes/pod-execution",
+            "label": "Виконання в подах"
+          },
+          {
+            "type": "doc",
+            "id": "uk/targets/kubernetes/multi-container",
+            "label": "Багатоконтейнерні поди"
+          },
+          {
+            "type": "doc",
+            "id": "uk/targets/kubernetes/port-forwarding",
+            "label": "Перенаправлення портів"
+          },
+          {
+            "type": "doc",
+            "id": "uk/targets/kubernetes/log-streaming",
+            "label": "Потокова передача логів"
+          },
+          {
+            "type": "doc",
+            "id": "uk/targets/kubernetes/file-operations",
+            "label": "Операції з файлами"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Рецепти",
+    "href": "/uk/docs/recipes",
+    "items": [
+      {
+        "type": "category",
+        "label": "Розгортання",
+        "items": [
+          {
+            "type": "doc",
+            "id": "uk/recipes/deployment/node-app-deploy",
+            "label": "Розгортання застосунку Node.js"
+          },
+          {
+            "type": "doc",
+            "id": "uk/recipes/deployment/static-site-deploy",
+            "label": "Розгортання статичного сайту"
+          },
+          {
+            "type": "doc",
+            "id": "uk/recipes/deployment/docker-deploy",
+            "label": "Розгортання контейнера Docker"
+          },
+          {
+            "type": "doc",
+            "id": "uk/recipes/deployment/k8s-deploy",
+            "label": "Розгортання в Kubernetes"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Обслуговування",
+        "items": [
+          {
+            "type": "doc",
+            "id": "uk/recipes/maintenance/log-aggregation",
+            "label": "Агрегація логів"
+          },
+          {
+            "type": "doc",
+            "id": "uk/recipes/maintenance/backup-restore",
+            "label": "Резервне копіювання та відновлення"
+          },
+          {
+            "type": "doc",
+            "id": "uk/recipes/maintenance/health-checks",
+            "label": "Моніторинг стану сервісів"
+          },
+          {
+            "type": "doc",
+            "id": "uk/recipes/maintenance/certificate-renewal",
+            "label": "Керування сертифікатами SSL"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Розробка",
+        "items": [
+          {
+            "type": "doc",
+            "id": "uk/recipes/development/database-setup",
+            "label": "Налаштування баз даних"
+          },
+          {
+            "type": "doc",
+            "id": "uk/recipes/development/api-mocking",
+            "label": "Мокування API"
+          },
+          {
+            "type": "doc",
+            "id": "uk/recipes/development/test-data",
+            "label": "Генерація тестових даних"
+          },
+          {
+            "type": "doc",
+            "id": "uk/recipes/development/hot-reload",
+            "label": "Робочі процеси розробки з гарячим перезавантаженням"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Інтеграція",
+        "items": [
+          {
+            "type": "doc",
+            "id": "uk/recipes/integration/github-actions",
+            "label": "Інтеграція з GitHub Actions"
+          },
+          {
+            "type": "doc",
+            "id": "uk/recipes/integration/gitlab-ci",
+            "label": "Рецепт інтеграції з GitLab CI"
+          },
+          {
+            "type": "doc",
+            "id": "uk/recipes/integration/jenkins",
+            "label": "Рецепт інтеграції з Jenkins"
+          },
+          {
+            "type": "doc",
+            "id": "uk/recipes/integration/aws-integration",
+            "label": "Рецепт інтеграції з AWS"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "doc",
+    "id": "uk/patterns/index",
+    "label": "Загальні патерни та найкращі практики"
+  },
+  {
+    "type": "doc",
+    "id": "uk/integrations/index",
+    "label": "Інтеграції"
+  },
+  {
+    "type": "category",
+    "label": "Бібліотека Ops",
+    "href": "/uk/docs/ops",
+    "items": [
+      {
+        "type": "doc",
+        "id": "uk/ops/deploy",
+        "label": "Рушій розгортання"
+      },
+      {
+        "type": "doc",
+        "id": "uk/ops/pipeline",
+        "label": "Рушій пайплайнів CI/CD"
+      },
+      {
+        "type": "doc",
+        "id": "uk/ops/workflow",
+        "label": "Рушій робочих процесів DAG"
+      },
+      {
+        "type": "doc",
+        "id": "uk/ops/health",
+        "label": "Фреймворк перевірки стану"
+      },
+      {
+        "type": "doc",
+        "id": "uk/ops/discovery",
+        "label": "Виявлення інфраструктури"
+      },
+      {
+        "type": "doc",
+        "id": "uk/ops/retry",
+        "label": "Політики повторних спроб"
+      },
+      {
+        "type": "doc",
+        "id": "uk/ops/release",
+        "label": "Верифіковані релізи пакетів"
+      },
+      {
+        "type": "doc",
+        "id": "uk/ops/config",
+        "label": "Керування конфігурацією"
+      },
+      {
+        "type": "doc",
+        "id": "uk/ops/secrets",
+        "label": "Керування секретами"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Бібліотека Kit",
+    "href": "/uk/docs/kit",
+    "items": [
+      {
+        "type": "doc",
+        "id": "uk/kit/prompts",
+        "label": "Інтерактивні запити"
+      },
+      {
+        "type": "doc",
+        "id": "uk/kit/components",
+        "label": "Компоненти"
+      },
+      {
+        "type": "doc",
+        "id": "uk/kit/table",
+        "label": "Таблиці"
+      },
+      {
+        "type": "doc",
+        "id": "uk/kit/theming",
+        "label": "Кольори та теми оформлення"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Міграція",
+    "items": [
+      {
+        "type": "doc",
+        "id": "uk/migration/from-npm-scripts",
+        "label": "Міграція зі скриптів npm"
+      },
+      {
+        "type": "doc",
+        "id": "uk/migration/from-make",
+        "label": "Міграція з Make"
+      },
+      {
+        "type": "doc",
+        "id": "uk/migration/from-gulp-grunt",
+        "label": "Міграція з Gulp/Grunt"
+      },
+      {
+        "type": "doc",
+        "id": "uk/migration/from-shell-scripts",
+        "label": "Міграція зі shell-скриптів"
+      },
+      {
+        "type": "doc",
+        "id": "uk/migration/from-zx",
+        "label": "Міграція з zx/shelljs"
+      },
+      {
+        "type": "doc",
+        "id": "uk/migration/from-webpack",
+        "label": "Міграція зі скриптів збірки Webpack"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Довідник API",
+    "href": "/uk/docs/api",
+    "items": [
+      {
+        "type": "doc",
+        "id": "uk/api/execution-engine",
+        "label": "API рушія виконання"
+      },
+      {
+        "type": "doc",
+        "id": "uk/api/process-promise",
+        "label": "API ProcessPromise"
+      },
+      {
+        "type": "doc",
+        "id": "uk/api/types",
+        "label": "Визначення типів"
+      }
+    ]
+  }
+]

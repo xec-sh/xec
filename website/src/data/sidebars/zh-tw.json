@@ -1,0 +1,1001 @@
+[
+  {
+    "type": "category",
+    "label": "簡介",
+    "href": "/zh-tw/docs/introduction",
+    "items": [
+      {
+        "type": "doc",
+        "id": "zh-tw/introduction/what-is-xec",
+        "label": "什麼是 Xec？"
+      },
+      {
+        "type": "doc",
+        "id": "zh-tw/introduction/security-and-privacy",
+        "label": "安全性與隱私"
+      },
+      {
+        "type": "doc",
+        "id": "zh-tw/introduction/installation",
+        "label": "安裝"
+      },
+      {
+        "type": "doc",
+        "id": "zh-tw/introduction/quick-start",
+        "label": "快速入門"
+      },
+      {
+        "type": "doc",
+        "id": "zh-tw/introduction/core-concepts",
+        "label": "核心概念"
+      },
+      {
+        "type": "doc",
+        "id": "zh-tw/introduction/portable-scripts",
+        "label": "可移植腳本"
+      },
+      {
+        "type": "doc",
+        "id": "zh-tw/introduction/when-to-use",
+        "label": "何時使用 Xec"
+      },
+      {
+        "type": "doc",
+        "id": "zh-tw/introduction/comparison",
+        "label": "與其他工具的比較"
+      },
+      {
+        "type": "doc",
+        "id": "zh-tw/introduction/architecture",
+        "label": "架構"
+      },
+      {
+        "type": "doc",
+        "id": "zh-tw/introduction/philosophy",
+        "label": "理念與設計原則"
+      },
+      {
+        "type": "doc",
+        "id": "zh-tw/introduction/ecosystem",
+        "label": "Xec 生態系"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "執行引擎",
+    "href": "/zh-tw/docs/core/execution-engine/overview",
+    "items": [
+      {
+        "type": "doc",
+        "id": "zh-tw/core/execution-engine/template-literals",
+        "label": "樣板字面值 API"
+      },
+      {
+        "type": "category",
+        "label": "轉接器",
+        "items": [
+          {
+            "type": "doc",
+            "id": "zh-tw/core/execution-engine/adapters/concept",
+            "label": "轉接器概念"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/core/execution-engine/adapters/local-adapter",
+            "label": "LocalAdapter"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/core/execution-engine/adapters/ssh-adapter",
+            "label": "SSH 轉接器"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/core/execution-engine/adapters/docker-adapter",
+            "label": "Docker 轉接器"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/core/execution-engine/adapters/k8s-adapter",
+            "label": "Kubernetes 轉接器"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "功能",
+        "items": [
+          {
+            "type": "doc",
+            "id": "zh-tw/core/execution-engine/features/connection-pooling",
+            "label": "連線集區"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/core/execution-engine/features/error-handling",
+            "label": "錯誤處理"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/core/execution-engine/features/streaming",
+            "label": "串流"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/core/execution-engine/features/file-operations",
+            "label": "檔案操作"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/core/execution-engine/features/port-forwarding",
+            "label": "連接埠轉發"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "API",
+        "items": [
+          {
+            "type": "doc",
+            "id": "zh-tw/core/execution-engine/api/execution-api",
+            "label": "執行 API"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/core/execution-engine/api/chaining",
+            "label": "鏈式呼叫"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/core/execution-engine/api/composition",
+            "label": "組合"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/core/execution-engine/api/extensions",
+            "label": "擴充 Xec"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "效能",
+        "items": [
+          {
+            "type": "doc",
+            "id": "zh-tw/core/execution-engine/performance/optimization",
+            "label": "效能最佳化"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/core/execution-engine/performance/connection-reuse",
+            "label": "連線重複使用"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/core/execution-engine/performance/parallel-execution",
+            "label": "平行執行"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "SSH 函式庫",
+    "href": "/zh-tw/docs/ssh/overview",
+    "items": [
+      {
+        "type": "doc",
+        "id": "zh-tw/ssh/overview",
+        "label": "SSH 函式庫"
+      },
+      {
+        "type": "doc",
+        "id": "zh-tw/ssh/connections",
+        "label": "連線與失敗處理"
+      },
+      {
+        "type": "doc",
+        "id": "zh-tw/ssh/channels-and-files",
+        "label": "通道與檔案"
+      },
+      {
+        "type": "doc",
+        "id": "zh-tw/ssh/security",
+        "label": "SSH 信任與密碼學"
+      },
+      {
+        "type": "doc",
+        "id": "zh-tw/ssh/comparison",
+        "label": "與 ssh2 的比較"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "腳本撰寫",
+    "items": [
+      {
+        "type": "category",
+        "label": "基礎",
+        "items": [
+          {
+            "type": "doc",
+            "id": "zh-tw/scripting/basics/first-script",
+            "label": "第一個腳本"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/scripting/basics/execution-context",
+            "label": "腳本執行上下文"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/scripting/basics/command-execution",
+            "label": "命令執行"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/scripting/basics/typescript-setup",
+            "label": "TypeScript 設定"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "模式",
+        "items": [
+          {
+            "type": "doc",
+            "id": "zh-tw/scripting/patterns/error-handling",
+            "label": "錯誤處理模式"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/scripting/patterns/async-patterns",
+            "label": "非同步模式"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/scripting/patterns/streaming",
+            "label": "串流模式"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/scripting/patterns/chaining",
+            "label": "鏈式呼叫模式"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "命令",
+    "href": "/zh-tw/docs/commands/overview",
+    "items": [
+      {
+        "type": "doc",
+        "id": "zh-tw/commands/cli-reference",
+        "label": "CLI 參考"
+      },
+      {
+        "type": "doc",
+        "id": "zh-tw/commands/error-codes",
+        "label": "錯誤碼"
+      },
+      {
+        "type": "category",
+        "label": "內建命令",
+        "items": [
+          {
+            "type": "doc",
+            "id": "zh-tw/commands/built-in/completion",
+            "label": "completion"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/commands/built-in/config",
+            "label": "config"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/commands/built-in/copy",
+            "label": "copy"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/commands/built-in/docker",
+            "label": "docker"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/commands/built-in/doctor",
+            "label": "doctor"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/commands/built-in/forward",
+            "label": "forward"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/commands/built-in/in",
+            "label": "in"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/commands/built-in/on",
+            "label": "on"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/commands/built-in/logs",
+            "label": "logs"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/commands/built-in/new",
+            "label": "new"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/commands/built-in/watch",
+            "label": "watch"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/commands/built-in/run",
+            "label": "run"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/commands/built-in/secrets",
+            "label": "secrets"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/commands/built-in/inspect",
+            "label": "inspect"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "自訂命令",
+        "items": [
+          {
+            "type": "doc",
+            "id": "zh-tw/commands/custom/creating-commands",
+            "label": "建立自訂命令"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/commands/custom/command-structure",
+            "label": "命令結構"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/commands/custom/command-testing",
+            "label": "命令測試"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "設定",
+    "href": "/zh-tw/docs/configuration/overview",
+    "items": [
+      {
+        "type": "doc",
+        "id": "zh-tw/configuration/config-file",
+        "label": "設定檔案結構"
+      },
+      {
+        "type": "category",
+        "label": "目標",
+        "items": [
+          {
+            "type": "doc",
+            "id": "zh-tw/configuration/targets/overview",
+            "label": "目標概觀"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/configuration/targets/ssh-targets",
+            "label": "SSH 目標"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/configuration/targets/docker-targets",
+            "label": "Docker 目標"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/configuration/targets/kubernetes-targets",
+            "label": "Kubernetes 目標"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "任務",
+        "items": [
+          {
+            "type": "doc",
+            "id": "zh-tw/configuration/tasks/overview",
+            "label": "任務概觀"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/configuration/tasks/simple-tasks",
+            "label": "命令與腳本任務"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/configuration/tasks/multi-step-tasks",
+            "label": "多步驟任務"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "設定檔",
+        "items": [
+          {
+            "type": "doc",
+            "id": "zh-tw/configuration/profiles/overview",
+            "label": "設定檔概觀"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "變數",
+        "items": [
+          {
+            "type": "doc",
+            "id": "zh-tw/configuration/variables/overview",
+            "label": "變數概觀"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/configuration/variables/environment",
+            "label": "環境變數"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "命令",
+        "items": [
+          {
+            "type": "doc",
+            "id": "zh-tw/configuration/commands/defaults",
+            "label": "命令預設值"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "進階",
+        "items": [
+          {
+            "type": "doc",
+            "id": "zh-tw/configuration/advanced/validation",
+            "label": "設定驗證"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/configuration/advanced/best-practices",
+            "label": "設定最佳實踐"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/configuration/advanced/troubleshooting",
+            "label": "設定疑難排解"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "指南",
+    "items": [
+      {
+        "type": "category",
+        "label": "自動化",
+        "items": [
+          {
+            "type": "doc",
+            "id": "zh-tw/guides/automation/workflow-design",
+            "label": "設計專案工作流程"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/guides/automation/first-automation",
+            "label": "您的第一個 Xec 自動化"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/guides/automation/ci-cd-pipelines",
+            "label": "建置 CI/CD 管線"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/guides/automation/deployment",
+            "label": "部署自動化"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/guides/automation/testing",
+            "label": "測試自動化"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "基礎設施",
+        "items": [
+          {
+            "type": "doc",
+            "id": "zh-tw/guides/infrastructure/server-management",
+            "label": "伺服器管理"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/guides/infrastructure/container-orchestration",
+            "label": "容器編排"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/guides/infrastructure/multi-environment",
+            "label": "跨環境運作"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "開發",
+        "items": [
+          {
+            "type": "doc",
+            "id": "zh-tw/guides/development/dev-environments",
+            "label": "本機開發環境"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/guides/development/debugging",
+            "label": "除錯技巧"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "進階",
+        "items": [
+          {
+            "type": "doc",
+            "id": "zh-tw/guides/advanced/error-handling",
+            "label": "錯誤處理"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/guides/advanced/security",
+            "label": "安全性最佳實踐"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "目標",
+    "href": "/zh-tw/docs/targets/overview",
+    "items": [
+      {
+        "type": "category",
+        "label": "本機",
+        "items": [
+          {
+            "type": "doc",
+            "id": "zh-tw/targets/local/overview",
+            "label": "本機目標概觀"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/targets/local/shell-config",
+            "label": "Shell 設定"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/targets/local/cross-platform",
+            "label": "Windows 與跨平台腳本"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/targets/local/troubleshooting",
+            "label": "本機目標疑難排解"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "SSH",
+        "items": [
+          {
+            "type": "doc",
+            "id": "zh-tw/targets/ssh/overview",
+            "label": "SSH 目標概觀"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/targets/ssh/connection-config",
+            "label": "SSH 連線設定"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/targets/ssh/authentication",
+            "label": "SSH 身分驗證"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/targets/ssh/sudo-security",
+            "label": "安全處理 Sudo 密碼"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/targets/ssh/interactive-shell",
+            "label": "互動式 SSH Shell"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/targets/ssh/tunneling",
+            "label": "SSH 隧道"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/targets/ssh/batch-operations",
+            "label": "SSH 批次操作"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/targets/ssh/reliability",
+            "label": "SSH 可靠性與所有權"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Docker",
+        "items": [
+          {
+            "type": "doc",
+            "id": "zh-tw/targets/docker/overview",
+            "label": "Docker 目標概觀"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/targets/docker/container-lifecycle",
+            "label": "Docker 容器生命週期"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/targets/docker/compose-integration",
+            "label": "Docker Compose 整合"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/targets/docker/volume-management",
+            "label": "Docker 磁碟區管理"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/targets/docker/networking",
+            "label": "Docker 網路"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Kubernetes",
+        "items": [
+          {
+            "type": "doc",
+            "id": "zh-tw/targets/kubernetes/overview",
+            "label": "Kubernetes 目標概觀"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/targets/kubernetes/pod-execution",
+            "label": "Pod 執行"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/targets/kubernetes/multi-container",
+            "label": "多容器 Pod"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/targets/kubernetes/port-forwarding",
+            "label": "連接埠轉發"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/targets/kubernetes/log-streaming",
+            "label": "日誌串流"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/targets/kubernetes/file-operations",
+            "label": "檔案操作"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "實用範例",
+    "href": "/zh-tw/docs/recipes",
+    "items": [
+      {
+        "type": "category",
+        "label": "部署",
+        "items": [
+          {
+            "type": "doc",
+            "id": "zh-tw/recipes/deployment/node-app-deploy",
+            "label": "Node.js 應用程式部署"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/recipes/deployment/static-site-deploy",
+            "label": "靜態網站部署"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/recipes/deployment/docker-deploy",
+            "label": "Docker 容器部署"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/recipes/deployment/k8s-deploy",
+            "label": "Kubernetes 部署"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "維護",
+        "items": [
+          {
+            "type": "doc",
+            "id": "zh-tw/recipes/maintenance/log-aggregation",
+            "label": "日誌彙整"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/recipes/maintenance/backup-restore",
+            "label": "備份與還原"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/recipes/maintenance/health-checks",
+            "label": "服務健康監控"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/recipes/maintenance/certificate-renewal",
+            "label": "SSL 憑證管理"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "開發",
+        "items": [
+          {
+            "type": "doc",
+            "id": "zh-tw/recipes/development/database-setup",
+            "label": "資料庫設定"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/recipes/development/api-mocking",
+            "label": "API 模擬"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/recipes/development/test-data",
+            "label": "測試資料產生"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/recipes/development/hot-reload",
+            "label": "熱重載開發工作流程"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "整合",
+        "items": [
+          {
+            "type": "doc",
+            "id": "zh-tw/recipes/integration/github-actions",
+            "label": "GitHub Actions 整合"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/recipes/integration/gitlab-ci",
+            "label": "GitLab CI 整合範例"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/recipes/integration/jenkins",
+            "label": "Jenkins 整合範例"
+          },
+          {
+            "type": "doc",
+            "id": "zh-tw/recipes/integration/aws-integration",
+            "label": "AWS 整合範例"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "doc",
+    "id": "zh-tw/patterns/index",
+    "label": "常見模式與最佳實踐"
+  },
+  {
+    "type": "doc",
+    "id": "zh-tw/integrations/index",
+    "label": "整合項目"
+  },
+  {
+    "type": "category",
+    "label": "Ops 函式庫",
+    "href": "/zh-tw/docs/ops",
+    "items": [
+      {
+        "type": "doc",
+        "id": "zh-tw/ops/deploy",
+        "label": "部署引擎"
+      },
+      {
+        "type": "doc",
+        "id": "zh-tw/ops/pipeline",
+        "label": "CI/CD 管線引擎"
+      },
+      {
+        "type": "doc",
+        "id": "zh-tw/ops/workflow",
+        "label": "DAG 工作流程引擎"
+      },
+      {
+        "type": "doc",
+        "id": "zh-tw/ops/health",
+        "label": "健康檢查架構"
+      },
+      {
+        "type": "doc",
+        "id": "zh-tw/ops/discovery",
+        "label": "基礎設施探索"
+      },
+      {
+        "type": "doc",
+        "id": "zh-tw/ops/retry",
+        "label": "重試原則"
+      },
+      {
+        "type": "doc",
+        "id": "zh-tw/ops/release",
+        "label": "已驗證的套件發佈"
+      },
+      {
+        "type": "doc",
+        "id": "zh-tw/ops/config",
+        "label": "設定管理"
+      },
+      {
+        "type": "doc",
+        "id": "zh-tw/ops/secrets",
+        "label": "密鑰管理"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Kit 函式庫",
+    "href": "/zh-tw/docs/kit",
+    "items": [
+      {
+        "type": "doc",
+        "id": "zh-tw/kit/prompts",
+        "label": "互動提示"
+      },
+      {
+        "type": "doc",
+        "id": "zh-tw/kit/components",
+        "label": "元件"
+      },
+      {
+        "type": "doc",
+        "id": "zh-tw/kit/table",
+        "label": "表格"
+      },
+      {
+        "type": "doc",
+        "id": "zh-tw/kit/theming",
+        "label": "色彩與佈景主題"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "遷移",
+    "items": [
+      {
+        "type": "doc",
+        "id": "zh-tw/migration/from-npm-scripts",
+        "label": "從 npm 腳本遷移"
+      },
+      {
+        "type": "doc",
+        "id": "zh-tw/migration/from-make",
+        "label": "從 Make 遷移"
+      },
+      {
+        "type": "doc",
+        "id": "zh-tw/migration/from-gulp-grunt",
+        "label": "從 Gulp/Grunt 遷移"
+      },
+      {
+        "type": "doc",
+        "id": "zh-tw/migration/from-shell-scripts",
+        "label": "從 Shell 腳本遷移"
+      },
+      {
+        "type": "doc",
+        "id": "zh-tw/migration/from-zx",
+        "label": "從 zx/shelljs 遷移"
+      },
+      {
+        "type": "doc",
+        "id": "zh-tw/migration/from-webpack",
+        "label": "從 Webpack 建置腳本遷移"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "API 參考",
+    "href": "/zh-tw/docs/api",
+    "items": [
+      {
+        "type": "doc",
+        "id": "zh-tw/api/execution-engine",
+        "label": "執行引擎 API"
+      },
+      {
+        "type": "doc",
+        "id": "zh-tw/api/process-promise",
+        "label": "ProcessPromise API"
+      },
+      {
+        "type": "doc",
+        "id": "zh-tw/api/types",
+        "label": "型別定義"
+      }
+    ]
+  }
+]

@@ -1,0 +1,569 @@
+---
+title: "명령어 실행"
+description: "Xec 스크립트에서의 템플릿 리터럴 명령어 실행"
+slug: "/ko/docs/scripting/basics/command-execution"
+locale: "ko"
+canonicalId: "scripting/basics/command-execution"
+canonicalSha256: "1f18202d28104d00"
+---
+
+# 템플릿 리터럴을 이용한 명령어 실행 {#command-execution-with-template-literals}
+
+Xec의 핵심은 명령어 실행을 위한 템플릿 리터럴 구문입니다. 이 가이드는 `$` 템플릿 리터럴을 사용하여 명령어를 실행하는 방법을 다룹니다.
+
+## 기본 구문 {#basic-syntax}
+
+`$` 함수는 JavaScript 템플릿 리터럴을 사용하여 셸 명령어를 실행합니다:
+
+```javascript
+import { $ } from '@xec-sh/core';
+
+// Simple command
+await $`echo "Hello, World!"`;
+
+// With variables
+const name = 'Alice';
+await $`echo "Hello, ${name}!"`;
+
+// Multi-line commands
+await $`
+  echo "Line 1"
+  echo "Line 2"
+  echo "Line 3"
+`;
+```
+
+## ProcessPromise API {#processpromise-api}
+
+모든 명령어는 풍부한 기능을 갖춘 `ProcessPromise`를 반환합니다:
+
+```javascript
+const promise = $`ls -la`;
+
+// ProcessPromise methods (chainable)
+promise
+  .quiet()        // Suppress stdout/stderr
+  .nothrow()      // Don't throw on non-zero exit
+  .timeout(5000)  // Set timeout in milliseconds
+  .cwd('/tmp')    // Set working directory
+  .env({KEY: 'value'}) // Set environment variables
+  .pipe(process.stdout)   // Pipe output to stream
+
+// stdin is a property, not a method — write to it directly
+promise.stdin.end('input');
+
+// Await for result
+const result = await promise;
+```
+
+## 출력 다루기 {#working-with-output}
+
+### 출력 캡처 {#capturing-output}
+
+```javascript
+// Get stdout as a trimmed string
+const files = await $`ls`.text();
+console.log(files);
+
+// Access all properties
+const result = await $`echo "test"`;
+console.log(result.stdout);    // 'test\n'
+console.log(result.stderr);    // ''
+console.log(result.exitCode);  // 0
+console.log(result.signal);    // undefined
+console.log(result.duration);  // execution time in ms
+```
+
+### 출력 스트리밍 {#streaming-output}
+
+```javascript
+// Stream to stdout in real-time
+await $`npm install`.pipe(process.stdout);
+
+// Stream to file
+import { createWriteStream } from 'fs';
+const logFile = createWriteStream('output.log');
+await $`npm test`.pipe(logFile);
+
+// Stream stderr separately
+await $`npm build`
+  .pipe(process.stdout)
+  .stderr(process.stderr);
+```
+
+### 조용한 모드와 상세 모드 {#quiet-and-verbose-modes}
+
+```javascript
+// Quiet mode - suppress all output
+await $`npm install`.quiet();
+
+// Verbose mode - show each command before it runs. Unlike `.quiet()`, this
+// is a setting on the engine, not something chained onto one command.
+$.verbose = true;
+await $`rm -rf node_modules`;
+// Output: $ rm -rf node_modules
+
+// Combine with quiet to see the command but not its output
+await $`npm test`.quiet();
+```
+
+## 오류 처리 {#error-handling}
+
+### 기본 동작 {#default-behavior}
+
+기본적으로 명령어는 종료 코드가 0이 아닐 때 예외를 발생시킵니다:
+
+```javascript
+import { CommandError } from '@xec-sh/core';
+
+try {
+  await $`exit 1`;
+} catch (error) {
+  if (!(error instanceof CommandError)) throw error;
+  console.error('Command failed:', error.message);
+  console.error('Exit code:', error.exitCode);
+  console.error('Stderr:', error.stderr);
+}
+```
+
+### 비예외(Non-Throwing) 모드 {#non-throwing-mode}
+
+오류를 수동으로 처리하려면 `.nothrow()`를 사용하세요:
+
+```javascript
+const result = await $`exit 1`.nothrow();
+
+if (result.exitCode !== 0) {
+  console.log('Command failed with exit code:', result.exitCode);
+} else {
+  console.log('Command succeeded');
+}
+
+// Or use the ok property (true only when exitCode is 0 and no signal fired)
+if (!result.ok) {
+  console.error('Failed:', result.cause);
+}
+```
+
+### 재시도 로직 {#retry-logic}
+
+```javascript
+import { retry } from '@xec-sh/ops';
+
+// A fresh command is created for each attempt. Re-awaiting one ProcessPromise
+// returns its existing result and does not execute the command again.
+const result = await retry(
+  () => $`curl --fail https://api.example.com/health`,
+  { maxAttempts: 3, initialDelay: 1000 },
+);
+```
+
+반복해도 안전한 작업만 재시도하세요. 알 수 없는 원격 결과는 명령어에 아무런 효과가 없었음을 증명하지 않습니다.
+
+## 환경 변수 및 작업 디렉터리 {#environment-and-working-directory}
+
+### 환경 변수 설정 {#setting-environment-variables}
+
+```javascript
+// Set single variable
+await $`echo $MY_VAR`.env({ MY_VAR: 'test' });
+
+// Merge with existing environment
+await $`node script.js`.env({
+  ...process.env,
+  NODE_ENV: 'production',
+  API_KEY: 'secret'
+});
+
+// Using environment in template
+const apiKey = 'secret123';
+await $`curl -H "Authorization: ${apiKey}" https://api.example.com`;
+```
+
+### 작업 디렉터리 {#working-directory}
+
+```javascript
+// Change working directory
+await $`npm install`.cwd('/path/to/project');
+
+// Chain multiple operations
+await $`pwd`.cwd('/tmp');  // Outputs: /tmp
+
+// Use with relative paths
+const projectDir = './my-project';
+await $`npm test`.cwd(projectDir);
+```
+
+## 입출력 리다이렉션 {#inputoutput-redirection}
+
+### 입력 제공하기 {#providing-input}
+
+`stdin`은 메서드가 아니라 쓰기 가능한 스트림(writable stream) 속성입니다. 명령어가 시작되기 전에도 쓸 수 있으며, 쓰기 내용은 버퍼링되었다가 프로세스가 생성(spawn)되면 전달됩니다.
+
+```javascript
+// Provide stdin as a string
+const cat = $`cat`;
+cat.stdin.end('Hello from stdin\n');
+await cat;
+
+// Pipe from a file
+import { createReadStream } from 'fs';
+const sort = $`sort`;
+createReadStream('input.txt').pipe(sort.stdin);
+await sort;
+
+// Interactive input — inherit the parent's stdio wholesale
+await $`npm init`.interactive();
+```
+
+### 출력 리다이렉션 {#output-redirection}
+
+```javascript
+// Redirect to file (shell style)
+await $`echo "test" > output.txt`;
+
+// Programmatic redirection
+import { createWriteStream } from 'fs';
+const outFile = createWriteStream('output.txt');
+await $`ls -la`.pipe(outFile);
+
+// Append to file
+await $`echo "append" >> output.txt`;
+```
+
+## 파이프와 체인 {#pipes-and-chains}
+
+### 셸 파이프 {#shell-pipes}
+
+```javascript
+// Using shell pipe operator
+await $`cat file.txt | grep "pattern" | wc -l`;
+
+// Multiple pipes
+await $`ps aux | grep node | awk '{print $2}'`;
+```
+
+### 프로그래밍 방식 파이프 {#programmatic-pipes}
+
+```javascript
+// Pipe between commands
+await $`ls`.pipe($`grep ".js"`);
+
+// Process output before piping
+const processed = await $`cat data.json`.json();
+await $`echo ${JSON.stringify(processed)} | jq '.'`;
+```
+
+## 타임아웃 처리 {#timeout-handling}
+
+```javascript
+// Set timeout in milliseconds
+try {
+  await $`sleep 10`.timeout(5000);
+} catch (error) {
+  console.error('Command timed out after 5 seconds');
+}
+
+// With custom timeout error handling
+const result = await $`long-running-command`
+  .timeout(30000)
+  .nothrow();
+
+if (!result.ok) {
+  console.log(`Command did not finish: ${result.cause}`);
+}
+```
+
+시그널을 받은 프로세스는 절대 `ok`가 아니며, `exitCode`는 시그널 번호 n에 대해 `128+n`이 됩니다. `result.signal`은 시그널이 직접적인 자식 프로세스에 도달했을 때(예: `.kill('SIGTERM')` 이후) 설정됩니다. 대신 래퍼 셸이 시그널을 흡수하면 `signal`이 비어 있을 수 있고 종료 코드와 `cause`만이 무슨 일이 있었는지 알려주므로 `signal`이 아니라 `.ok`/`.cause`를 기준으로 분기하세요.
+
+## 셸 기능 {#shell-features}
+
+### 변수 확장 {#variable-expansion}
+
+```javascript
+// Shell variable expansion — $HOME passes through to the shell untouched.
+// ${...} inside the template is JavaScript interpolation, not shell syntax,
+// so `echo ${HOME}` would be a ReferenceError unless HOME is a JS variable.
+await $`echo $HOME`;
+await $`echo $HOME/Documents`;
+
+// JavaScript variable in command
+const dir = '/tmp';
+await $`cd ${dir} && ls`;
+```
+
+### 글로빙 {#globbing}
+
+```javascript
+// Shell globbing
+await $`rm *.tmp`;
+await $`ls **/*.js`;
+
+// Escape globbing when needed
+const filename = 'file[1].txt';
+await $`cat ${filename}`;  // May not work as expected
+await $`cat "${filename}"`; // Properly escaped
+```
+
+### 명령어 치환 {#command-substitution}
+
+```javascript
+// Using command substitution
+await $`echo "Current date: $(date)"`;
+
+// JavaScript alternative
+const date = await $`date`.text();
+await $`echo "Current date: ${date}"`;
+```
+
+## 고급 패턴 {#advanced-patterns}
+
+### 조건부 실행 {#conditional-execution}
+
+```javascript
+// Shell conditional operators
+await $`test -f file.txt && echo "File exists"`;
+await $`test -d dir || mkdir dir`;
+
+// JavaScript conditionals
+const fileExists = await $`test -f file.txt`.nothrow();
+if (fileExists.exitCode === 0) {
+  await $`cat file.txt`;
+} else {
+  await $`touch file.txt`;
+}
+```
+
+### 백그라운드 프로세스 {#background-processes}
+
+```javascript
+// Start background process (returns immediately)
+const server = $`npm run server`;
+
+// Do other work
+await $`npm test`;
+
+// Wait for background process
+await server;
+
+// Or kill it
+server.kill('SIGTERM');
+```
+
+### 프로세스 그룹 {#process-groups}
+
+```javascript
+// Execute multiple commands in sequence, echoing each one first
+$.verbose = true;
+
+async function buildProject() {
+  const steps = [
+    $`npm install`,
+    $`npm run lint`,
+    $`npm run test`,
+    $`npm run build`
+  ];
+  
+  for (const step of steps) {
+    await step;
+  }
+}
+
+// Execute in parallel
+async function parallelTasks() {
+  const results = await Promise.all([
+    $`npm run test:unit`,
+    $`npm run test:integration`,
+    $`npm run test:e2e`
+  ]);
+  
+  results.forEach((result, i) => {
+    console.log(`Task ${i}: Exit code ${result.exitCode}`);
+  });
+}
+```
+
+## 플랫폼 차이 {#platform-differences}
+
+### 크로스 플랫폼 명령어 {#cross-platform-commands}
+
+```javascript
+import { platform } from 'os';
+
+// Platform-specific commands
+if (platform() === 'win32') {
+  await $`dir`;
+} else {
+  await $`ls`;
+}
+
+// Use cross-platform alternatives
+await $`node -e "console.log(process.cwd())"`;  // Instead of pwd
+await $`node -e "console.log(os.homedir())"`; // Instead of echo $HOME
+```
+
+### 셸 선택 {#shell-selection}
+
+```javascript
+// Xec defaults to /bin/sh on Unix and cmd.exe on Windows — the same default
+// Node's child_process.spawn({ shell: true }) uses. Setting process.env.SHELL
+// has no effect on which shell actually runs the command.
+
+// Force a specific shell (advanced)
+await $`echo $BASH_VERSION`.shell('/bin/bash');
+```
+
+## 성능 최적화 {#performance-optimization}
+
+### 명령어 배칭 {#command-batching}
+
+```javascript
+// Inefficient - multiple shell invocations
+await $`mkdir -p dir1`;
+await $`mkdir -p dir2`;
+await $`mkdir -p dir3`;
+
+// Efficient - single shell invocation
+await $`mkdir -p dir1 dir2 dir3`;
+
+// Or use shell features
+await $`
+  mkdir -p dir1
+  mkdir -p dir2
+  mkdir -p dir3
+`;
+```
+
+### 출력 버퍼링 {#output-buffering}
+
+```javascript
+// For large outputs, stream instead of buffering
+// Bad for large files
+const hugeFile = await $`cat very-large-file.txt`;
+
+// Good - stream processing
+await $`cat very-large-file.txt`.pipe(process.stdout);
+
+// Or process line by line as the command runs
+for await (const line of $`cat very-large-file.txt`) {
+  // Process each line
+}
+```
+
+## 보안 고려 사항 {#security-considerations}
+
+### 명령어 인젝션 방지 {#command-injection-prevention}
+
+템플릿 보간은 전달된 모든 값을 이스케이프하므로 기본적으로 안전하며 별도의 이스케이프 라이브러리가 필요하지 않습니다:
+
+```javascript
+// SAFE - interpolated values are quoted as a single argument, not parsed
+// by the shell. This prints the literal string "; rm -rf /"; it does not
+// run it.
+const userInput = '; rm -rf /';
+await $`echo ${userInput}`;
+```
+
+`` $`...` ``나 `$.run(...)`에 배열을 전달하는 것은 이스케이프 메커니즘이 아니라 미리 조립된 세그먼트들로 전체 명령어를 제공하는 방식이며, 배열 요소들은 이스케이프 없이 명령줄에 이어 붙여집니다. 따라서 신뢰할 수 없는 입력을 배열에 보간하는 것은 문자열을 수동으로 조립하는 것만큼이나 위험합니다:
+
+```javascript
+const userInput = '; printf injected';
+// Unsafe: $.exec('echo ' + userInput) would execute injected shell syntax.
+// Use tagged interpolation below instead:
+await $`echo ${userInput}`;
+```
+
+전적으로 신뢰할 수 없는 조각들로 `argv`를 조립해야 한다면 따옴표 처리에 의존하지 말고 셸을 완전히 우회하세요:
+
+```javascript
+const userInput = '; printf injected';
+// SAFE - no shell is involved, so there is nothing to inject into
+await $.execute({ command: 'echo', args: [userInput], shell: false });
+```
+
+### 민감한 데이터 {#sensitive-data}
+
+```javascript
+// quiet controls output, not authorization or visibility in the process table
+const password = 'secret123';
+await $`mysql -u root -p${password}`.quiet();  // Avoid passing real secrets as CLI arguments
+
+// Use environment variables for secrets
+await $`mysql -u root`.env({ MYSQL_PWD: password });
+```
+
+## 전체 예제 {#complete-example}
+
+다양한 명령어 실행 패턴을 보여 주는 종합 예제입니다:
+
+```javascript
+// deploy.js - Complete deployment script
+import { $ } from '@xec-sh/core';
+import { prism } from '@xec-sh/kit';
+
+async function deploy() {
+  console.log(prism.blue('Starting deployment...'));
+  
+  // Check prerequisites
+  const gitStatus = await $`git status --porcelain`.text();
+  if (gitStatus) {
+    throw new Error('Working directory not clean');
+  }
+  
+  // Build the project
+  console.log(prism.yellow('Building project...'));
+  await $`npm run build`
+    .timeout(60000)
+    .pipe(process.stdout);
+  
+  // Run tests
+  console.log(prism.yellow('Running tests...'));
+  const testResult = await $`npm test`.nothrow();
+  if (testResult.exitCode !== 0) {
+    console.error(prism.red('Tests failed!'));
+    console.error(testResult.stderr);
+    throw new Error('Command did not meet deployment acceptance');
+  }
+  
+  // Create deployment directory
+  const deployDir = '/var/www/app';
+  await $`sudo mkdir -p ${deployDir}`.quiet();
+  
+  // Copy files
+  console.log(prism.yellow('Copying files...'));
+  $.verbose = true;
+  await $`sudo rsync -av --delete dist/ ${deployDir}/`;
+  
+  // Restart service
+  console.log(prism.yellow('Restarting service...'));
+  await $`sudo systemctl restart app.service`;
+  
+  // Verify deployment
+  const healthCheck = await $`curl -f http://localhost:3000/health`
+    .timeout(5000)
+    .nothrow();
+  
+  if (healthCheck.exitCode === 0) {
+    console.log(prism.green('✅ Deployment successful!'));
+  } else {
+    console.error(prism.red('❌ Health check failed'));
+    await $`sudo systemctl status app.service`;
+    throw new Error('Command did not meet deployment acceptance');
+  }
+}
+
+// Execute with error handling
+await deploy().catch(error => {
+  console.error(prism.red('Deployment failed:'), error.message);
+  process.exitCode = 1;
+});
+```
+
+이 예제는 다음을 보여 줍니다:
+- `.nothrow()`를 이용한 오류 확인
+- 타임아웃 처리
+- 출력 스트리밍
+- 조건부 실행
+- 서비스 관리
+- 상태 확인(Health check)
+- 적절한 오류 처리 및 종료 코드

@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useCopyToClipboard } from '@omnitron-dev/prism/core';
 import { Tab, Box, Tabs, Link, Button } from '@omnitron-dev/prism/ui';
 
+import { SITE_STRINGS, type SiteLocale } from './i18n.ts';
+
 export interface Example {
   id: string;
   label: string;
@@ -11,17 +13,26 @@ export interface Example {
   href: string;
   html: string;
 }
-export function ExecutionExplorer({ examples }: { examples: Example[] }) {
+
+export function ExecutionExplorer({
+  examples,
+  locale = 'en',
+}: {
+  examples: Example[];
+  locale?: SiteLocale;
+}) {
   const [selected, setSelected] = useState(0);
   const { copy, reset, state } = useCopyToClipboard();
+  const strings = SITE_STRINGS[locale];
   const current = examples[selected];
+
   return (
     <Box className="execution-explorer">
       <div className="explorer-bar">
         <span className="terminal-prompt" aria-hidden="true">
           ❯
         </span>
-        <span>Execution examples</span>
+        <span>{strings.explorerTitle}</span>
         <span className="explorer-status">TYPESCRIPT</span>
       </div>
       <Tabs
@@ -32,7 +43,7 @@ export function ExecutionExplorer({ examples }: { examples: Example[] }) {
         }}
         variant="scrollable"
         scrollButtons="auto"
-        aria-label="Execution examples"
+        aria-label={strings.explorerTitle}
       >
         {examples.map((example, index) => (
           <Tab
@@ -57,23 +68,23 @@ export function ExecutionExplorer({ examples }: { examples: Example[] }) {
             onClick={() => {
               void copy(current.code);
             }}
-            aria-label="Copy example"
+            aria-label={strings.copyExample}
           >
-            {state === 'success' ? 'Copied' : 'Copy'}
+            {state === 'success' ? strings.copiedLabel : strings.copyLabel}
           </Button>
         </div>
         {/* This panel owns its copy button and feedback across tab changes. */}
         <div className="example-code" data-lumen-copy="false" dangerouslySetInnerHTML={{ __html: current.html }} />
         <div className="example-note">
           <p>{current.note}</p>
-          <Link href={current.href}>Read the guide →</Link>
+          <Link href={current.href}>{strings.readGuide}</Link>
         </div>
         {state === 'success' && (
           <span className="visually-hidden" role="status">
-            Example copied
+            {strings.copiedStatus}
           </span>
         )}
-        {state === 'error' && <p role="alert">Clipboard unavailable. Select the example to copy it.</p>}
+        {state === 'error' && <p role="alert">{strings.clipboardError}</p>}
       </section>
     </Box>
   );

@@ -2,35 +2,57 @@ import type { ThemeMode } from '@omnitron-dev/prism/theme';
 
 import { usePrismContext } from '@omnitron-dev/prism/core';
 import React, { useState, useContext, createContext } from 'react';
+import { getLumenSearchMessages } from '@omnitron-dev/lumen-ui/search';
 import { Menu, Button, Tooltip, MenuItem, IconButton } from '@omnitron-dev/prism/ui';
 
 import { ThemeIcon, SearchIcon } from './icons.tsx';
+import { SITE_STRINGS, type SiteLocale } from './i18n.ts';
+import { SEARCH_MESSAGE_OVERRIDES } from './search-locales.ts';
 
 export const OpenSearch = createContext<() => void>(() => {});
-export function SearchTrigger({ full = false }: { full?: boolean }) {
+
+export function SearchTrigger({ full = false, locale = 'en' }: { full?: boolean; locale?: SiteLocale }) {
   const open = useContext(OpenSearch);
+  const strings = SITE_STRINGS[locale];
+  const dialogLabel = getLumenSearchMessages(locale, SEARCH_MESSAGE_OVERRIDES[locale]).dialog;
+
   return (
     <Button
       className="search-trigger"
       variant={full ? 'outlined' : 'text'}
       onClick={open}
       startIcon={<SearchIcon />}
-      aria-label="Search documentation"
+      aria-label={dialogLabel}
       aria-keyshortcuts="Control+k Meta+k /"
     >
-      Search{!full && <kbd aria-hidden="true">/</kbd>}
+      <span className={full ? undefined : 'search-trigger-label'}>
+        {full ? strings.searchButtonFull : strings.searchShort}
+      </span>
+      {!full && <kbd aria-hidden="true">/</kbd>}
     </Button>
   );
 }
-export function SearchPage() {
-  return <SearchTrigger full />;
+
+export function SearchPage({ locale = 'en' }: { locale?: SiteLocale }) {
+  return <SearchTrigger full locale={locale} />;
 }
-export function ThemeSelector({ preview = false }: { preview?: boolean }) {
+
+function themeModeLabel(mode: ThemeMode, locale: SiteLocale): string {
+  const strings = SITE_STRINGS[locale];
+  if (mode === 'light') return strings.themeLight;
+  if (mode === 'dark') return strings.themeDark;
+  return strings.themeSystem;
+}
+
+export function ThemeSelector({ preview = false, locale = 'en' }: { preview?: boolean; locale?: SiteLocale }) {
   const { settings, setMode } = usePrismContext();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const strings = SITE_STRINGS[locale];
   const mode = settings.mode;
-  const label = preview ? 'Color theme' : `Color theme: ${mode}`;
+  const activeModeLabel = locale === 'en' ? mode : themeModeLabel(mode, locale);
+  const label = preview ? strings.themeLabel : `${strings.themeLabel}: ${activeModeLabel}`;
   const menuId = React.useId();
+
   return (
     <>
       <Tooltip title={label}>
@@ -50,7 +72,7 @@ export function ThemeSelector({ preview = false }: { preview?: boolean }) {
         anchorEl={anchor}
         open={Boolean(anchor)}
         onClose={() => setAnchor(null)}
-        slotProps={{ list: { id: menuId, 'aria-label': 'Color theme' } }}
+        slotProps={{ list: { id: menuId, 'aria-label': strings.themeLabel } }}
       >
         {(['system', 'light', 'dark'] as ThemeMode[]).map((value) => (
           <MenuItem
@@ -64,7 +86,7 @@ export function ThemeSelector({ preview = false }: { preview?: boolean }) {
             }}
           >
             <ThemeIcon mode={value} sx={{ mr: 1 }} />
-            {value[0].toUpperCase() + value.slice(1)}
+            {themeModeLabel(value, locale)}
           </MenuItem>
         ))}
       </Menu>

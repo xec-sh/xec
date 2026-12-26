@@ -20,7 +20,9 @@ Lumen serves the site with live source updates. The terminal prints its local ad
 ```sh
 pnpm docs:check
 pnpm --dir website typecheck
+pnpm --dir website test:translations
 pnpm docs:build
+pnpm --dir website check:i18n
 pnpm --dir website test:examples
 pnpm --dir website exec playwright install chromium
 pnpm --dir website test:browser
@@ -34,15 +36,16 @@ Xec runs the production build and its route checks. Lumen compiles Markdown, hig
 
 | Path | Responsibility |
 | --- | --- |
-| `docs/` | Guides, API references and executable examples |
-| `pages/` | Homepage and search routes |
-| `lumen.config.ts` | Lumen site configuration and link validation |
-| `src/site/` | Xec identity and layouts built from Prism and Lumen components |
+| `docs/` | Guides, API references and executable examples (`en` default + 15 translated locales under `docs/<locale>/`) |
+| `pages/` | Homepage, search and 404 routes (`en` default + 15 translated locales under `pages/<locale>/`) |
+| `lumen.config.ts` | Lumen site configuration, 16-locale routing, translation gate and link validation |
+| `src/site/` | Xec identity, i18n controls and layouts built from Prism and Lumen components |
 | `src/data/examples.json` | The exact copyable TypeScript examples shown on the homepage |
-| `src/data/sidebars.json` | Documentation navigation |
+| `src/data/sidebars.json` | Documentation navigation for all 16 locales (`docs` and `<locale>-docs`, mirrored as per-locale chunks in `src/data/sidebars/`) |
 | `src/data/route-contract.json` | Published URL and section-anchor contract |
+| `scripts/` | Translation gate tests (`test-translations.mjs`) and 16-locale rendered route/hreflang/Pagefind checks (`check-i18n-routes.mjs`) |
 | [Xec project tasks](../.xec/config.yaml) | The `docs:build` task compiles the site and checks its routes |
-| `tests/` | Browser acceptance checks |
+| `tests/` | Browser acceptance checks (including `locale-quality.spec.ts` across all 16 locales) |
 
 The homepage lets readers select and copy real source examples. Static HTML serves each page. Lumen islands enable search, navigation and interactive examples.
 

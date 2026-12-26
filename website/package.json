@@ -9,6 +9,8 @@
     "serve": "lumen serve",
     "typecheck": "tsc6 --noEmit",
     "check:routes": "xec --cwd .. docs routes",
+    "check:i18n": "node scripts/check-i18n-routes.mjs",
+    "test:translations": "node --test scripts/test-translations.mjs",
     "test:browser": "playwright test --workers=1",
     "test:examples": "node --test tests/cli-examples.test.js"
   },

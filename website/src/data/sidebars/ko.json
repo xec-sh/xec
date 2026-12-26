@@ -1,0 +1,1001 @@
+[
+  {
+    "type": "category",
+    "label": "소개",
+    "href": "/ko/docs/introduction",
+    "items": [
+      {
+        "type": "doc",
+        "id": "ko/introduction/what-is-xec",
+        "label": "Xec란?"
+      },
+      {
+        "type": "doc",
+        "id": "ko/introduction/security-and-privacy",
+        "label": "보안 및 개인정보 보호"
+      },
+      {
+        "type": "doc",
+        "id": "ko/introduction/installation",
+        "label": "설치"
+      },
+      {
+        "type": "doc",
+        "id": "ko/introduction/quick-start",
+        "label": "빠른 시작"
+      },
+      {
+        "type": "doc",
+        "id": "ko/introduction/core-concepts",
+        "label": "핵심 개념"
+      },
+      {
+        "type": "doc",
+        "id": "ko/introduction/portable-scripts",
+        "label": "이식 가능한 스크립트"
+      },
+      {
+        "type": "doc",
+        "id": "ko/introduction/when-to-use",
+        "label": "Xec 사용 시기"
+      },
+      {
+        "type": "doc",
+        "id": "ko/introduction/comparison",
+        "label": "다른 도구와의 비교"
+      },
+      {
+        "type": "doc",
+        "id": "ko/introduction/architecture",
+        "label": "아키텍처"
+      },
+      {
+        "type": "doc",
+        "id": "ko/introduction/philosophy",
+        "label": "철학 및 설계 원칙"
+      },
+      {
+        "type": "doc",
+        "id": "ko/introduction/ecosystem",
+        "label": "Xec 생태계"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "실행 엔진",
+    "href": "/ko/docs/core/execution-engine/overview",
+    "items": [
+      {
+        "type": "doc",
+        "id": "ko/core/execution-engine/template-literals",
+        "label": "템플릿 리터럴 API"
+      },
+      {
+        "type": "category",
+        "label": "어댑터",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ko/core/execution-engine/adapters/concept",
+            "label": "어댑터 개념"
+          },
+          {
+            "type": "doc",
+            "id": "ko/core/execution-engine/adapters/local-adapter",
+            "label": "LocalAdapter"
+          },
+          {
+            "type": "doc",
+            "id": "ko/core/execution-engine/adapters/ssh-adapter",
+            "label": "SSH 어댑터"
+          },
+          {
+            "type": "doc",
+            "id": "ko/core/execution-engine/adapters/docker-adapter",
+            "label": "Docker 어댑터"
+          },
+          {
+            "type": "doc",
+            "id": "ko/core/execution-engine/adapters/k8s-adapter",
+            "label": "Kubernetes 어댑터"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "기능",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ko/core/execution-engine/features/connection-pooling",
+            "label": "연결 풀링"
+          },
+          {
+            "type": "doc",
+            "id": "ko/core/execution-engine/features/error-handling",
+            "label": "오류 처리"
+          },
+          {
+            "type": "doc",
+            "id": "ko/core/execution-engine/features/streaming",
+            "label": "스트리밍"
+          },
+          {
+            "type": "doc",
+            "id": "ko/core/execution-engine/features/file-operations",
+            "label": "파일 작업"
+          },
+          {
+            "type": "doc",
+            "id": "ko/core/execution-engine/features/port-forwarding",
+            "label": "포트 포워딩"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "API",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ko/core/execution-engine/api/execution-api",
+            "label": "실행 API"
+          },
+          {
+            "type": "doc",
+            "id": "ko/core/execution-engine/api/chaining",
+            "label": "체이닝"
+          },
+          {
+            "type": "doc",
+            "id": "ko/core/execution-engine/api/composition",
+            "label": "컴포지션"
+          },
+          {
+            "type": "doc",
+            "id": "ko/core/execution-engine/api/extensions",
+            "label": "Xec 확장"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "성능",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ko/core/execution-engine/performance/optimization",
+            "label": "성능 최적화"
+          },
+          {
+            "type": "doc",
+            "id": "ko/core/execution-engine/performance/connection-reuse",
+            "label": "연결 재사용"
+          },
+          {
+            "type": "doc",
+            "id": "ko/core/execution-engine/performance/parallel-execution",
+            "label": "병렬 실행"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "SSH 라이브러리",
+    "href": "/ko/docs/ssh/overview",
+    "items": [
+      {
+        "type": "doc",
+        "id": "ko/ssh/overview",
+        "label": "SSH 라이브러리"
+      },
+      {
+        "type": "doc",
+        "id": "ko/ssh/connections",
+        "label": "연결 및 실패"
+      },
+      {
+        "type": "doc",
+        "id": "ko/ssh/channels-and-files",
+        "label": "채널 및 파일"
+      },
+      {
+        "type": "doc",
+        "id": "ko/ssh/security",
+        "label": "SSH 신뢰 및 암호화"
+      },
+      {
+        "type": "doc",
+        "id": "ko/ssh/comparison",
+        "label": "ssh2와의 비교"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "스크립팅",
+    "items": [
+      {
+        "type": "category",
+        "label": "기초",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ko/scripting/basics/first-script",
+            "label": "첫 번째 스크립트"
+          },
+          {
+            "type": "doc",
+            "id": "ko/scripting/basics/execution-context",
+            "label": "스크립트 실행 컨텍스트"
+          },
+          {
+            "type": "doc",
+            "id": "ko/scripting/basics/command-execution",
+            "label": "명령 실행"
+          },
+          {
+            "type": "doc",
+            "id": "ko/scripting/basics/typescript-setup",
+            "label": "TypeScript 설정"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "패턴",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ko/scripting/patterns/error-handling",
+            "label": "오류 처리 패턴"
+          },
+          {
+            "type": "doc",
+            "id": "ko/scripting/patterns/async-patterns",
+            "label": "비동기 패턴"
+          },
+          {
+            "type": "doc",
+            "id": "ko/scripting/patterns/streaming",
+            "label": "스트리밍 패턴"
+          },
+          {
+            "type": "doc",
+            "id": "ko/scripting/patterns/chaining",
+            "label": "체이닝 패턴"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "명령어",
+    "href": "/ko/docs/commands/overview",
+    "items": [
+      {
+        "type": "doc",
+        "id": "ko/commands/cli-reference",
+        "label": "CLI 레퍼런스"
+      },
+      {
+        "type": "doc",
+        "id": "ko/commands/error-codes",
+        "label": "오류 코드"
+      },
+      {
+        "type": "category",
+        "label": "내장 명령어",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ko/commands/built-in/completion",
+            "label": "completion"
+          },
+          {
+            "type": "doc",
+            "id": "ko/commands/built-in/config",
+            "label": "config"
+          },
+          {
+            "type": "doc",
+            "id": "ko/commands/built-in/copy",
+            "label": "copy"
+          },
+          {
+            "type": "doc",
+            "id": "ko/commands/built-in/docker",
+            "label": "docker"
+          },
+          {
+            "type": "doc",
+            "id": "ko/commands/built-in/doctor",
+            "label": "doctor"
+          },
+          {
+            "type": "doc",
+            "id": "ko/commands/built-in/forward",
+            "label": "forward"
+          },
+          {
+            "type": "doc",
+            "id": "ko/commands/built-in/in",
+            "label": "in"
+          },
+          {
+            "type": "doc",
+            "id": "ko/commands/built-in/on",
+            "label": "on"
+          },
+          {
+            "type": "doc",
+            "id": "ko/commands/built-in/logs",
+            "label": "logs"
+          },
+          {
+            "type": "doc",
+            "id": "ko/commands/built-in/new",
+            "label": "new"
+          },
+          {
+            "type": "doc",
+            "id": "ko/commands/built-in/watch",
+            "label": "watch"
+          },
+          {
+            "type": "doc",
+            "id": "ko/commands/built-in/run",
+            "label": "run"
+          },
+          {
+            "type": "doc",
+            "id": "ko/commands/built-in/secrets",
+            "label": "secrets"
+          },
+          {
+            "type": "doc",
+            "id": "ko/commands/built-in/inspect",
+            "label": "inspect"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "사용자 정의 명령어",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ko/commands/custom/creating-commands",
+            "label": "사용자 정의 명령어 만들기"
+          },
+          {
+            "type": "doc",
+            "id": "ko/commands/custom/command-structure",
+            "label": "명령어 구조"
+          },
+          {
+            "type": "doc",
+            "id": "ko/commands/custom/command-testing",
+            "label": "명령어 테스트"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "설정",
+    "href": "/ko/docs/configuration/overview",
+    "items": [
+      {
+        "type": "doc",
+        "id": "ko/configuration/config-file",
+        "label": "설정 파일 구조"
+      },
+      {
+        "type": "category",
+        "label": "대상",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ko/configuration/targets/overview",
+            "label": "대상 개요"
+          },
+          {
+            "type": "doc",
+            "id": "ko/configuration/targets/ssh-targets",
+            "label": "SSH 대상"
+          },
+          {
+            "type": "doc",
+            "id": "ko/configuration/targets/docker-targets",
+            "label": "Docker 대상"
+          },
+          {
+            "type": "doc",
+            "id": "ko/configuration/targets/kubernetes-targets",
+            "label": "Kubernetes 대상"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "태스크",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ko/configuration/tasks/overview",
+            "label": "태스크 개요"
+          },
+          {
+            "type": "doc",
+            "id": "ko/configuration/tasks/simple-tasks",
+            "label": "명령어 및 스크립트 태스크"
+          },
+          {
+            "type": "doc",
+            "id": "ko/configuration/tasks/multi-step-tasks",
+            "label": "다단계 태스크"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "프로필",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ko/configuration/profiles/overview",
+            "label": "프로필 개요"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "변수",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ko/configuration/variables/overview",
+            "label": "변수 개요"
+          },
+          {
+            "type": "doc",
+            "id": "ko/configuration/variables/environment",
+            "label": "환경 변수"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "명령어",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ko/configuration/commands/defaults",
+            "label": "명령어 기본값"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "고급",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ko/configuration/advanced/validation",
+            "label": "설정 검증"
+          },
+          {
+            "type": "doc",
+            "id": "ko/configuration/advanced/best-practices",
+            "label": "설정 모범 사례"
+          },
+          {
+            "type": "doc",
+            "id": "ko/configuration/advanced/troubleshooting",
+            "label": "설정 문제 해결"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "가이드",
+    "items": [
+      {
+        "type": "category",
+        "label": "자동화",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ko/guides/automation/workflow-design",
+            "label": "프로젝트 워크플로 설계"
+          },
+          {
+            "type": "doc",
+            "id": "ko/guides/automation/first-automation",
+            "label": "첫 번째 Xec 자동화"
+          },
+          {
+            "type": "doc",
+            "id": "ko/guides/automation/ci-cd-pipelines",
+            "label": "CI/CD 파이프라인 구축"
+          },
+          {
+            "type": "doc",
+            "id": "ko/guides/automation/deployment",
+            "label": "배포 자동화"
+          },
+          {
+            "type": "doc",
+            "id": "ko/guides/automation/testing",
+            "label": "테스트 자동화"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "인프라",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ko/guides/infrastructure/server-management",
+            "label": "서버 관리"
+          },
+          {
+            "type": "doc",
+            "id": "ko/guides/infrastructure/container-orchestration",
+            "label": "컨테이너 오케스트레이션"
+          },
+          {
+            "type": "doc",
+            "id": "ko/guides/infrastructure/multi-environment",
+            "label": "여러 환경에서 작업하기"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "개발",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ko/guides/development/dev-environments",
+            "label": "로컬 개발 환경"
+          },
+          {
+            "type": "doc",
+            "id": "ko/guides/development/debugging",
+            "label": "디버깅 기법"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "고급",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ko/guides/advanced/error-handling",
+            "label": "오류 처리"
+          },
+          {
+            "type": "doc",
+            "id": "ko/guides/advanced/security",
+            "label": "보안 모범 사례"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "대상",
+    "href": "/ko/docs/targets/overview",
+    "items": [
+      {
+        "type": "category",
+        "label": "로컬",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ko/targets/local/overview",
+            "label": "로컬 대상 개요"
+          },
+          {
+            "type": "doc",
+            "id": "ko/targets/local/shell-config",
+            "label": "셸 설정"
+          },
+          {
+            "type": "doc",
+            "id": "ko/targets/local/cross-platform",
+            "label": "Windows 및 크로스 플랫폼 스크립트"
+          },
+          {
+            "type": "doc",
+            "id": "ko/targets/local/troubleshooting",
+            "label": "로컬 대상 문제 해결"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "SSH",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ko/targets/ssh/overview",
+            "label": "SSH 대상 개요"
+          },
+          {
+            "type": "doc",
+            "id": "ko/targets/ssh/connection-config",
+            "label": "SSH 연결 설정"
+          },
+          {
+            "type": "doc",
+            "id": "ko/targets/ssh/authentication",
+            "label": "SSH 인증"
+          },
+          {
+            "type": "doc",
+            "id": "ko/targets/ssh/sudo-security",
+            "label": "안전한 sudo 비밀번호 처리"
+          },
+          {
+            "type": "doc",
+            "id": "ko/targets/ssh/interactive-shell",
+            "label": "대화형 SSH 셸"
+          },
+          {
+            "type": "doc",
+            "id": "ko/targets/ssh/tunneling",
+            "label": "SSH 터널링"
+          },
+          {
+            "type": "doc",
+            "id": "ko/targets/ssh/batch-operations",
+            "label": "SSH 일괄 작업"
+          },
+          {
+            "type": "doc",
+            "id": "ko/targets/ssh/reliability",
+            "label": "SSH 안정성 및 소유권"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Docker",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ko/targets/docker/overview",
+            "label": "Docker 대상 개요"
+          },
+          {
+            "type": "doc",
+            "id": "ko/targets/docker/container-lifecycle",
+            "label": "Docker 컨테이너 수명 주기"
+          },
+          {
+            "type": "doc",
+            "id": "ko/targets/docker/compose-integration",
+            "label": "Docker Compose 통합"
+          },
+          {
+            "type": "doc",
+            "id": "ko/targets/docker/volume-management",
+            "label": "Docker 볼륨 관리"
+          },
+          {
+            "type": "doc",
+            "id": "ko/targets/docker/networking",
+            "label": "Docker 네트워킹"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Kubernetes",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ko/targets/kubernetes/overview",
+            "label": "Kubernetes 대상 개요"
+          },
+          {
+            "type": "doc",
+            "id": "ko/targets/kubernetes/pod-execution",
+            "label": "파드 실행"
+          },
+          {
+            "type": "doc",
+            "id": "ko/targets/kubernetes/multi-container",
+            "label": "멀티 컨테이너 파드"
+          },
+          {
+            "type": "doc",
+            "id": "ko/targets/kubernetes/port-forwarding",
+            "label": "포트 포워딩"
+          },
+          {
+            "type": "doc",
+            "id": "ko/targets/kubernetes/log-streaming",
+            "label": "로그 스트리밍"
+          },
+          {
+            "type": "doc",
+            "id": "ko/targets/kubernetes/file-operations",
+            "label": "파일 작업"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "레시피",
+    "href": "/ko/docs/recipes",
+    "items": [
+      {
+        "type": "category",
+        "label": "배포",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ko/recipes/deployment/node-app-deploy",
+            "label": "Node.js 애플리케이션 배포"
+          },
+          {
+            "type": "doc",
+            "id": "ko/recipes/deployment/static-site-deploy",
+            "label": "정적 사이트 배포"
+          },
+          {
+            "type": "doc",
+            "id": "ko/recipes/deployment/docker-deploy",
+            "label": "Docker 컨테이너 배포"
+          },
+          {
+            "type": "doc",
+            "id": "ko/recipes/deployment/k8s-deploy",
+            "label": "Kubernetes 배포"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "유지보수",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ko/recipes/maintenance/log-aggregation",
+            "label": "로그 집계"
+          },
+          {
+            "type": "doc",
+            "id": "ko/recipes/maintenance/backup-restore",
+            "label": "백업 및 복원"
+          },
+          {
+            "type": "doc",
+            "id": "ko/recipes/maintenance/health-checks",
+            "label": "서비스 상태 모니터링"
+          },
+          {
+            "type": "doc",
+            "id": "ko/recipes/maintenance/certificate-renewal",
+            "label": "SSL 인증서 관리"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "개발",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ko/recipes/development/database-setup",
+            "label": "데이터베이스 설정"
+          },
+          {
+            "type": "doc",
+            "id": "ko/recipes/development/api-mocking",
+            "label": "API 모킹"
+          },
+          {
+            "type": "doc",
+            "id": "ko/recipes/development/test-data",
+            "label": "테스트 데이터 생성"
+          },
+          {
+            "type": "doc",
+            "id": "ko/recipes/development/hot-reload",
+            "label": "핫 리로드 개발 워크플로"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "통합",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ko/recipes/integration/github-actions",
+            "label": "GitHub Actions 통합"
+          },
+          {
+            "type": "doc",
+            "id": "ko/recipes/integration/gitlab-ci",
+            "label": "GitLab CI 통합 레시피"
+          },
+          {
+            "type": "doc",
+            "id": "ko/recipes/integration/jenkins",
+            "label": "Jenkins 통합 레시피"
+          },
+          {
+            "type": "doc",
+            "id": "ko/recipes/integration/aws-integration",
+            "label": "AWS 통합 레시피"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "doc",
+    "id": "ko/patterns/index",
+    "label": "공통 패턴 및 모범 사례"
+  },
+  {
+    "type": "doc",
+    "id": "ko/integrations/index",
+    "label": "통합"
+  },
+  {
+    "type": "category",
+    "label": "Ops 라이브러리",
+    "href": "/ko/docs/ops",
+    "items": [
+      {
+        "type": "doc",
+        "id": "ko/ops/deploy",
+        "label": "배포 엔진"
+      },
+      {
+        "type": "doc",
+        "id": "ko/ops/pipeline",
+        "label": "CI/CD 파이프라인 엔진"
+      },
+      {
+        "type": "doc",
+        "id": "ko/ops/workflow",
+        "label": "DAG 워크플로 엔진"
+      },
+      {
+        "type": "doc",
+        "id": "ko/ops/health",
+        "label": "헬스 체크 프레임워크"
+      },
+      {
+        "type": "doc",
+        "id": "ko/ops/discovery",
+        "label": "인프라 디스커버리"
+      },
+      {
+        "type": "doc",
+        "id": "ko/ops/retry",
+        "label": "재시도 정책"
+      },
+      {
+        "type": "doc",
+        "id": "ko/ops/release",
+        "label": "검증된 패키지 릴리스"
+      },
+      {
+        "type": "doc",
+        "id": "ko/ops/config",
+        "label": "설정 관리"
+      },
+      {
+        "type": "doc",
+        "id": "ko/ops/secrets",
+        "label": "시크릿 관리"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Kit 라이브러리",
+    "href": "/ko/docs/kit",
+    "items": [
+      {
+        "type": "doc",
+        "id": "ko/kit/prompts",
+        "label": "프롬프트"
+      },
+      {
+        "type": "doc",
+        "id": "ko/kit/components",
+        "label": "컴포넌트"
+      },
+      {
+        "type": "doc",
+        "id": "ko/kit/table",
+        "label": "테이블"
+      },
+      {
+        "type": "doc",
+        "id": "ko/kit/theming",
+        "label": "색상 및 테마"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "마이그레이션",
+    "items": [
+      {
+        "type": "doc",
+        "id": "ko/migration/from-npm-scripts",
+        "label": "npm 스크립트에서 마이그레이션"
+      },
+      {
+        "type": "doc",
+        "id": "ko/migration/from-make",
+        "label": "Make에서 마이그레이션"
+      },
+      {
+        "type": "doc",
+        "id": "ko/migration/from-gulp-grunt",
+        "label": "Gulp/Grunt에서 마이그레이션"
+      },
+      {
+        "type": "doc",
+        "id": "ko/migration/from-shell-scripts",
+        "label": "셸 스크립트에서 마이그레이션"
+      },
+      {
+        "type": "doc",
+        "id": "ko/migration/from-zx",
+        "label": "zx/shelljs에서 마이그레이션"
+      },
+      {
+        "type": "doc",
+        "id": "ko/migration/from-webpack",
+        "label": "Webpack 빌드 스크립트에서 마이그레이션"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "API 레퍼런스",
+    "href": "/ko/docs/api",
+    "items": [
+      {
+        "type": "doc",
+        "id": "ko/api/execution-engine",
+        "label": "실행 엔진 API"
+      },
+      {
+        "type": "doc",
+        "id": "ko/api/process-promise",
+        "label": "ProcessPromise API"
+      },
+      {
+        "type": "doc",
+        "id": "ko/api/types",
+        "label": "타입 정의"
+      }
+    ]
+  }
+]

@@ -9,14 +9,14 @@ test('SSH security documentation exposes its complete navigation and working sec
   await page.goto('/docs/ssh/security');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('SSH trust and cryptography');
   const sidebar = page.getByRole('navigation', { name: 'Documentation sections', exact: true });
-  for (const route of sshRoutes) await expect(sidebar.locator(`a[href="/docs/ssh/${route}"]`).first()).toBeVisible();
+  for (const route of sshRoutes) await expect(sidebar.locator(`a[href="/docs/ssh/${route}/"]`).first()).toBeVisible();
   const sectionNav = page.getByRole('navigation', { name: 'Table of contents', exact: true });
   await sectionNav.getByRole('link', { name: 'First-use writes', exact: true }).click();
   await expect(page).toHaveURL(/#first-use-writes$/);
   await expect(sectionNav.locator('a[aria-current="location"]')).toHaveAttribute('href', '#first-use-writes');
   await expect(page.locator('.lumen-doc')).toContainText('no automatic unlock or reconciliation API');
   await page.screenshot({ path: info.outputPath('ssh-security-light.png'), fullPage: true });
-  await sidebar.locator('a[href="/docs/ssh/comparison"]').click();
+  await sidebar.locator('a[href="/docs/ssh/comparison/"]').click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Compared with ssh2');
   await expect(page.getByRole('table').first()).toContainText('@xec-sh/ssh');
   expect(errors).toEqual([]);
@@ -34,8 +34,8 @@ test('SSH comparison and security remain readable and navigable without JavaScri
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
     await page.screenshot({ path: info.outputPath('ssh-comparison-mobile-nojs.png'), fullPage: true });
     const navigation = page.getByRole('navigation', { name: 'Documentation sections', exact: true });
-    for (const route of sshRoutes) await expect(navigation.locator(`a[href="/docs/ssh/${route}"]`).first()).toBeVisible();
-    await navigation.locator('a[href="/docs/ssh/security"]').click();
+    for (const route of sshRoutes) await expect(navigation.locator(`a[href="/docs/ssh/${route}/"]`).first()).toBeVisible();
+    await navigation.locator('a[href="/docs/ssh/security/"]').click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('SSH trust and cryptography');
     await expect(page.locator('#first-use-writes')).toBeVisible();
     await expect(page.locator('.lumen-doc h2').last()).toHaveText('See also');

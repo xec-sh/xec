@@ -38,13 +38,15 @@ tasks:
       - name: Typecheck documented examples
         command: xec docs check --strict
   docs:build:
-    description: Build the Lumen site and verify its generated links and anchors.
+    description: Build the Lumen site and verify its generated links, anchors and locales.
     timeout: 12m
     steps:
       - name: Compile with Lumen
         command: pnpm --dir website exec lumen build
       - name: Verify generated routes
         command: xec docs routes
+      - name: Verify multilingual routes and search indexes
+        command: pnpm --dir website check:i18n
   docs:start:
     description: Serve the documentation with live updates.
     command: pnpm --dir website start

@@ -1,0 +1,1001 @@
+[
+  {
+    "type": "category",
+    "label": "Введение",
+    "href": "/ru/docs/introduction",
+    "items": [
+      {
+        "type": "doc",
+        "id": "ru/introduction/what-is-xec",
+        "label": "Что такое Xec?"
+      },
+      {
+        "type": "doc",
+        "id": "ru/introduction/security-and-privacy",
+        "label": "Безопасность и конфиденциальность"
+      },
+      {
+        "type": "doc",
+        "id": "ru/introduction/installation",
+        "label": "Установка"
+      },
+      {
+        "type": "doc",
+        "id": "ru/introduction/quick-start",
+        "label": "Быстрый старт"
+      },
+      {
+        "type": "doc",
+        "id": "ru/introduction/core-concepts",
+        "label": "Основные концепции"
+      },
+      {
+        "type": "doc",
+        "id": "ru/introduction/portable-scripts",
+        "label": "Переносимые скрипты"
+      },
+      {
+        "type": "doc",
+        "id": "ru/introduction/when-to-use",
+        "label": "Когда использовать Xec"
+      },
+      {
+        "type": "doc",
+        "id": "ru/introduction/comparison",
+        "label": "Сравнение с другими инструментами"
+      },
+      {
+        "type": "doc",
+        "id": "ru/introduction/architecture",
+        "label": "Архитектура"
+      },
+      {
+        "type": "doc",
+        "id": "ru/introduction/philosophy",
+        "label": "Философия и принципы проектирования"
+      },
+      {
+        "type": "doc",
+        "id": "ru/introduction/ecosystem",
+        "label": "Экосистема Xec"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Движок выполнения",
+    "href": "/ru/docs/core/execution-engine/overview",
+    "items": [
+      {
+        "type": "doc",
+        "id": "ru/core/execution-engine/template-literals",
+        "label": "API шаблонных литералов"
+      },
+      {
+        "type": "category",
+        "label": "Адаптеры",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ru/core/execution-engine/adapters/concept",
+            "label": "Концепция адаптеров"
+          },
+          {
+            "type": "doc",
+            "id": "ru/core/execution-engine/adapters/local-adapter",
+            "label": "LocalAdapter"
+          },
+          {
+            "type": "doc",
+            "id": "ru/core/execution-engine/adapters/ssh-adapter",
+            "label": "Адаптер SSH"
+          },
+          {
+            "type": "doc",
+            "id": "ru/core/execution-engine/adapters/docker-adapter",
+            "label": "Адаптер Docker"
+          },
+          {
+            "type": "doc",
+            "id": "ru/core/execution-engine/adapters/k8s-adapter",
+            "label": "Адаптер Kubernetes"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Возможности",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ru/core/execution-engine/features/connection-pooling",
+            "label": "Пулинг соединений"
+          },
+          {
+            "type": "doc",
+            "id": "ru/core/execution-engine/features/error-handling",
+            "label": "Обработка ошибок"
+          },
+          {
+            "type": "doc",
+            "id": "ru/core/execution-engine/features/streaming",
+            "label": "Потоковая передача"
+          },
+          {
+            "type": "doc",
+            "id": "ru/core/execution-engine/features/file-operations",
+            "label": "Файловые операции"
+          },
+          {
+            "type": "doc",
+            "id": "ru/core/execution-engine/features/port-forwarding",
+            "label": "Проброс портов"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "API",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ru/core/execution-engine/api/execution-api",
+            "label": "API выполнения"
+          },
+          {
+            "type": "doc",
+            "id": "ru/core/execution-engine/api/chaining",
+            "label": "Цепочки вызовов"
+          },
+          {
+            "type": "doc",
+            "id": "ru/core/execution-engine/api/composition",
+            "label": "Композиция"
+          },
+          {
+            "type": "doc",
+            "id": "ru/core/execution-engine/api/extensions",
+            "label": "Расширение Xec"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Производительность",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ru/core/execution-engine/performance/optimization",
+            "label": "Оптимизация производительности"
+          },
+          {
+            "type": "doc",
+            "id": "ru/core/execution-engine/performance/connection-reuse",
+            "label": "Повторное использование соединений"
+          },
+          {
+            "type": "doc",
+            "id": "ru/core/execution-engine/performance/parallel-execution",
+            "label": "Параллельное выполнение"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Библиотека SSH",
+    "href": "/ru/docs/ssh/overview",
+    "items": [
+      {
+        "type": "doc",
+        "id": "ru/ssh/overview",
+        "label": "Библиотека SSH"
+      },
+      {
+        "type": "doc",
+        "id": "ru/ssh/connections",
+        "label": "Соединения и сбои"
+      },
+      {
+        "type": "doc",
+        "id": "ru/ssh/channels-and-files",
+        "label": "Каналы и файлы"
+      },
+      {
+        "type": "doc",
+        "id": "ru/ssh/security",
+        "label": "Доверие и криптография SSH"
+      },
+      {
+        "type": "doc",
+        "id": "ru/ssh/comparison",
+        "label": "Сравнение с ssh2"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Написание скриптов",
+    "items": [
+      {
+        "type": "category",
+        "label": "Основы",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ru/scripting/basics/first-script",
+            "label": "Первый скрипт"
+          },
+          {
+            "type": "doc",
+            "id": "ru/scripting/basics/execution-context",
+            "label": "Контекст выполнения скрипта"
+          },
+          {
+            "type": "doc",
+            "id": "ru/scripting/basics/command-execution",
+            "label": "Выполнение команд"
+          },
+          {
+            "type": "doc",
+            "id": "ru/scripting/basics/typescript-setup",
+            "label": "Настройка TypeScript"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Паттерны",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ru/scripting/patterns/error-handling",
+            "label": "Паттерны обработки ошибок"
+          },
+          {
+            "type": "doc",
+            "id": "ru/scripting/patterns/async-patterns",
+            "label": "Асинхронные паттерны"
+          },
+          {
+            "type": "doc",
+            "id": "ru/scripting/patterns/streaming",
+            "label": "Паттерны потоковой передачи"
+          },
+          {
+            "type": "doc",
+            "id": "ru/scripting/patterns/chaining",
+            "label": "Паттерны цепочек вызовов"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Команды",
+    "href": "/ru/docs/commands/overview",
+    "items": [
+      {
+        "type": "doc",
+        "id": "ru/commands/cli-reference",
+        "label": "Справочник CLI"
+      },
+      {
+        "type": "doc",
+        "id": "ru/commands/error-codes",
+        "label": "Коды ошибок"
+      },
+      {
+        "type": "category",
+        "label": "Встроенные команды",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ru/commands/built-in/completion",
+            "label": "completion"
+          },
+          {
+            "type": "doc",
+            "id": "ru/commands/built-in/config",
+            "label": "config"
+          },
+          {
+            "type": "doc",
+            "id": "ru/commands/built-in/copy",
+            "label": "copy"
+          },
+          {
+            "type": "doc",
+            "id": "ru/commands/built-in/docker",
+            "label": "docker"
+          },
+          {
+            "type": "doc",
+            "id": "ru/commands/built-in/doctor",
+            "label": "doctor"
+          },
+          {
+            "type": "doc",
+            "id": "ru/commands/built-in/forward",
+            "label": "forward"
+          },
+          {
+            "type": "doc",
+            "id": "ru/commands/built-in/in",
+            "label": "in"
+          },
+          {
+            "type": "doc",
+            "id": "ru/commands/built-in/on",
+            "label": "on"
+          },
+          {
+            "type": "doc",
+            "id": "ru/commands/built-in/logs",
+            "label": "logs"
+          },
+          {
+            "type": "doc",
+            "id": "ru/commands/built-in/new",
+            "label": "new"
+          },
+          {
+            "type": "doc",
+            "id": "ru/commands/built-in/watch",
+            "label": "watch"
+          },
+          {
+            "type": "doc",
+            "id": "ru/commands/built-in/run",
+            "label": "run"
+          },
+          {
+            "type": "doc",
+            "id": "ru/commands/built-in/secrets",
+            "label": "secrets"
+          },
+          {
+            "type": "doc",
+            "id": "ru/commands/built-in/inspect",
+            "label": "inspect"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Пользовательские команды",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ru/commands/custom/creating-commands",
+            "label": "Создание пользовательских команд"
+          },
+          {
+            "type": "doc",
+            "id": "ru/commands/custom/command-structure",
+            "label": "Структура команды"
+          },
+          {
+            "type": "doc",
+            "id": "ru/commands/custom/command-testing",
+            "label": "Тестирование команд"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Конфигурация",
+    "href": "/ru/docs/configuration/overview",
+    "items": [
+      {
+        "type": "doc",
+        "id": "ru/configuration/config-file",
+        "label": "Структура файла конфигурации"
+      },
+      {
+        "type": "category",
+        "label": "Таргеты",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ru/configuration/targets/overview",
+            "label": "Обзор таргетов"
+          },
+          {
+            "type": "doc",
+            "id": "ru/configuration/targets/ssh-targets",
+            "label": "Таргеты SSH"
+          },
+          {
+            "type": "doc",
+            "id": "ru/configuration/targets/docker-targets",
+            "label": "Таргеты Docker"
+          },
+          {
+            "type": "doc",
+            "id": "ru/configuration/targets/kubernetes-targets",
+            "label": "Таргеты Kubernetes"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Задачи",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ru/configuration/tasks/overview",
+            "label": "Обзор задач"
+          },
+          {
+            "type": "doc",
+            "id": "ru/configuration/tasks/simple-tasks",
+            "label": "Командные и скриптовые задачи"
+          },
+          {
+            "type": "doc",
+            "id": "ru/configuration/tasks/multi-step-tasks",
+            "label": "Многошаговые задачи"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Профили",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ru/configuration/profiles/overview",
+            "label": "Обзор профилей"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Переменные",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ru/configuration/variables/overview",
+            "label": "Обзор переменных"
+          },
+          {
+            "type": "doc",
+            "id": "ru/configuration/variables/environment",
+            "label": "Переменные окружения"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Команды",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ru/configuration/commands/defaults",
+            "label": "Параметры команд по умолчанию"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Дополнительно",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ru/configuration/advanced/validation",
+            "label": "Валидация конфигурации"
+          },
+          {
+            "type": "doc",
+            "id": "ru/configuration/advanced/best-practices",
+            "label": "Лучшие практики конфигурации"
+          },
+          {
+            "type": "doc",
+            "id": "ru/configuration/advanced/troubleshooting",
+            "label": "Устранение неполадок конфигурации"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Руководства",
+    "items": [
+      {
+        "type": "category",
+        "label": "Автоматизация",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ru/guides/automation/workflow-design",
+            "label": "Проектирование рабочего процесса проекта"
+          },
+          {
+            "type": "doc",
+            "id": "ru/guides/automation/first-automation",
+            "label": "Ваша первая автоматизация в Xec"
+          },
+          {
+            "type": "doc",
+            "id": "ru/guides/automation/ci-cd-pipelines",
+            "label": "Построение пайплайнов CI/CD"
+          },
+          {
+            "type": "doc",
+            "id": "ru/guides/automation/deployment",
+            "label": "Автоматизация развёртывания"
+          },
+          {
+            "type": "doc",
+            "id": "ru/guides/automation/testing",
+            "label": "Автоматизация тестирования"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Инфраструктура",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ru/guides/infrastructure/server-management",
+            "label": "Управление серверами"
+          },
+          {
+            "type": "doc",
+            "id": "ru/guides/infrastructure/container-orchestration",
+            "label": "Оркестрация контейнеров"
+          },
+          {
+            "type": "doc",
+            "id": "ru/guides/infrastructure/multi-environment",
+            "label": "Работа в нескольких окружениях"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Разработка",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ru/guides/development/dev-environments",
+            "label": "Локальные среды разработки"
+          },
+          {
+            "type": "doc",
+            "id": "ru/guides/development/debugging",
+            "label": "Методы отладки"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Дополнительно",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ru/guides/advanced/error-handling",
+            "label": "Обработка ошибок"
+          },
+          {
+            "type": "doc",
+            "id": "ru/guides/advanced/security",
+            "label": "Лучшие практики безопасности"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Таргеты",
+    "href": "/ru/docs/targets/overview",
+    "items": [
+      {
+        "type": "category",
+        "label": "Локальная среда",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ru/targets/local/overview",
+            "label": "Обзор локального таргета"
+          },
+          {
+            "type": "doc",
+            "id": "ru/targets/local/shell-config",
+            "label": "Настройка оболочки"
+          },
+          {
+            "type": "doc",
+            "id": "ru/targets/local/cross-platform",
+            "label": "Windows и кроссплатформенные скрипты"
+          },
+          {
+            "type": "doc",
+            "id": "ru/targets/local/troubleshooting",
+            "label": "Устранение неполадок локального таргета"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "SSH",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ru/targets/ssh/overview",
+            "label": "Обзор таргета SSH"
+          },
+          {
+            "type": "doc",
+            "id": "ru/targets/ssh/connection-config",
+            "label": "Настройка подключения SSH"
+          },
+          {
+            "type": "doc",
+            "id": "ru/targets/ssh/authentication",
+            "label": "Аутентификация SSH"
+          },
+          {
+            "type": "doc",
+            "id": "ru/targets/ssh/sudo-security",
+            "label": "Безопасная работа с паролем sudo"
+          },
+          {
+            "type": "doc",
+            "id": "ru/targets/ssh/interactive-shell",
+            "label": "Интерактивные оболочки SSH"
+          },
+          {
+            "type": "doc",
+            "id": "ru/targets/ssh/tunneling",
+            "label": "Туннелирование SSH"
+          },
+          {
+            "type": "doc",
+            "id": "ru/targets/ssh/batch-operations",
+            "label": "Пакетные операции SSH"
+          },
+          {
+            "type": "doc",
+            "id": "ru/targets/ssh/reliability",
+            "label": "Надёжность и владение в SSH"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Docker",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ru/targets/docker/overview",
+            "label": "Обзор таргета Docker"
+          },
+          {
+            "type": "doc",
+            "id": "ru/targets/docker/container-lifecycle",
+            "label": "Жизненный цикл контейнера Docker"
+          },
+          {
+            "type": "doc",
+            "id": "ru/targets/docker/compose-integration",
+            "label": "Интеграция с Docker Compose"
+          },
+          {
+            "type": "doc",
+            "id": "ru/targets/docker/volume-management",
+            "label": "Управление томами Docker"
+          },
+          {
+            "type": "doc",
+            "id": "ru/targets/docker/networking",
+            "label": "Сеть в Docker"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Kubernetes",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ru/targets/kubernetes/overview",
+            "label": "Обзор таргета Kubernetes"
+          },
+          {
+            "type": "doc",
+            "id": "ru/targets/kubernetes/pod-execution",
+            "label": "Выполнение в подах"
+          },
+          {
+            "type": "doc",
+            "id": "ru/targets/kubernetes/multi-container",
+            "label": "Многоконтейнерные поды"
+          },
+          {
+            "type": "doc",
+            "id": "ru/targets/kubernetes/port-forwarding",
+            "label": "Проброс портов"
+          },
+          {
+            "type": "doc",
+            "id": "ru/targets/kubernetes/log-streaming",
+            "label": "Потоковая передача логов"
+          },
+          {
+            "type": "doc",
+            "id": "ru/targets/kubernetes/file-operations",
+            "label": "Файловые операции"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Рецепты",
+    "href": "/ru/docs/recipes",
+    "items": [
+      {
+        "type": "category",
+        "label": "Развёртывание",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ru/recipes/deployment/node-app-deploy",
+            "label": "Развёртывание приложений Node.js"
+          },
+          {
+            "type": "doc",
+            "id": "ru/recipes/deployment/static-site-deploy",
+            "label": "Развёртывание статических сайтов"
+          },
+          {
+            "type": "doc",
+            "id": "ru/recipes/deployment/docker-deploy",
+            "label": "Развёртывание контейнеров Docker"
+          },
+          {
+            "type": "doc",
+            "id": "ru/recipes/deployment/k8s-deploy",
+            "label": "Развёртывание в Kubernetes"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Обслуживание",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ru/recipes/maintenance/log-aggregation",
+            "label": "Агрегация логов"
+          },
+          {
+            "type": "doc",
+            "id": "ru/recipes/maintenance/backup-restore",
+            "label": "Резервное копирование и восстановление"
+          },
+          {
+            "type": "doc",
+            "id": "ru/recipes/maintenance/health-checks",
+            "label": "Мониторинг состояния сервисов"
+          },
+          {
+            "type": "doc",
+            "id": "ru/recipes/maintenance/certificate-renewal",
+            "label": "Управление сертификатами SSL"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Разработка",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ru/recipes/development/database-setup",
+            "label": "Настройка баз данных"
+          },
+          {
+            "type": "doc",
+            "id": "ru/recipes/development/api-mocking",
+            "label": "Мокирование API"
+          },
+          {
+            "type": "doc",
+            "id": "ru/recipes/development/test-data",
+            "label": "Генерация тестовых данных"
+          },
+          {
+            "type": "doc",
+            "id": "ru/recipes/development/hot-reload",
+            "label": "Рабочие процессы с горячей перезагрузкой"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Интеграция",
+        "items": [
+          {
+            "type": "doc",
+            "id": "ru/recipes/integration/github-actions",
+            "label": "Интеграция с GitHub Actions"
+          },
+          {
+            "type": "doc",
+            "id": "ru/recipes/integration/gitlab-ci",
+            "label": "Рецепт интеграции с GitLab CI"
+          },
+          {
+            "type": "doc",
+            "id": "ru/recipes/integration/jenkins",
+            "label": "Рецепт интеграции с Jenkins"
+          },
+          {
+            "type": "doc",
+            "id": "ru/recipes/integration/aws-integration",
+            "label": "Рецепт интеграции с AWS"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "doc",
+    "id": "ru/patterns/index",
+    "label": "Типовые паттерны и лучшие практики"
+  },
+  {
+    "type": "doc",
+    "id": "ru/integrations/index",
+    "label": "Интеграции"
+  },
+  {
+    "type": "category",
+    "label": "Библиотека Ops",
+    "href": "/ru/docs/ops",
+    "items": [
+      {
+        "type": "doc",
+        "id": "ru/ops/deploy",
+        "label": "Движок развёртывания"
+      },
+      {
+        "type": "doc",
+        "id": "ru/ops/pipeline",
+        "label": "Движок пайплайнов CI/CD"
+      },
+      {
+        "type": "doc",
+        "id": "ru/ops/workflow",
+        "label": "Движок рабочих процессов DAG"
+      },
+      {
+        "type": "doc",
+        "id": "ru/ops/health",
+        "label": "Фреймворк проверок состояния"
+      },
+      {
+        "type": "doc",
+        "id": "ru/ops/discovery",
+        "label": "Обнаружение инфраструктуры"
+      },
+      {
+        "type": "doc",
+        "id": "ru/ops/retry",
+        "label": "Политики повторных попыток"
+      },
+      {
+        "type": "doc",
+        "id": "ru/ops/release",
+        "label": "Верифицированные релизы пакетов"
+      },
+      {
+        "type": "doc",
+        "id": "ru/ops/config",
+        "label": "Управление конфигурацией"
+      },
+      {
+        "type": "doc",
+        "id": "ru/ops/secrets",
+        "label": "Управление секретами"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Библиотека Kit",
+    "href": "/ru/docs/kit",
+    "items": [
+      {
+        "type": "doc",
+        "id": "ru/kit/prompts",
+        "label": "Интерактивные запросы"
+      },
+      {
+        "type": "doc",
+        "id": "ru/kit/components",
+        "label": "Компоненты"
+      },
+      {
+        "type": "doc",
+        "id": "ru/kit/table",
+        "label": "Таблицы"
+      },
+      {
+        "type": "doc",
+        "id": "ru/kit/theming",
+        "label": "Цвета и темы оформления"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Миграция",
+    "items": [
+      {
+        "type": "doc",
+        "id": "ru/migration/from-npm-scripts",
+        "label": "Миграция со скриптов npm"
+      },
+      {
+        "type": "doc",
+        "id": "ru/migration/from-make",
+        "label": "Миграция с Make"
+      },
+      {
+        "type": "doc",
+        "id": "ru/migration/from-gulp-grunt",
+        "label": "Миграция с Gulp/Grunt"
+      },
+      {
+        "type": "doc",
+        "id": "ru/migration/from-shell-scripts",
+        "label": "Миграция с shell-скриптов"
+      },
+      {
+        "type": "doc",
+        "id": "ru/migration/from-zx",
+        "label": "Миграция с zx/shelljs"
+      },
+      {
+        "type": "doc",
+        "id": "ru/migration/from-webpack",
+        "label": "Миграция со скриптов сборки Webpack"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Справочник API",
+    "href": "/ru/docs/api",
+    "items": [
+      {
+        "type": "doc",
+        "id": "ru/api/execution-engine",
+        "label": "API движка выполнения"
+      },
+      {
+        "type": "doc",
+        "id": "ru/api/process-promise",
+        "label": "API ProcessPromise"
+      },
+      {
+        "type": "doc",
+        "id": "ru/api/types",
+        "label": "Определения типов"
+      }
+    ]
+  }
+]

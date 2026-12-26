@@ -1,0 +1,1001 @@
+[
+  {
+    "type": "category",
+    "label": "Pengenalan",
+    "href": "/id/docs/introduction",
+    "items": [
+      {
+        "type": "doc",
+        "id": "id/introduction/what-is-xec",
+        "label": "Apa itu Xec?"
+      },
+      {
+        "type": "doc",
+        "id": "id/introduction/security-and-privacy",
+        "label": "Keamanan dan privasi"
+      },
+      {
+        "type": "doc",
+        "id": "id/introduction/installation",
+        "label": "Instalasi"
+      },
+      {
+        "type": "doc",
+        "id": "id/introduction/quick-start",
+        "label": "Panduan Cepat"
+      },
+      {
+        "type": "doc",
+        "id": "id/introduction/core-concepts",
+        "label": "Konsep Dasar"
+      },
+      {
+        "type": "doc",
+        "id": "id/introduction/portable-scripts",
+        "label": "Skrip Portabel"
+      },
+      {
+        "type": "doc",
+        "id": "id/introduction/when-to-use",
+        "label": "Kapan Menggunakan Xec"
+      },
+      {
+        "type": "doc",
+        "id": "id/introduction/comparison",
+        "label": "Perbandingan dengan Alat Lain"
+      },
+      {
+        "type": "doc",
+        "id": "id/introduction/architecture",
+        "label": "Arsitektur"
+      },
+      {
+        "type": "doc",
+        "id": "id/introduction/philosophy",
+        "label": "Filosofi & Prinsip Desain"
+      },
+      {
+        "type": "doc",
+        "id": "id/introduction/ecosystem",
+        "label": "Ekosistem Xec"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Mesin Eksekusi",
+    "href": "/id/docs/core/execution-engine/overview",
+    "items": [
+      {
+        "type": "doc",
+        "id": "id/core/execution-engine/template-literals",
+        "label": "API Template Literals"
+      },
+      {
+        "type": "category",
+        "label": "Adaptor",
+        "items": [
+          {
+            "type": "doc",
+            "id": "id/core/execution-engine/adapters/concept",
+            "label": "Konsep Adaptor"
+          },
+          {
+            "type": "doc",
+            "id": "id/core/execution-engine/adapters/local-adapter",
+            "label": "LocalAdapter"
+          },
+          {
+            "type": "doc",
+            "id": "id/core/execution-engine/adapters/ssh-adapter",
+            "label": "Adaptor SSH"
+          },
+          {
+            "type": "doc",
+            "id": "id/core/execution-engine/adapters/docker-adapter",
+            "label": "Adaptor Docker"
+          },
+          {
+            "type": "doc",
+            "id": "id/core/execution-engine/adapters/k8s-adapter",
+            "label": "Adaptor Kubernetes"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Fitur",
+        "items": [
+          {
+            "type": "doc",
+            "id": "id/core/execution-engine/features/connection-pooling",
+            "label": "Pooling Koneksi"
+          },
+          {
+            "type": "doc",
+            "id": "id/core/execution-engine/features/error-handling",
+            "label": "Penanganan Error"
+          },
+          {
+            "type": "doc",
+            "id": "id/core/execution-engine/features/streaming",
+            "label": "Streaming"
+          },
+          {
+            "type": "doc",
+            "id": "id/core/execution-engine/features/file-operations",
+            "label": "Operasi File"
+          },
+          {
+            "type": "doc",
+            "id": "id/core/execution-engine/features/port-forwarding",
+            "label": "Port Forwarding"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "API",
+        "items": [
+          {
+            "type": "doc",
+            "id": "id/core/execution-engine/api/execution-api",
+            "label": "API Eksekusi"
+          },
+          {
+            "type": "doc",
+            "id": "id/core/execution-engine/api/chaining",
+            "label": "Chaining"
+          },
+          {
+            "type": "doc",
+            "id": "id/core/execution-engine/api/composition",
+            "label": "Komposisi"
+          },
+          {
+            "type": "doc",
+            "id": "id/core/execution-engine/api/extensions",
+            "label": "Memperluas Xec"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Performa",
+        "items": [
+          {
+            "type": "doc",
+            "id": "id/core/execution-engine/performance/optimization",
+            "label": "Optimasi Performa"
+          },
+          {
+            "type": "doc",
+            "id": "id/core/execution-engine/performance/connection-reuse",
+            "label": "Penggunaan Ulang Koneksi"
+          },
+          {
+            "type": "doc",
+            "id": "id/core/execution-engine/performance/parallel-execution",
+            "label": "Eksekusi Paralel"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Pustaka SSH",
+    "href": "/id/docs/ssh/overview",
+    "items": [
+      {
+        "type": "doc",
+        "id": "id/ssh/overview",
+        "label": "Pustaka SSH"
+      },
+      {
+        "type": "doc",
+        "id": "id/ssh/connections",
+        "label": "Koneksi dan kegagalan"
+      },
+      {
+        "type": "doc",
+        "id": "id/ssh/channels-and-files",
+        "label": "Channel dan file"
+      },
+      {
+        "type": "doc",
+        "id": "id/ssh/security",
+        "label": "Kepercayaan dan kriptografi SSH"
+      },
+      {
+        "type": "doc",
+        "id": "id/ssh/comparison",
+        "label": "Dibandingkan dengan ssh2"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Pembuatan Skrip",
+    "items": [
+      {
+        "type": "category",
+        "label": "Dasar-Dasar",
+        "items": [
+          {
+            "type": "doc",
+            "id": "id/scripting/basics/first-script",
+            "label": "Skrip Pertama"
+          },
+          {
+            "type": "doc",
+            "id": "id/scripting/basics/execution-context",
+            "label": "Konteks Eksekusi Skrip"
+          },
+          {
+            "type": "doc",
+            "id": "id/scripting/basics/command-execution",
+            "label": "Eksekusi Perintah"
+          },
+          {
+            "type": "doc",
+            "id": "id/scripting/basics/typescript-setup",
+            "label": "Penyiapan TypeScript"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Pola",
+        "items": [
+          {
+            "type": "doc",
+            "id": "id/scripting/patterns/error-handling",
+            "label": "Pola Penanganan Error"
+          },
+          {
+            "type": "doc",
+            "id": "id/scripting/patterns/async-patterns",
+            "label": "Pola Asinkron"
+          },
+          {
+            "type": "doc",
+            "id": "id/scripting/patterns/streaming",
+            "label": "Pola Streaming"
+          },
+          {
+            "type": "doc",
+            "id": "id/scripting/patterns/chaining",
+            "label": "Pola Chaining"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Perintah",
+    "href": "/id/docs/commands/overview",
+    "items": [
+      {
+        "type": "doc",
+        "id": "id/commands/cli-reference",
+        "label": "Referensi CLI"
+      },
+      {
+        "type": "doc",
+        "id": "id/commands/error-codes",
+        "label": "Kode error"
+      },
+      {
+        "type": "category",
+        "label": "Perintah Bawaan",
+        "items": [
+          {
+            "type": "doc",
+            "id": "id/commands/built-in/completion",
+            "label": "completion"
+          },
+          {
+            "type": "doc",
+            "id": "id/commands/built-in/config",
+            "label": "config"
+          },
+          {
+            "type": "doc",
+            "id": "id/commands/built-in/copy",
+            "label": "copy"
+          },
+          {
+            "type": "doc",
+            "id": "id/commands/built-in/docker",
+            "label": "docker"
+          },
+          {
+            "type": "doc",
+            "id": "id/commands/built-in/doctor",
+            "label": "doctor"
+          },
+          {
+            "type": "doc",
+            "id": "id/commands/built-in/forward",
+            "label": "forward"
+          },
+          {
+            "type": "doc",
+            "id": "id/commands/built-in/in",
+            "label": "in"
+          },
+          {
+            "type": "doc",
+            "id": "id/commands/built-in/on",
+            "label": "on"
+          },
+          {
+            "type": "doc",
+            "id": "id/commands/built-in/logs",
+            "label": "logs"
+          },
+          {
+            "type": "doc",
+            "id": "id/commands/built-in/new",
+            "label": "new"
+          },
+          {
+            "type": "doc",
+            "id": "id/commands/built-in/watch",
+            "label": "watch"
+          },
+          {
+            "type": "doc",
+            "id": "id/commands/built-in/run",
+            "label": "run"
+          },
+          {
+            "type": "doc",
+            "id": "id/commands/built-in/secrets",
+            "label": "secrets"
+          },
+          {
+            "type": "doc",
+            "id": "id/commands/built-in/inspect",
+            "label": "inspect"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Perintah Kustom",
+        "items": [
+          {
+            "type": "doc",
+            "id": "id/commands/custom/creating-commands",
+            "label": "Membuat Perintah Kustom"
+          },
+          {
+            "type": "doc",
+            "id": "id/commands/custom/command-structure",
+            "label": "Struktur Perintah"
+          },
+          {
+            "type": "doc",
+            "id": "id/commands/custom/command-testing",
+            "label": "Pengujian Perintah"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Konfigurasi",
+    "href": "/id/docs/configuration/overview",
+    "items": [
+      {
+        "type": "doc",
+        "id": "id/configuration/config-file",
+        "label": "Struktur File Konfigurasi"
+      },
+      {
+        "type": "category",
+        "label": "Target",
+        "items": [
+          {
+            "type": "doc",
+            "id": "id/configuration/targets/overview",
+            "label": "Ikhtisar Target"
+          },
+          {
+            "type": "doc",
+            "id": "id/configuration/targets/ssh-targets",
+            "label": "Target SSH"
+          },
+          {
+            "type": "doc",
+            "id": "id/configuration/targets/docker-targets",
+            "label": "Target Docker"
+          },
+          {
+            "type": "doc",
+            "id": "id/configuration/targets/kubernetes-targets",
+            "label": "Target Kubernetes"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Tugas",
+        "items": [
+          {
+            "type": "doc",
+            "id": "id/configuration/tasks/overview",
+            "label": "Ikhtisar Tugas"
+          },
+          {
+            "type": "doc",
+            "id": "id/configuration/tasks/simple-tasks",
+            "label": "Tugas Perintah dan Skrip"
+          },
+          {
+            "type": "doc",
+            "id": "id/configuration/tasks/multi-step-tasks",
+            "label": "Tugas Multi-Langkah"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Profil",
+        "items": [
+          {
+            "type": "doc",
+            "id": "id/configuration/profiles/overview",
+            "label": "Ikhtisar Profil"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Variabel",
+        "items": [
+          {
+            "type": "doc",
+            "id": "id/configuration/variables/overview",
+            "label": "Ikhtisar Variabel"
+          },
+          {
+            "type": "doc",
+            "id": "id/configuration/variables/environment",
+            "label": "Variabel Lingkungan"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Perintah",
+        "items": [
+          {
+            "type": "doc",
+            "id": "id/configuration/commands/defaults",
+            "label": "Default Perintah"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Lanjutan",
+        "items": [
+          {
+            "type": "doc",
+            "id": "id/configuration/advanced/validation",
+            "label": "Validasi Konfigurasi"
+          },
+          {
+            "type": "doc",
+            "id": "id/configuration/advanced/best-practices",
+            "label": "Praktik Terbaik Konfigurasi"
+          },
+          {
+            "type": "doc",
+            "id": "id/configuration/advanced/troubleshooting",
+            "label": "Pemecahan Masalah Konfigurasi"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Panduan",
+    "items": [
+      {
+        "type": "category",
+        "label": "Otomatisasi",
+        "items": [
+          {
+            "type": "doc",
+            "id": "id/guides/automation/workflow-design",
+            "label": "Merancang alur kerja proyek"
+          },
+          {
+            "type": "doc",
+            "id": "id/guides/automation/first-automation",
+            "label": "Otomatisasi Xec Pertama Anda"
+          },
+          {
+            "type": "doc",
+            "id": "id/guides/automation/ci-cd-pipelines",
+            "label": "Membangun Pipeline CI/CD"
+          },
+          {
+            "type": "doc",
+            "id": "id/guides/automation/deployment",
+            "label": "Otomatisasi Deployment"
+          },
+          {
+            "type": "doc",
+            "id": "id/guides/automation/testing",
+            "label": "Otomatisasi Pengujian"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Infrastruktur",
+        "items": [
+          {
+            "type": "doc",
+            "id": "id/guides/infrastructure/server-management",
+            "label": "Manajemen Server"
+          },
+          {
+            "type": "doc",
+            "id": "id/guides/infrastructure/container-orchestration",
+            "label": "Orkestrasi Kontainer"
+          },
+          {
+            "type": "doc",
+            "id": "id/guides/infrastructure/multi-environment",
+            "label": "Bekerja lintas lingkungan"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Pengembangan",
+        "items": [
+          {
+            "type": "doc",
+            "id": "id/guides/development/dev-environments",
+            "label": "Lingkungan Pengembangan Lokal"
+          },
+          {
+            "type": "doc",
+            "id": "id/guides/development/debugging",
+            "label": "Teknik Debugging"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Lanjutan",
+        "items": [
+          {
+            "type": "doc",
+            "id": "id/guides/advanced/error-handling",
+            "label": "Penanganan Error"
+          },
+          {
+            "type": "doc",
+            "id": "id/guides/advanced/security",
+            "label": "Praktik Terbaik Keamanan"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Target",
+    "href": "/id/docs/targets/overview",
+    "items": [
+      {
+        "type": "category",
+        "label": "Lokal",
+        "items": [
+          {
+            "type": "doc",
+            "id": "id/targets/local/overview",
+            "label": "Ikhtisar Target Lokal"
+          },
+          {
+            "type": "doc",
+            "id": "id/targets/local/shell-config",
+            "label": "Konfigurasi Shell"
+          },
+          {
+            "type": "doc",
+            "id": "id/targets/local/cross-platform",
+            "label": "Skrip Windows dan lintas platform"
+          },
+          {
+            "type": "doc",
+            "id": "id/targets/local/troubleshooting",
+            "label": "Pemecahan Masalah Target Lokal"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "SSH",
+        "items": [
+          {
+            "type": "doc",
+            "id": "id/targets/ssh/overview",
+            "label": "Ikhtisar Target SSH"
+          },
+          {
+            "type": "doc",
+            "id": "id/targets/ssh/connection-config",
+            "label": "Konfigurasi Koneksi SSH"
+          },
+          {
+            "type": "doc",
+            "id": "id/targets/ssh/authentication",
+            "label": "Autentikasi SSH"
+          },
+          {
+            "type": "doc",
+            "id": "id/targets/ssh/sudo-security",
+            "label": "Penanganan Kata Sandi Sudo yang Aman"
+          },
+          {
+            "type": "doc",
+            "id": "id/targets/ssh/interactive-shell",
+            "label": "Shell SSH interaktif"
+          },
+          {
+            "type": "doc",
+            "id": "id/targets/ssh/tunneling",
+            "label": "SSH Tunneling"
+          },
+          {
+            "type": "doc",
+            "id": "id/targets/ssh/batch-operations",
+            "label": "Operasi Batch SSH"
+          },
+          {
+            "type": "doc",
+            "id": "id/targets/ssh/reliability",
+            "label": "Keandalan dan kepemilikan SSH"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Docker",
+        "items": [
+          {
+            "type": "doc",
+            "id": "id/targets/docker/overview",
+            "label": "Ikhtisar Target Docker"
+          },
+          {
+            "type": "doc",
+            "id": "id/targets/docker/container-lifecycle",
+            "label": "Siklus Hidup Kontainer Docker"
+          },
+          {
+            "type": "doc",
+            "id": "id/targets/docker/compose-integration",
+            "label": "Integrasi Docker Compose"
+          },
+          {
+            "type": "doc",
+            "id": "id/targets/docker/volume-management",
+            "label": "Manajemen Volume Docker"
+          },
+          {
+            "type": "doc",
+            "id": "id/targets/docker/networking",
+            "label": "Jaringan Docker"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Kubernetes",
+        "items": [
+          {
+            "type": "doc",
+            "id": "id/targets/kubernetes/overview",
+            "label": "Ikhtisar Target Kubernetes"
+          },
+          {
+            "type": "doc",
+            "id": "id/targets/kubernetes/pod-execution",
+            "label": "Eksekusi Pod"
+          },
+          {
+            "type": "doc",
+            "id": "id/targets/kubernetes/multi-container",
+            "label": "Pod Multi-Kontainer"
+          },
+          {
+            "type": "doc",
+            "id": "id/targets/kubernetes/port-forwarding",
+            "label": "Port Forwarding"
+          },
+          {
+            "type": "doc",
+            "id": "id/targets/kubernetes/log-streaming",
+            "label": "Streaming Log"
+          },
+          {
+            "type": "doc",
+            "id": "id/targets/kubernetes/file-operations",
+            "label": "Operasi File"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Resep",
+    "href": "/id/docs/recipes",
+    "items": [
+      {
+        "type": "category",
+        "label": "Deployment",
+        "items": [
+          {
+            "type": "doc",
+            "id": "id/recipes/deployment/node-app-deploy",
+            "label": "Deployment Aplikasi Node.js"
+          },
+          {
+            "type": "doc",
+            "id": "id/recipes/deployment/static-site-deploy",
+            "label": "Deployment Situs Statis"
+          },
+          {
+            "type": "doc",
+            "id": "id/recipes/deployment/docker-deploy",
+            "label": "Deployment Kontainer Docker"
+          },
+          {
+            "type": "doc",
+            "id": "id/recipes/deployment/k8s-deploy",
+            "label": "Deployment Kubernetes"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Pemeliharaan",
+        "items": [
+          {
+            "type": "doc",
+            "id": "id/recipes/maintenance/log-aggregation",
+            "label": "Agregasi Log"
+          },
+          {
+            "type": "doc",
+            "id": "id/recipes/maintenance/backup-restore",
+            "label": "Pencadangan dan Pemulihan"
+          },
+          {
+            "type": "doc",
+            "id": "id/recipes/maintenance/health-checks",
+            "label": "Pemantauan Kesehatan Layanan"
+          },
+          {
+            "type": "doc",
+            "id": "id/recipes/maintenance/certificate-renewal",
+            "label": "Manajemen Sertifikat SSL"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Pengembangan",
+        "items": [
+          {
+            "type": "doc",
+            "id": "id/recipes/development/database-setup",
+            "label": "Penyiapan Basis Data"
+          },
+          {
+            "type": "doc",
+            "id": "id/recipes/development/api-mocking",
+            "label": "Mocking API"
+          },
+          {
+            "type": "doc",
+            "id": "id/recipes/development/test-data",
+            "label": "Pembuatan Data Uji"
+          },
+          {
+            "type": "doc",
+            "id": "id/recipes/development/hot-reload",
+            "label": "Alur Kerja Pengembangan Hot Reload"
+          }
+        ]
+      },
+      {
+        "type": "category",
+        "label": "Integrasi",
+        "items": [
+          {
+            "type": "doc",
+            "id": "id/recipes/integration/github-actions",
+            "label": "Integrasi GitHub Actions"
+          },
+          {
+            "type": "doc",
+            "id": "id/recipes/integration/gitlab-ci",
+            "label": "Resep Integrasi GitLab CI"
+          },
+          {
+            "type": "doc",
+            "id": "id/recipes/integration/jenkins",
+            "label": "Resep Integrasi Jenkins"
+          },
+          {
+            "type": "doc",
+            "id": "id/recipes/integration/aws-integration",
+            "label": "Resep Integrasi AWS"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "doc",
+    "id": "id/patterns/index",
+    "label": "Pola Umum & Praktik Terbaik"
+  },
+  {
+    "type": "doc",
+    "id": "id/integrations/index",
+    "label": "Integrasi"
+  },
+  {
+    "type": "category",
+    "label": "Pustaka Ops",
+    "href": "/id/docs/ops",
+    "items": [
+      {
+        "type": "doc",
+        "id": "id/ops/deploy",
+        "label": "Mesin Deployment"
+      },
+      {
+        "type": "doc",
+        "id": "id/ops/pipeline",
+        "label": "Mesin Pipeline CI/CD"
+      },
+      {
+        "type": "doc",
+        "id": "id/ops/workflow",
+        "label": "Mesin Alur Kerja DAG"
+      },
+      {
+        "type": "doc",
+        "id": "id/ops/health",
+        "label": "Kerangka Kerja Health Check"
+      },
+      {
+        "type": "doc",
+        "id": "id/ops/discovery",
+        "label": "Penemuan Infrastruktur"
+      },
+      {
+        "type": "doc",
+        "id": "id/ops/retry",
+        "label": "Kebijakan Coba Ulang"
+      },
+      {
+        "type": "doc",
+        "id": "id/ops/release",
+        "label": "Rilis paket terverifikasi"
+      },
+      {
+        "type": "doc",
+        "id": "id/ops/config",
+        "label": "Manajemen Konfigurasi"
+      },
+      {
+        "type": "doc",
+        "id": "id/ops/secrets",
+        "label": "Manajemen Rahasia"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Pustaka Kit",
+    "href": "/id/docs/kit",
+    "items": [
+      {
+        "type": "doc",
+        "id": "id/kit/prompts",
+        "label": "Prompt"
+      },
+      {
+        "type": "doc",
+        "id": "id/kit/components",
+        "label": "Komponen"
+      },
+      {
+        "type": "doc",
+        "id": "id/kit/table",
+        "label": "Tabel"
+      },
+      {
+        "type": "doc",
+        "id": "id/kit/theming",
+        "label": "Warna & Tema"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Migrasi",
+    "items": [
+      {
+        "type": "doc",
+        "id": "id/migration/from-npm-scripts",
+        "label": "Migrasi dari Skrip npm"
+      },
+      {
+        "type": "doc",
+        "id": "id/migration/from-make",
+        "label": "Migrasi dari Make"
+      },
+      {
+        "type": "doc",
+        "id": "id/migration/from-gulp-grunt",
+        "label": "Migrasi dari Gulp/Grunt"
+      },
+      {
+        "type": "doc",
+        "id": "id/migration/from-shell-scripts",
+        "label": "Migrasi dari Skrip Shell"
+      },
+      {
+        "type": "doc",
+        "id": "id/migration/from-zx",
+        "label": "Migrasi dari zx/shelljs"
+      },
+      {
+        "type": "doc",
+        "id": "id/migration/from-webpack",
+        "label": "Migrasi dari Skrip Build Webpack"
+      }
+    ]
+  },
+  {
+    "type": "category",
+    "label": "Referensi API",
+    "href": "/id/docs/api",
+    "items": [
+      {
+        "type": "doc",
+        "id": "id/api/execution-engine",
+        "label": "API Mesin Eksekusi"
+      },
+      {
+        "type": "doc",
+        "id": "id/api/process-promise",
+        "label": "API ProcessPromise"
+      },
+      {
+        "type": "doc",
+        "id": "id/api/types",
+        "label": "Definisi Tipe"
+      }
+    ]
+  }
+]
