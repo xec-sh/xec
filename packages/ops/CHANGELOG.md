@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [0.13.5] - 2026-12-26
+
 - Pipeline reports skipped dependents in reverse-declared graphs, keeps whole UTF-8 characters within each stream's byte limit and waits for both output observers before completing a step. The first observer failure rejects the run.
 
 ## [0.13.2] - 2026-11-17
