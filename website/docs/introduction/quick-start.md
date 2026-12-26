@@ -18,7 +18,7 @@ or pnpm 12. Public installs need no token. Run the npm commands in the
 directory containing `package.json`.
 
 ```bash
-npm install --save-dev --save-exact @xec-sh/cli@0.13.9
+npm install --save-dev --save-exact @xec-sh/cli@0.13.10
 npx xec --version
 ```
 
@@ -90,7 +90,7 @@ npx xec run greet -p name=Ada
 
 `check-node`, `greet` and `check` belong to this project. `xec run` is the built-in
 that runs them. The greeting travels through an environment variable rather
-than becoming part of a shell command. Xec 0.13.9 also passes supported YAML
+than becoming part of a shell command. Xec 0.13.10 also passes supported YAML
 command substitutions through Core's argument escaping. Keep the authored
 configuration trusted: its literal commands and scripts are executable code.
 
@@ -153,7 +153,7 @@ need structured options, contextual help or confirmation. Keep implementation
 in reusable functions, and use [Ops pipelines](../ops/pipeline.md) when steps
 need an explicit dependency graph. Neither requires an alternate shell runner.
 
-`--dry-run` is specific to the selected command. In 0.13.9, script and task
+`--dry-run` is specific to the selected command. In 0.13.10, script and task
 previews do not execute the program. Configuration that requires executable
 values is refused during preview. A preview cannot prove connectivity, service
 health or the eventual outcome; see the [run contract](../commands/built-in/run.md).

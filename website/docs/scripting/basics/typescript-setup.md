@@ -41,8 +41,8 @@ CLI does not make its TypeScript declarations available to an unrelated project.
 npm init -y
 npm pkg set type=module
 npm config set registry=https://registry.omnitron.dev/ --location=project
-npm install --save-exact @xec-sh/core@0.13.9 @xec-sh/ops@0.13.9
-npm install --save-exact --save-dev @xec-sh/cli@0.13.9 typescript @types/node
+npm install --save-exact @xec-sh/core@0.13.10 @xec-sh/ops@0.13.10
+npm install --save-exact --save-dev @xec-sh/cli@0.13.10 typescript @types/node
 ```
 
 Use ESM-aware resolution in `tsconfig.json`:
@@ -410,28 +410,24 @@ to inspect a release. A useful TypeScript extension is a project-specific check
 on the actual archive. Suppose the catalog package must ship a schema even
 though it is absent from `exports`.
 
-Save this as `.xec/lib/verify-catalog.ts`. Pin `@xec-sh/ops` alongside the CLI
-as an exact workspace development dependency.
+Save this as `.xec/lib/verify-catalog.ts`. This example uses the validated
+package-relative file list available in Xec 0.13.10. Pin `@xec-sh/ops` alongside
+the CLI as an exact workspace development dependency.
 
 ```typescript
-import { basename, dirname } from 'node:path';
 import type { PrepareReleaseOptions } from '@xec-sh/ops/release';
 
 export const verifyCatalog: NonNullable<PrepareReleaseOptions['verifyArtifact']> =
-  async ({ artifact, run, signal }) => {
-    if (artifact.name !== '@example/catalog') return;
-    const file = './' + basename(artifact.file);
-    const entries = await run(dirname(artifact.file), 'tar', ['-tzf', file], { signal });
-    if (!entries.split(/\r?\n/).includes('package/schema.json')) {
+  async ({ artifact, files }) => {
+    if (artifact.name === '@example/catalog' && !files.has('schema.json')) {
       throw new Error('Missing schema.json in ' + artifact.name);
     }
   };
 ```
 
 Import `verifyCatalog` from `../lib/verify-catalog.ts` in the command and set
-`verifyArtifact: verifyCatalog` in `workspaceRelease`. The provided runner
-takes separate arguments and supports cancellation. Passing a relative archive
-name also keeps Windows drive letters out of tar's remote-path syntax.
+`verifyArtifact: verifyCatalog` in `workspaceRelease`. Xec has already checked
+the manifest and listed the archive contents. Paths omit the `package/` prefix.
 
 Test by excluding `schema.json` from the package's `files` list in a disposable
 workspace. Preparation should reject the archive even if the source file exists.

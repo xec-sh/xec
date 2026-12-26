@@ -20,9 +20,13 @@ const invoke = (cwd, args) => releaseCommand(cwd, process.execPath, [cli, ...arg
 
 test('repository automation resolves the explicitly pinned published driver and API', async () => {
   const manifest = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'));
+  const driver = require('@xec-sh/cli/package.json');
+  const fromDriver = createRequire(driverManifest);
+  assert.equal(fromDriver('@xec-sh/ops/package.json').version, driver.version);
   for (const name of ['cli', 'ops', 'kit']) {
     const specifier = manifest.devDependencies[`@xec-sh/${name}`];
     const installed = require(`@xec-sh/${name}/package.json`);
+    assert.equal(installed.version, driver.version);
     assert.equal(specifier, `npm:@xec-sh/${name}@${installed.version}`);
     assert.notEqual(await realpath(dirname(require.resolve(`@xec-sh/${name}/package.json`))),
       await realpath(join(root, name === 'cli' ? 'apps/xec' : `packages/${name}`)));
@@ -135,6 +139,9 @@ test('published release API propagates archive rejection through the actual proj
   assert.equal(recovery.registry, omnitronRegistry);
   const localOnly = await dryRun('--prepare');
   assert.equal(localOnly.mode, 'prepare');
+  assert.deepEqual(localOnly.requiredCI.jobs, [
+    'unit', 'windows', 'linux-fs-consumer (ubuntu-24.04)', 'linux-fs-consumer (ubuntu-24.04-arm)',
+  ]);
   assert.equal(localOnly.push, false);
   assert.equal(localOnly.npm, false);
   assert.equal(localOnly.github, false);

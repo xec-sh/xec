@@ -27,7 +27,7 @@ registry=https://registry.omnitron.dev/
 From the directory containing `package.json`, install the published CLI.
 
 ```sh
-npm install --save-dev --save-exact @xec-sh/cli@0.13.9
+npm install --save-dev --save-exact @xec-sh/cli@0.13.10
 npx xec --version
 ```
 
@@ -63,7 +63,7 @@ task with `npx --no-install xec run check`.
 | Check a built site, audit a pnpm lock or publish packages | [Shared Ops APIs](website/docs/ops/index.md#modules) and the [workspace release command](website/docs/ops/release.md) |
 | Execute a process inside your own program | [Core](packages/core) |
 
-For example, install `@xec-sh/core@0.13.9` with `npm install --save-exact`
+For example, install `@xec-sh/core@0.13.10` with `npm install --save-exact`
 and import the executor in an ES module.
 
 ```typescript

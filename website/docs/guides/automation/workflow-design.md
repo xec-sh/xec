@@ -38,7 +38,7 @@ required files and documented sections. The shared
 and follow local links.
 
 With the [project registry](../../introduction/installation.md#project-installation)
-configured, add `@xec-sh/ops@0.13.9` as an exact development dependency.
+configured, add `@xec-sh/ops@0.13.10` as an exact development dependency.
 Keep `@xec-sh/cli` on the same version. Declare `commander` for the type
 import if you type-check project commands. Save this as
 `.xec/commands/check-site.ts`.

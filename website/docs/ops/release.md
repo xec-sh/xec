@@ -139,7 +139,7 @@ and a `build` script. Keep generated evidence out of Git by adding
 and pin the driver at the workspace root.
 
 ```sh
-pnpm add --workspace-root --save-dev --save-exact @xec-sh/cli@0.13.9
+pnpm add --workspace-root --save-dev --save-exact @xec-sh/cli@0.13.10
 ```
 
 Save the following as `.xec/commands/release.ts`. Replace the scope, required
@@ -209,7 +209,7 @@ any mismatch. GitHub creation runs only after that verification succeeds.
 
 ### Inspect an archive or accept a batch {#accept-a-batch}
 
-The following additions are available in source after 0.13.9. Upgrade the
+These APIs are available in Xec 0.13.10. Upgrade the
 pinned driver and Ops library together before using them.
 
 Use `verifyArtifact` when the check owns a single package. Its `manifest` and

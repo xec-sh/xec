@@ -16,7 +16,7 @@ inputs in the caller and share the implementation across repositories.
 Set the [project registry](../introduction/installation.md#project-installation) for pnpm 12.
 
 ```bash
-pnpm add --save-exact @xec-sh/ops@0.13.9
+pnpm add --save-exact @xec-sh/ops@0.13.10
 ```
 
 ## Modules {#modules}
