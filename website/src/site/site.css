@@ -8,7 +8,7 @@
   --xec-accent: var(--prism-palette-primary-main);
   --xec-mint: var(--prism-palette-secondary-main);
   --xec-font: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --xec-mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  --xec-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
   scroll-padding-top: 100px;
   scroll-behavior: auto;
 }
@@ -127,6 +127,10 @@ summary {
   text-decoration: none;
   color: var(--xec-muted);
 }
+.site-header .main-navigation a[aria-current] {
+  background: var(--xec-raised);
+  color: var(--xec-accent);
+}
 .site-header .main-navigation a:hover {
   color: var(--xec-text);
 }
@@ -137,7 +141,8 @@ summary {
   gap: 8px;
 }
 .search-trigger kbd {
-  font: 10px var(--xec-font);
+  font: 12px var(--xec-mono);
+  min-width: 21px;
   border: 1px solid var(--xec-border);
   border-radius: 4px;
   padding: 1px 4px;
@@ -157,7 +162,7 @@ summary {
 }
 .hero-eyebrow,
 .eyebrow {
-  font: 10px/1.6 var(--xec-mono);
+  font: 11px/1.6 var(--xec-mono);
   letter-spacing: 0.1em;
   color: var(--xec-muted);
 }
@@ -173,25 +178,29 @@ summary {
   background: var(--xec-mint);
   box-shadow: 0 0 12px color-mix(in srgb, var(--xec-mint) 35%, transparent);
 }
-.hero-version {
+.hero-eyebrow {
+  text-transform: uppercase;
+}
+.hero-eyebrow a {
   margin-left: auto;
-  border: 1px solid var(--xec-border);
-  border-radius: 30px;
-  padding: 3px 10px;
-  letter-spacing: 0;
+  font: 500 13px var(--xec-font);
+  text-transform: none;
+  letter-spacing: normal;
+  text-underline-offset: 4px;
 }
 .hero-grid {
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   gap: 70px;
   align-items: center;
-  padding: 58px 0 64px;
+  padding: 42px 0 54px;
 }
 .hero h1 {
   font-size: clamp(68px, 7.4vw, 106px);
   font-weight: 620;
-  letter-spacing: -0.075em;
-  line-height: 0.98;
+  letter-spacing: -0.06em;
+  word-spacing: 0.045em;
+  line-height: 1.02;
   margin: 0 0 28px;
 }
 .hero h1 em {
@@ -206,8 +215,8 @@ summary {
   margin: 0 0 19px;
 }
 .hero-description {
-  max-width: 420px;
-  font-size: 15px;
+  max-width: 460px;
+  font-size: 16px;
   color: var(--xec-muted);
   line-height: 1.8;
 }
@@ -220,8 +229,11 @@ summary {
   display: flex;
   align-items: center;
   gap: 12px;
-  max-width: 350px;
-  font-size: 12px;
+  max-width: 360px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--xec-raised);
+  font-size: 13px;
   text-decoration: none;
   color: var(--xec-muted);
 }
@@ -266,7 +278,8 @@ summary {
   border-radius: 15px;
   overflow: hidden;
   background: var(--xec-surface);
-  box-shadow: 0 30px 90px -45px #0007;
+  box-shadow: 0 18px 55px -26px color-mix(in srgb, var(--xec-accent) 24%, transparent),
+    0 3px 9px #00000008;
   min-width: 0;
 }
 .explorer-bar {
@@ -292,7 +305,7 @@ summary {
   min-height: 44px;
 }
 .execution-explorer .MuiTab-root {
-  font-size: 11px;
+  font-size: 13px;
   padding: 10px 13px;
   min-height: 44px;
   min-width: 0;
@@ -306,11 +319,12 @@ summary {
   font: 11px var(--xec-mono);
 }
 .example-code pre {
+  font-variant-ligatures: none;
   margin: 0;
   padding: 14px 21px 23px;
-  min-height: 280px;
+  min-height: 248px;
   overflow: auto;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.8;
   background: transparent !important;
   border: 0;
@@ -318,8 +332,8 @@ summary {
 .example-note {
   padding: 16px 20px;
   border-top: 1px solid var(--xec-border);
-  min-height: 110px;
-  font-size: 11px;
+  min-height: 98px;
+  font-size: 13px;
   color: var(--xec-muted);
 }
 .example-note p {
@@ -536,7 +550,7 @@ summary {
   scrollbar-color: var(--xec-border) transparent;
 }
 .sidebar-label {
-  font: 9px var(--xec-mono);
+  font: 11px var(--xec-mono);
   letter-spacing: 0.1em;
   color: var(--xec-muted);
   margin: 0 0 19px;
@@ -547,10 +561,10 @@ summary {
 }
 .xec-site .lumen-doc {
   padding: 0;
-  max-width: 850px;
+  max-width: 80ch;
   margin: auto;
-  font-size: 15px;
-  line-height: 1.85;
+  font-size: 16px;
+  line-height: 1.78;
 }
 .lumen-doc h1 {
   font-size: 39px;
@@ -594,11 +608,16 @@ summary {
   border-radius: 8px;
   overflow: auto;
   background: var(--xec-surface) !important;
-  font-size: 12px;
-  line-height: 1.8;
+  font-size: 13px;
+  line-height: 1.75;
   max-height: 42rem;
 }
+.lumen-doc :where(h1, h2, h3, h4) {
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
 .lumen-doc :not(pre) > code {
+  overflow-wrap: anywhere;
   font-size: 0.88em;
   padding: 2px 5px;
   border-radius: 3px;
@@ -659,7 +678,12 @@ summary {
   gap: 8px;
   font-size: 10px;
 }
+.page-tools a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .page-tools a {
+  font-size: 12px;
   color: var(--xec-muted);
   text-decoration: none;
 }
@@ -890,15 +914,22 @@ summary {
     padding: 25px 22px 0;
   }
   .hero-eyebrow {
-    font-size: 8px;
+    font-size: 10px;
+    gap: 6px;
     letter-spacing: 0.03em;
+  }
+  .hero-eyebrow a {
+    font-size: 11px;
+  }
+  .hero .status-dot {
+    flex-shrink: 0;
   }
   .hero-grid {
     padding: 35px 0 38px;
     gap: 32px;
   }
   .hero h1 {
-    font-size: 70px;
+    font-size: clamp(54px, 17vw, 76px);
   }
   .hero-lead {
     font-size: 22px;
@@ -910,11 +941,14 @@ summary {
     flex-wrap: wrap;
   }
   .hero-actions a {
-    font-size: 12px;
+    font-size: 13px;
+    padding-inline: 12px;
+    min-height: 44px;
   }
   .hero .install-command {
-    font-size: 11px;
-    gap: 8px;
+    font-size: 12px;
+    padding-inline: 10px;
+    gap: 6px;
   }
   .runtime-strip {
     flex-wrap: wrap;
@@ -934,8 +968,8 @@ summary {
   }
   .example-code pre {
     padding: 12px 14px 20px;
-    font-size: 10.5px;
-    min-height: 240px;
+    font-size: 12px;
+    min-height: 215px;
   }
   .example-note {
     padding: 14px;

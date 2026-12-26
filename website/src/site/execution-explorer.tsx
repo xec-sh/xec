@@ -21,7 +21,7 @@ export function ExecutionExplorer({ examples }: { examples: Example[] }) {
         <span className="terminal-prompt" aria-hidden="true">
           ❯
         </span>
-        <span>One toolkit. Your environment.</span>
+        <span>Execution examples</span>
         <span className="explorer-status">TYPESCRIPT</span>
       </div>
       <Tabs
@@ -38,7 +38,7 @@ export function ExecutionExplorer({ examples }: { examples: Example[] }) {
           <Tab
             key={example.id}
             id={`example-tab-${example.id}`}
-            aria-controls={`example-panel-${example.id}`}
+            aria-controls={index === selected ? `example-panel-${example.id}` : undefined}
             label={example.label}
             value={index}
           />
@@ -62,7 +62,8 @@ export function ExecutionExplorer({ examples }: { examples: Example[] }) {
             {state === 'success' ? 'Copied' : 'Copy'}
           </Button>
         </div>
-        <div className="example-code" dangerouslySetInnerHTML={{ __html: current.html }} />
+        {/* This panel owns its copy button and feedback across tab changes. */}
+        <div className="example-code" data-lumen-copy="false" dangerouslySetInnerHTML={{ __html: current.html }} />
         <div className="example-note">
           <p>{current.note}</p>
           <Link href={current.href}>Read the guide →</Link>

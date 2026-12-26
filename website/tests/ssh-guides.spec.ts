@@ -48,7 +48,7 @@ test('home security guidance remains in flow and opens its complete documentatio
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 1000 });
     await page.goto('/');
-    const privacy = page.getByRole('link', { name: 'Read the guarantees and current scope.', exact: true });
+    const privacy = page.getByRole('link', { name: 'Security & privacy', exact: true });
     await expect(privacy).toBeVisible();
     const guidance = await privacy.locator('..').boundingBox();
     const actions = await page.locator('.hero-actions').boundingBox();

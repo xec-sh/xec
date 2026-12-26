@@ -12,7 +12,8 @@ test('homepage is a real, keyboard-operable execution reference', async ({ page,
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(home).toBeFocused();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Make thework flow.');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Make the work flow.');
+  await expect(page.getByRole('heading', { name: 'Make the work flow.' })).toBeVisible();
   for (const [name, source] of [
     ['Local', 'git rev-parse'],
     ['SSH', 'build.example.com'],
@@ -23,6 +24,7 @@ test('homepage is a real, keyboard-operable execution reference', async ({ page,
   ]) {
     await page.getByRole('tab', { name, exact: true }).click();
     await expect(page.getByRole('tabpanel')).toContainText(source);
+    await expect(page.getByRole('tabpanel').getByRole('button')).toHaveCount(1);
   }
   await page.getByRole('tab', { name: 'Local', exact: true }).click();
   await page.getByRole('tab', { name: 'Local', exact: true }).press('ArrowRight');
@@ -192,7 +194,8 @@ test('visual evidence covers coherent light/dark themes, mobile and file-tree do
   await expect(workflow).toHaveCSS('padding-left', '23px');
   await expect(workflow).toHaveCSS('border-width', '1px');
   await expect(workflow).toHaveCSS('background-color', 'rgb(25, 27, 35)');
-  await expect(page.locator('.install-command')).toHaveCSS('font-size', '12px');
+  await expect(page.locator('.install-command')).toHaveCSS('font-size', '13px');
+  await expect(page.locator('.install-command')).toHaveAccessibleName('Set up registry access and install the CLI');
   await page.setViewportSize({ width: 320, height: 844 });
   await expect(page.getByRole('link', { name: 'Xec home', exact: true })).toBeVisible();
   await page.screenshot({ path: info.outputPath('home-mobile-320.png'), fullPage: true });
@@ -204,6 +207,7 @@ test('visual evidence covers coherent light/dark themes, mobile and file-tree do
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/docs/configuration/overview#file-structure');
   await expect(page.locator('.lumen-file-tree')).toBeVisible();
+  await expect(page.locator('script#xec-manual-items[type="application/json"]')).toHaveCount(1);
   await page.screenshot({ path: info.outputPath('documentation-tree.png') });
   await page.goto('/docs/ops/pipeline');
   const sectionNav = page.getByRole('navigation', { name: 'Table of contents', exact: true });

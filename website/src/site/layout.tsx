@@ -10,7 +10,7 @@ import { DocLayout, LumenFooter, DocPagination, DocSectionNav } from '@omnitron-
 import { Home } from './home.tsx';
 import { xecTheme } from './theme.ts';
 import { SearchTrigger, ThemeSelector } from './controls.tsx';
-import { mainItems, MainNavigation, MobileNavigation } from './navigation.tsx';
+import { MainNavigation, MobileNavigation, ManualNavigationData } from './navigation.tsx';
 
 export function SiteLayout({ children, document: doc, documents, config }: LumenPageLayoutProps) {
   const byId = new Map(documents.map((item) => [item.id, item]));
@@ -42,7 +42,8 @@ export function SiteLayout({ children, document: doc, documents, config }: Lumen
     if (!href) throw new Error(`Missing sidebar document: ${JSON.stringify(item)}`);
     return { id: target?.id ?? id, href, label: item.label || target?.title || href };
   });
-  const sidebarProps = { items: sidebarItems(items), activeId: doc.id, title: 'The Xec manual' };
+  const manual = sidebarItems(items);
+  const sidebarProps = { activeId: doc.id, title: 'The Xec manual' };
   const headings = (doc.headers ?? [])
     .filter((item) => item.depth === 2 || item.depth === 3)
     .map((item) => ({ ...item, level: item.depth }));
@@ -76,8 +77,8 @@ export function SiteLayout({ children, document: doc, documents, config }: Lumen
           </div>
           <div className="mobile-nav">
             <PortalIslandHost islandId="main-navigation" component="MobileNavigation" hydrate="load"
-              props={{ items: mainItems, activeId: doc.routePath, title: 'Navigation', label: 'Open navigation', iconOnly: true }}>
-              <MobileNavigation items={mainItems} activeId={doc.routePath} title="Navigation" label="Open navigation" iconOnly disabled />
+              props={{ activeId: doc.routePath, title: 'Navigation', label: 'Open navigation', iconOnly: true }}>
+              <MobileNavigation activeId={doc.routePath} title="Navigation" label="Open navigation" iconOnly disabled />
             </PortalIslandHost>
           </div>
         </header>
@@ -93,19 +94,20 @@ export function SiteLayout({ children, document: doc, documents, config }: Lumen
             </div>
             {!page && (
               <div className="mobile-document-nav">
-                <PortalIslandHost islandId="section-navigation" component="MobileNavigation" hydrate="load"
+                <ManualNavigationData items={manual} />
+                <PortalIslandHost islandId="section-navigation" component="MobileManual" hydrate="load"
                   props={{ ...sidebarProps, label: 'Browse documentation' }}>
-                  <MobileNavigation {...sidebarProps} label="Browse documentation" disabled />
+                  <MobileNavigation {...sidebarProps} items={manual} label="Browse documentation" disabled />
                 </PortalIslandHost>
-                <noscript><nav aria-label="Mobile documentation"><DocSidebar {...sidebarProps} /></nav></noscript>
+                <noscript><nav aria-label="Mobile documentation"><DocSidebar {...sidebarProps} items={manual} /></nav></noscript>
               </div>
             )}
             <DocLayout
               sidebar={
                 !page && (
                   <nav aria-label="Documentation sections">
-                    <PortalIslandHost islandId="documentation-navigation" component="DocSidebar" hydrate="load" props={sidebarProps}>
-                      <DocSidebar {...sidebarProps} />
+                    <PortalIslandHost islandId="documentation-navigation" component="ManualSidebar" hydrate="load" props={sidebarProps}>
+                      <DocSidebar {...sidebarProps} items={manual} />
                     </PortalIslandHost>
                   </nav>
                 )
@@ -160,7 +162,7 @@ export function SiteLayout({ children, document: doc, documents, config }: Lumen
               title: 'Connect',
               items: [
                 { label: 'GitHub ↗', href: 'https://github.com/xec-sh/xec', external: true },
-                { label: 'npm ↗', href: 'https://www.npmjs.com/package/@xec-sh/cli', external: true },
+                { label: 'Packages', href: '/docs/introduction/installation#package-overview' },
                 { label: 'Lumen ↗', href: 'https://omnitron.dev/docs/lumen/overview', external: true },
               ],
             },

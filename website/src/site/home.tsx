@@ -46,13 +46,13 @@ export function Home() {
     <main className="home" id="main-content" tabIndex={-1}>
       <header className="hero">
         <div className="hero-eyebrow">
-          <span className="status-dot" /> TYPESCRIPT AUTOMATION, WITHOUT THE SEAMS{' '}
-          <span className="hero-version">v0.13</span>
+          <span className="status-dot" aria-hidden="true" /> TypeScript automation
+          <Link href="/docs/introduction/security-and-privacy">Security &amp; privacy <span aria-hidden="true">→</span></Link>
         </div>
         <div className="hero-grid">
           <div className="hero-copy">
             <h1>
-              Make the
+              Make the{' '}
               <br />
               work <em>flow.</em>
             </h1>
@@ -62,12 +62,8 @@ export function Home() {
               Every environment.
             </p>
             <p className="hero-description">
-              Turn the work around your code into clear, reusable TypeScript. From a local command to a release
-              pipeline, keep execution, credentials and data under your control.
-            </p>
-            <p className="hero-description">
-              Security and privacy are part of the execution contract.{' '}
-              <Link href="/docs/introduction/security-and-privacy">Read the guarantees and current scope.</Link>
+              Run commands locally, over SSH, or inside Docker and Kubernetes. Turn the same TypeScript into a
+              project CLI or a release pipeline.
             </p>
             <div className="hero-actions">
               <Button
@@ -83,9 +79,9 @@ export function Home() {
                 Find your workflow
               </Button>
             </div>
-            <Link className="install-command" href="/docs/introduction/installation">
+            <Link className="install-command" aria-label="Set up registry access and install the CLI" href="/docs/introduction/installation">
               <span aria-hidden="true">$</span>
-              <code>npm install -g @xec-sh/cli</code>
+              <code>npm install -D -E @xec-sh/cli</code>
               <span aria-hidden="true">→</span>
             </Link>
           </div>

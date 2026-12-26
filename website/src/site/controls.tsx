@@ -16,8 +16,9 @@ export function SearchTrigger({ full = false }: { full?: boolean }) {
       onClick={open}
       startIcon={<SearchIcon />}
       aria-label="Search documentation"
+      aria-keyshortcuts="Control+k Meta+k /"
     >
-      Search{!full && <kbd>⌘ K</kbd>}
+      Search{!full && <kbd aria-hidden="true">/</kbd>}
     </Button>
   );
 }
