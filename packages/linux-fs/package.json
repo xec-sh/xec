@@ -1,6 +1,6 @@
 {
   "name": "@xec-sh/linux-fs",
-  "version": "0.13.6",
+  "version": "0.13.7",
   "description": "Atomic no-replace file publication and independent Linux tree verification",
   "type": "module",
   "license": "MIT",
