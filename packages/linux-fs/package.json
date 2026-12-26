@@ -25,12 +25,6 @@
   ],
   "publishConfig": {
     "access": "restricted",
-    "executableFiles": [
-      "./dist/rename-noreplace-x64",
-      "./dist/rename-noreplace-arm64",
-      "./dist/verify-tree-x64",
-      "./dist/verify-tree-arm64"
-    ],
     "registry": "https://registry.omnitron.dev/"
   },
   "scripts": {

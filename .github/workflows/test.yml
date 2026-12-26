@@ -44,13 +44,16 @@ jobs:
       # Fixture-backed suites run in integration.yml.
       SKIP_SSH_DOCKER_TESTS: 'true'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
+          package-manager-cache: false
       - name: Install locked pnpm from the Omnitron registry
-        run: node --experimental-strip-types .github/registry.ts
+        uses: ./.github/actions/setup-pnpm
+        with:
+          node-gyp: 'true'
 
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
         with:
@@ -87,7 +90,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/linux-fs-archive"
           pnpm --dir packages/linux-fs pack --pack-destination "$RUNNER_TEMP/linux-fs-archive"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         id: linux-archive
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         with:
@@ -172,11 +175,12 @@ jobs:
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
-      - uses: actions/download-artifact@v4
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: linux-fs-packed
           path: ${{ runner.temp }}/linux-fs-archive
@@ -198,13 +202,16 @@ jobs:
     env:
       SKIP_SSH_DOCKER_TESTS: 'true'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
+          package-manager-cache: false
       - name: Install locked pnpm from the Omnitron registry
-        run: node --experimental-strip-types .github/registry.ts
+        uses: ./.github/actions/setup-pnpm
+        with:
+          node-gyp: 'true'
 
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
         with:
@@ -221,7 +228,7 @@ jobs:
       - name: Published Xec bootstrap before building candidate packages
         run: pnpm exec xec verify --ci
 
-      - name: Prepare a release and resume from its frozen workspace
+      - name: Prepare a release and review the tagged workspace
         shell: bash
         env:
           GIT_AUTHOR_NAME: Release verification
@@ -236,7 +243,8 @@ jobs:
           version=$(node -e 'const current = require("./packages/core/package.json").version; console.log(require("semver").inc(current, "patch") + "-ci.0")')
           pnpm release "$version" --dry-run
           pnpm release "$version" --prepare --yes
-          pnpm release "$version" --resume --no-push --skip-npm --skip-github --yes
+          pnpm release "$version" --push --dry-run
+          test "$(git rev-parse HEAD)" = "$(git rev-parse "v$version^{commit}")"
           git diff --exit-code
 
       # `...` builds the package and everything it depends on.

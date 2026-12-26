@@ -1,7 +1,7 @@
 import { Pipeline } from '@xec-sh/ops';
 import { acquireReleaseLock } from '@xec-sh/ops/release';
 import { sep, join, resolve, relative, isAbsolute } from 'node:path';
-import { rm, lstat, rename, mkdtemp, readFile } from 'node:fs/promises';
+import { rm, chmod, lstat, rename, mkdtemp, readFile } from 'node:fs/promises';
 
 import { resolveTypeScriptCompiler } from './typescript-compiler.js';
 
@@ -155,6 +155,16 @@ export async function buildPackage(directory: string, options: PackageBuildOptio
       run: async ({ signal }) => {
         for (const name of ['index.js', 'index.d.ts']) {
           if (!(await lstat(join(output, name))).isFile()) throw new Error(`Missing package output: ${name}`);
+        }
+        if (manifest.name === '@xec-sh/linux-fs') {
+          for (const helper of ['rename-noreplace', 'verify-tree']) {
+            for (const arch of ['x64', 'arm64']) {
+              const file = join(output, helper + '-' + arch);
+              const stat = await lstat(file);
+              if (!stat.isFile() || stat.nlink !== 1) throw new Error('Invalid Linux helper output: ' + file);
+              await chmod(file, 0o755);
+            }
+          }
         }
         await rm(join(output, '.compiler.tsbuildinfo'), { force: true });
         const dist = join(directory, 'dist');

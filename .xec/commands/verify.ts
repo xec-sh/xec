@@ -2,6 +2,8 @@ import type { Command } from 'commander';
 
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
+import { readFile } from 'node:fs/promises';
+import { auditPnpmLock } from '@xec-sh/ops/audit';
 import { releaseCommand } from '@xec-sh/ops/release';
 
 import { resolveTypeScriptCompiler } from '../lib/typescript-compiler.js';
@@ -28,7 +30,6 @@ function plan(ci: boolean) {
     steps.push({ name, command: process.execPath, args: ['--test', file], timeoutMs: 180_000 });
   contracts('verification', '.xec/tests/verify.test.js');
   contracts('first-automation', '.xec/tests/first-automation.test.js');
-  contracts('managed-publisher', '.xec/tests/managed-publisher.test.js');
   if (ci) {
     contracts('package-build', '.xec/tests/package-build.test.js');
     contracts('repository-bootstrap', '.xec/tests/repository-bootstrap.test.js');
@@ -58,11 +59,17 @@ export function command(program: Command): void {
   program
     .command('verify')
     .description('Check repository automation with the pinned published Xec before building the candidate')
+    .addOption(program.createOption('--audit', 'Check locked packages against OSV').conflicts('ci'))
     .option('--ci', 'Include the package build and release fixtures (requires Bun, pnpm, Git and registry read access)')
     .option('--dry-run', 'Print the ordered checks as JSON without running them')
     .allowUnknownOption(false)
     .allowExcessArguments(false)
-    .action(async (options: { ci?: boolean; dryRun?: boolean }) => {
+    .action(async (options: { audit?: boolean; ci?: boolean; dryRun?: boolean }) => {
+      if (options.audit) {
+        if (options.dryRun) console.log(JSON.stringify({ source: 'pnpm-lock.yaml', service: 'OSV' }));
+        else console.log('OSV verified ' + await auditPnpmLock(await readFile(new URL('../../pnpm-lock.yaml', import.meta.url), 'utf8')) + ' locked versions');
+        return;
+      }
       const checks = plan(options.ci === true);
       if (options.dryRun) {
         console.log(JSON.stringify(checks, null, 2));

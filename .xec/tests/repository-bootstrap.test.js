@@ -4,8 +4,9 @@ import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
 import { test, afterEach } from 'node:test';
 import { createRequire } from 'node:module';
-import { releaseCommand } from '@xec-sh/ops/release';
-import { rm, mkdir, access, mkdtemp, readFile, copyFile, realpath, writeFile } from 'node:fs/promises';
+import { workspaceRelease } from '@xec-sh/cli/release';
+import { releaseCommand, omnitronRegistry } from '@xec-sh/ops/release';
+import { rm, mkdir, access, mkdtemp, symlink, readFile, copyFile, realpath, writeFile } from 'node:fs/promises';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const require = createRequire(join(root, 'package.json'));
@@ -26,6 +27,8 @@ test('repository automation resolves the explicitly pinned published driver and 
     assert.notEqual(await realpath(dirname(require.resolve(`@xec-sh/${name}/package.json`))),
       await realpath(join(root, name === 'cli' ? 'apps/xec' : `packages/${name}`)));
   }
+  assert.equal(typeof workspaceRelease, 'function');
+  assert.equal(omnitronRegistry, 'https://registry.omnitron.dev/');
   assert.equal((await invoke(root, ['--version'])).trim(), require('@xec-sh/cli/package.json').version);
 });
 
@@ -39,15 +42,24 @@ test('published Xec discovers the release policy and real project tasks before a
   const help = await invoke(root, ['release', '--help']);
   assert.match(help, /release.*\[version\]/);
   assert.match(help, /--notes-from <sha>/);
-  assert.match(help, /--no-push/);
+  for (const mode of ['--prepare', '--push', '--ship', '--resume', '--github-only', '--managed-registry'])
+    assert.ok(help.includes(mode), mode);
+  for (const flag of ['--skip-npm', '--skip-github', '--no-push', '--registry-only'])
+    await assert.rejects(invoke(root, ['release', '1.0.0', '--dry-run', flag]), /unknown option/);
   await assert.rejects(invoke(root, ['release', '--preapre']), /unknown option.*--preapre/);
   await assert.rejects(invoke(root, ['release', '1.0.0', 'extra']), /too many arguments/);
   for (const flags of [
     ['--prepare', '--resume'], ['--prepare', '--github-only'], ['--resume', '--github-only'],
-    ['--notes-from', '0'.repeat(40), '--skip-github'],
-  ]) await assert.rejects(invoke(root, ['release', '1.0.0', ...flags]), /cannot be used with/);
+    ['--push', '--ship'], ['--list-packages', '--prepare'],
+  ]) await assert.rejects(invoke(root, ['release', '1.0.0', ...flags]), /Select only one release operation/);
+  for (const mode of ['--ship', '--resume']) {
+    await assert.rejects(invoke(root, ['release', '1.0.0', mode, '--dry-run']), /--managed-registry is required/);
+    await assert.rejects(invoke(root, ['release', '1.0.0', mode, '--workspace', root, '--dry-run']), /--workspace requires --github-only/);
+  }
+  await assert.rejects(invoke(root, ['release', '1.0.0', '--prepare', '--notes-from', 'HEAD']), /--notes-from applies only/);
   await assert.rejects(invoke(root, ['release', 'not-a-version', '--dry-run']), /invalid|Invalid|version/);
-  await assert.rejects(access(join(root, 'scripts/release.ts')), { code: 'ENOENT' });
+  for (const obsolete of ['scripts/release.ts', '.xec/lib/managed-publisher.ts'])
+    await assert.rejects(access(join(root, obsolete)), { code: 'ENOENT' });
 });
 
 test('published Xec exposes strict native SSH operations without executing a guard during help', async () => {
@@ -67,7 +79,7 @@ test('published Xec exposes strict native SSH operations without executing a gua
   assert.equal(core.dependencies['@xec-sh/ssh'], 'workspace:*');
 });
 
-test('published release API refuses archive rejection through the actual project command', { timeout: 120_000 }, async () => {
+test('published release API propagates archive rejection through the actual project command', { timeout: 120_000 }, async () => {
   const fixture = await mkdtemp(join(tmpdir(), 'xec-published-recipe-'));
   directories.push(fixture);
   const version = '1.0.0-ci.0';
@@ -78,13 +90,19 @@ test('published release API refuses archive rejection through the actual project
   await mkdir(join(fixture, '.xec/lib'), { recursive: true });
   await copyFile(join(root, '.xec/commands/release.ts'), join(fixture, '.xec/commands/release.ts'));
   await copyFile(join(root, '.xec/lib/linux-fs-archive.ts'), join(fixture, '.xec/lib/linux-fs-archive.ts'));
-  await copyFile(join(root, '.xec/lib/managed-publisher.ts'), join(fixture, '.xec/lib/managed-publisher.ts'));
   await writeFile(join(fixture, '.xec/config.yaml'), "version: '1.0'\ntasks: {}\n");
   await writeFile(join(fixture, '.gitignore'), 'node_modules/\n.release-artifacts/\n.xec/cache/\n.xec/.tmp/\n');
   await writeFile(join(fixture, 'package.json'), JSON.stringify({
     name: 'release-rejection-fixture', private: true, type: 'module', packageManager: manifest.packageManager,
-    devDependencies: { semver: require('semver/package.json').version },
   }));
+  // Only the project command needs the installed driver. Keep links out of the
+  // lockfile so the sealed source still installs after moving to a clean root.
+  const scope = join(fixture, '.xec/node_modules/@xec-sh');
+  await mkdir(scope, { recursive: true });
+  for (const name of ['cli', 'ops']) {
+    const location = dirname(require.resolve('@xec-sh/' + name + '/package.json'));
+    await symlink(await realpath(location), join(scope, name), 'junction');
+  }
   await writeFile(join(fixture, 'pnpm-workspace.yaml'), "packages:\n  - packages/*\n");
   await writeFile(join(fixture, 'packages/core/package.json'), JSON.stringify({
     name: '@xec-sh/core', version, type: 'module', main: 'dist/index.js', files: ['dist'],
@@ -104,16 +122,36 @@ test('published release API refuses archive rejection through the actual project
   await releaseCommand(fixture, 'pnpm', ['install', '--ignore-scripts'], { timeoutMs: 60_000 });
   for (const args of [
     ['init', '--initial-branch', 'main'], ['config', 'user.name', 'Release fixture'],
-    ['config', 'user.email', 'release-fixture@example.invalid'], ['add', '--', '.'], ['commit', '-m', 'Synthetic rejection fixture'],
+    ['config', 'user.email', 'release-fixture@example.invalid'], ['config', 'commit.gpgsign', 'false'], ['add', '--', '.'], ['commit', '-m', 'Synthetic rejection fixture'],
   ]) await releaseCommand(fixture, 'git', args);
   const before = await releaseCommand(fixture, 'git', ['rev-parse', 'HEAD']);
-  const plan = JSON.parse(await invoke(fixture, ['release', version, '--resume', '--workspace', fixture, '--dry-run', '--notes-from', before]));
-  assert.equal(plan.notesFrom, before);
-  const localOnly = JSON.parse(await invoke(fixture, ['release', version, '--dry-run', '--no-push', '--skip-npm', '--skip-github']));
+  const dryRun = async (...args) => JSON.parse(await invoke(fixture, ['release', version, '--dry-run', ...args]));
+  const recovery = await dryRun('--github-only', '--workspace', fixture, '--notes-from', before);
+  assert.equal(recovery.notesFrom, before);
+  assert.equal(recovery.mode, 'github-only');
+  assert.equal(recovery.push, false);
+  assert.equal(recovery.npm, false);
+  assert.equal(recovery.github, true);
+  assert.equal(recovery.registry, omnitronRegistry);
+  const localOnly = await dryRun('--prepare');
+  assert.equal(localOnly.mode, 'prepare');
   assert.equal(localOnly.push, false);
   assert.equal(localOnly.npm, false);
   assert.equal(localOnly.github, false);
-  await assert.rejects(invoke(fixture, ['release', version, '--dry-run', '--notes-from', 'HEAD']), /full lowercase commit/);
+  const push = await dryRun('--push');
+  assert.equal(push.mode, 'push');
+  assert.equal(push.commit, before);
+  assert.equal(push.push, true);
+  assert.equal(push.npm, false);
+  assert.equal(push.github, false);
+  assert.equal(push.remoteState, 'not checked by dry-run');
+  assert.deepEqual(push.packages.map(pkg => pkg.name), ['@xec-sh/core', '@xec-sh/ssh']);
+  await assert.rejects(invoke(fixture, ['release', version, '--push']), /confirm with --yes/);
+  await assert.rejects(dryRun('--github-only', '--notes-from', 'HEAD'), /full lowercase commit/);
+  assert.equal(await releaseCommand(fixture, 'git', ['status', '--porcelain']), '');
+  assert.equal(await releaseCommand(fixture, 'git', ['rev-parse', 'HEAD']), before);
+  assert.equal(await releaseCommand(fixture, 'git', ['tag', '--list']), '');
+  await assert.rejects(access(join(fixture, '.release-artifacts')), { code: 'ENOENT' });
   await assert.rejects(invoke(fixture, ['release', version, '--prepare', '--offline', '--yes']), /SYNTHETIC_ARCHIVE_REJECTED/);
   assert.equal(await releaseCommand(fixture, 'git', ['rev-parse', 'HEAD']), before);
   assert.equal(await releaseCommand(fixture, 'git', ['tag', '--list', `v${version}`]), '');

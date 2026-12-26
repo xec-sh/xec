@@ -22,7 +22,7 @@ test('the installed driver previews the local and extended checks without runnin
   assert.equal(ci.mode, 'ci');
   assert.deepEqual(
     local.steps.map((step) => step.name),
-    ['project-types', 'verification', 'first-automation', 'managed-publisher']
+    ['project-types', 'verification', 'first-automation']
   );
   assert.deepEqual(ci.steps.slice(0, local.steps.length), local.steps);
   assert.deepEqual(

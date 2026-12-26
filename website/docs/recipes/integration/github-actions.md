@@ -2,7 +2,8 @@
 title: GitHub Actions Integration
 description: Bootstrap a locked Xec project on a GitHub runner and call the same verification task used locally.
 source_files:
-  - .github/registry.ts
+  - .github/actions/setup-pnpm/action.yml
+  - .github/actions/setup-pnpm/setup.mjs
   - .github/workflows/test.yml
   - .xec/commands/verify.ts
   - apps/xec/src/commands/run.ts
@@ -40,18 +41,24 @@ uses `pnpm exec xec verify --ci` for its automation checks.
 
 ### Xec Action Setup {#xec-action-setup}
 
-The first command on a clean runner cannot depend on an uninstalled CLI.
-The example below uses the checked-in
-[Xec package manager bootstrap](https://github.com/xec-sh/xec/blob/main/.github/registry.ts).
-It requires an exact `packageManager` in `package.json` and the matching
-pnpm manager document in `pnpm-lock.yaml`, including a SHA-512 for the
-runner's OS and architecture. It fetches the public pnpm archive anonymously,
-checks the bytes and version, then adds the executable to `GITHUB_PATH`.
-Run the install in the **next** step.
+The [setup-pnpm action](https://github.com/xec-sh/xec/tree/main/.github/actions/setup-pnpm)
+runs with Node built-ins before Xec is installed. It reads the exact
+`packageManager` version from the checked-out project's `package.json` and
+requires a matching entry in the first document of `pnpm-lock.yaml`. The
+runner's platform and architecture select the `@pnpm/exe.*` archive. The
+action downloads it anonymously from `https://registry.omnitron.dev/`,
+verifies SHA-512 before extraction and checks the executable's version.
 
-This bootstrap is a file in the Xec repository. If your repository provisions
-the pinned pnpm version through a runner image or another reviewed bootstrap,
-replace that one step. Configure [registry access](../../introduction/installation.md#project-installation)
+Run `actions/setup-node` first. Omit registry credentials and run the frozen
+install in the **next** step so it sees the new `PATH` and isolated npm
+configuration. For native dependencies on Linux, set `node-gyp: 'true'`
+under `with` to use the shim and headers shipped with the selected Node
+runtime. Other platforms ignore this option.
+
+Xec uses `./.github/actions/setup-pnpm` from the checked-out revision.
+In another project, replace that path in the example with
+`xec-sh/xec/.github/actions/setup-pnpm@<reviewed-commit>`, substituting
+the full Git commit SHA. Configure [registry access](../../introduction/installation.md#project-installation)
 and commit the lockfile before enabling the workflow.
 
 ### Complete CI/CD Workflow {#complete-cicd-workflow}
@@ -87,8 +94,9 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
-      - name: Provision the locked package manager
-        run: node --experimental-strip-types .github/registry.ts
+      - uses: ./.github/actions/setup-pnpm
+        with:
+          node-gyp: 'true'
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       - name: Verify the checkout

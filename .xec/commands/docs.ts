@@ -2,7 +2,7 @@ import type { Command } from 'commander';
 
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 
 import { checkDocExamples, formatDocExamplesReport } from '../lib/doc-examples.ts';
 
@@ -13,6 +13,20 @@ interface CheckOptions { file?: string; only?: string; report?: string; strict?:
 export function command(program: Command): void {
   const docs = program.command('docs').description('Validate documentation against the workspace public API')
     .allowUnknownOption(false).allowExcessArguments(false);
+  docs.command('routes').description('Verify rendered routes, section IDs and local resources')
+    .allowExcessArguments(false)
+    .action(async () => {
+      const { verifyStaticSite } = await import('@xec-sh/ops/site');
+      const output = resolve(root, 'website', process.env['LUMEN_OUT_DIR'] || 'build');
+      const baseline = JSON.parse(await readFile(resolve(root, 'website/src/data/route-contract.json'), 'utf8'));
+      const { routes, anchors, links } = verifyStaticSite({
+        output, origin: 'https://xec.sh', baseline,
+        requiredFiles: ['/pagefind/pagefind.js', '/llms.txt', '/CNAME'],
+      });
+      if ((await readFile(resolve(output, 'CNAME'), 'utf8')).trim() !== 'xec.sh')
+        throw new Error('Custom domain must remain xec.sh');
+      console.log(JSON.stringify({ pages: routes.length, anchors, links }));
+    });
   docs.command('check').description('Compile Markdown and homepage examples without executing them')
     .option('--file <markdown>', 'Check one Markdown file, relative to the current working directory')
     .option('--only <substring>', 'Select source paths containing this literal substring')

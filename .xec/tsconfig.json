@@ -7,6 +7,6 @@
     "allowImportingTsExtensions": true
   },
   "include": [
-    "commands/**/*.ts", "lib/audit-dependencies.ts", "../.github/registry.ts"
+    "commands/**/*.ts"
   ]
 }

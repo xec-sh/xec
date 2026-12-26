@@ -120,7 +120,7 @@ Integration suites have explicit infrastructure requirements. See [contributor i
 The workspace sends package requests to the Omnitron registry. Public reads
 require no credentials. Private packages from other sources need their own
 scope mappings. Keep credentials out of Git, build images and untrusted jobs.
-The [CI bootstrap](.github/registry.ts) verifies the pnpm archive against
+The [CI bootstrap](.github/actions/setup-pnpm/action.yml) verifies the pnpm archive against
 the lockfile before running it. Publishing requires a separate identity.
 
 Dependency checks send only locked names and versions to the [OSV API](https://google.github.io/osv.dev/post-v1-querybatch/).

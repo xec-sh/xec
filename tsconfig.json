@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
   "display": "Default",
-  "include": ["**/*.ts", "**/*.tsx", ".xec/commands/**/*.ts", ".xec/lib/audit-dependencies.ts", ".github/registry.ts"],
+  "include": ["**/*.ts", "**/*.tsx", ".xec/commands/**/*.ts"],
   "exclude": [
     "experiments",
     "node_modules"

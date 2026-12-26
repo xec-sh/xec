@@ -1,0 +1,15 @@
+name: Set up locked pnpm
+description: Verify the platform archive against pnpm-lock.yaml and expose pnpm to subsequent steps
+inputs:
+  node-gyp:
+    description: Use the node-gyp shim and headers from setup-node on Linux
+    required: false
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Verify and provision pnpm
+      shell: bash
+      env:
+        XEC_NODE_GYP: ${{ inputs.node-gyp }}
+      run: node "$GITHUB_ACTION_PATH/setup.mjs"
