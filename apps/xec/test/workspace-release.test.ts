@@ -1,8 +1,11 @@
+import type { WorkspaceReleaseOptions } from '../src/release.js';
+
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Command } from 'commander';
 import { execFileSync } from 'node:child_process';
 import { it, vi, expect, describe } from 'vitest';
+import { releaseCommand } from '@xec-sh/ops/release';
 import { rm, mkdtemp, readdir, writeFile } from 'node:fs/promises';
 
 import { workspaceRelease } from '../src/release.js';
@@ -14,7 +17,7 @@ const policy = {
   requiredCI: { workflow: 'ci.yml', branch: 'main' },
 };
 
-function invoke(args: string[], options = policy) {
+function invoke(args: string[], options: WorkspaceReleaseOptions = policy) {
   const cli = new Command().exitOverride().configureOutput({ writeErr: () => {} });
   workspaceRelease(options)(cli);
   return cli.parseAsync(['release', ...args], { from: 'user' });
@@ -33,6 +36,41 @@ describe('declarative workspace releases', () => {
   ])('rejects incompatible or partial publication options %# before discovery', async (...args) => {
     await expect(invoke(['1.2.3', ...args])).rejects.toThrow(/only|requires|applies|managed-registry|unknown option/);
   });
+
+  it('requires successful whole-batch acceptance before tagging the workspace', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'xec-batch-'));
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const git = (...args: string[]) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
+    try {
+      await writeFile(join(root, '.gitignore'), 'node_modules/\n.release-artifacts/\n');
+      await writeFile(join(root, 'pnpm-workspace.yaml'), 'packages: []\n');
+      await writeFile(join(root, 'package.json'), JSON.stringify({ name: '@sample/lib', version: '1.2.3' }));
+      await releaseCommand(root, 'pnpm', ['install', '--offline', '--lockfile-only', '--ignore-scripts']);
+      git('init', '-q');
+      git('config', 'user.name', 'Test');
+      git('config', 'user.email', 'test@example.invalid');
+      git('config', 'commit.gpgsign', 'false');
+      git('config', 'tag.gpgsign', 'false');
+      git('add', '.');
+      git('commit', '-qm', 'initial');
+      const observed: string[] = [];
+      const options: WorkspaceReleaseOptions = {
+        ...policy, root, build: { executable: 'node', args: ['--version'] },
+        async verifyArtifact({ artifact }) { observed.push(artifact.name); },
+        async verifyArtifacts({ workspace, artifacts }) {
+          expect(workspace).not.toBe(root);
+          expect(artifacts.map(pkg => pkg.name)).toEqual(observed);
+          throw new Error('Incompatible archive pair');
+        },
+      };
+      await expect(invoke(['1.2.3', '--prepare', '--offline', '--yes'], options)).rejects.toThrow('Incompatible archive pair');
+      expect(observed).toEqual(['@sample/lib']);
+      expect(git('tag', '--list')).toBe('');
+    } finally {
+      log.mockRestore();
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 60_000);
 
   it('plans a real pnpm workspace without writing a tag, lock or archive', async () => {
     const root = await mkdtemp(join(tmpdir(), 'xec-workspace-plan-'));

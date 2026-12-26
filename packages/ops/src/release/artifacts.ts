@@ -41,7 +41,7 @@ export interface PrepareReleaseOptions {
    * SHA-256 digests. Function text is also bound, but cannot reveal JS closures.
    * Acceptance receives a fresh source-only snapshot on every attempt, never
    * the producer's dist or node_modules. It must await its resource cleanup.
-   * Cannot be combined with the legacy built-workspace verifyArtifact callback.
+   * Cannot be combined with the built-workspace verifyArtifact or verifyArtifacts callbacks.
    */
   retainProducer?: {
     policy: string;
@@ -49,7 +49,11 @@ export interface PrepareReleaseOptions {
     verify: (context: { source: string; artifacts: readonly ReleaseArtifact[]; run: ReleaseCommand; signal?: AbortSignal }) => Promise<void>;
   };
   /** Verify the actual archive (for example in a clean consumer) before sealing. */
-  verifyArtifact?: (context: { workspace: string; artifact: ReleaseArtifact; run: ReleaseCommand; signal?: AbortSignal }) => Promise<void>;
+  verifyArtifact?: (context: { workspace: string; artifact: ReleaseArtifact; manifest: Record<string, unknown>;
+    files: ReadonlySet<string>; run: ReleaseCommand; signal?: AbortSignal }) => Promise<void>;
+  /** Verify related archives together, once per build, before any archive is retained. */
+  verifyArtifacts?: (context: { workspace: string; artifacts: readonly Readonly<ReleaseArtifact>[];
+    run: ReleaseCommand; signal?: AbortSignal }) => Promise<void>;
   /** Normalize or annotate the packed archive before validation and its immutable digest. */
   prepareArchive?: (context: { workspace: string; temporary: string; pkg: ReleasePackage; file: string; run: ReleaseCommand; signal?: AbortSignal }) => Promise<void>;
   /** An owner-specific packaging recipe, executed only in the isolated snapshot. */
@@ -58,7 +62,7 @@ export interface PrepareReleaseOptions {
 
 /** The same packaging contract serves initial and independently reproduced builds. */
 export type PackReleaseOptions = Pick<PrepareReleaseOptions,
-  'run' | 'signal' | 'onEvent' | 'outputLimit' | 'progress' | 'preparePackage' | 'prepareArchive' | 'verifyArtifact'>;
+  'run' | 'signal' | 'onEvent' | 'outputLimit' | 'progress' | 'preparePackage' | 'prepareArchive' | 'verifyArtifact' | 'verifyArtifacts'>;
 
 /** Pack each workspace once. The caller owns the private temporary directory and cleanup. */
 export async function packReleaseArtifacts(workspace: string, temporary: string,
@@ -77,6 +81,8 @@ export async function packReleaseArtifacts(workspace: string, temporary: string,
     onEvent: options.onEvent, outputLimit: options.outputLimit, ...commandOptions,
   });
   if (new Set(packages.map(pkg => pkg.name)).size !== packages.length) throw new Error('Duplicate package in release inventory');
+  const inventory = packages.map(({ name, version }) => ({ name, version }));
+  const verifyBatch = options.verifyArtifacts;
   const artifacts: ReleaseArtifact[] = [];
   for (const pkg of packages) {
     signal?.throwIfAborted();
@@ -93,12 +99,30 @@ export async function packReleaseArtifacts(workspace: string, temporary: string,
     const file = join(output, archives[0]!);
     await options.prepareArchive?.({ workspace, temporary, pkg, file, run: observedRun, signal });
     signal?.throwIfAborted();
-    await validatePackedPackage(workspace, file, pkg, run);
+    const { manifest, files } = await inspectPackedPackage(workspace, file, pkg, run);
     const artifact = { name: pkg.name, version: pkg.version, file, integrity: artifactIntegrity(await readFile(file)) };
-    await options.verifyArtifact?.({ workspace, artifact, run: observedRun, signal });
+    await options.verifyArtifact?.({ workspace, artifact: { ...artifact }, manifest, files, run: observedRun, signal });
     signal?.throwIfAborted();
     await verifyReleaseArtifact(artifact);
     artifacts.push(artifact);
+  }
+  if (verifyBatch) {
+    const assertInventory = () => {
+      if (!inventory.length || inventory.length !== artifacts.length || inventory.length !== packages.length ||
+          inventory.some(({ name, version }, index) => artifacts[index]?.name !== name || artifacts[index]?.version !== version ||
+            packages[index]?.name !== name || packages[index]?.version !== version))
+        throw new Error('Release inventory changed during batch acceptance');
+    };
+    signal?.throwIfAborted();
+    assertInventory();
+    const batch = Object.freeze(artifacts.map(item => Object.freeze({ ...item })));
+    await verifyBatch({ workspace, artifacts: batch, run: observedRun, signal });
+    signal?.throwIfAborted();
+    assertInventory();
+    for (const artifact of artifacts) {
+      await verifyReleaseArtifact(artifact);
+      signal?.throwIfAborted();
+    }
   }
   return artifacts;
 }
@@ -112,6 +136,11 @@ export async function verifyReleaseArtifact(artifact: ReleaseArtifact): Promise<
 
 /** A packed package must have registry dependencies and every promised entry point. */
 export async function validatePackedPackage(root: string, file: string, pkg: Pick<ReleasePackage, 'name' | 'version'>, run: ReleaseCommand = releaseCommand): Promise<Record<string, unknown>> {
+  return (await inspectPackedPackage(root, file, pkg, run)).manifest;
+}
+
+/** Also expose validated package-relative file paths for additional consumer checks. */
+export async function inspectPackedPackage(root: string, file: string, pkg: Pick<ReleasePackage, 'name' | 'version'>, run: ReleaseCommand = releaseCommand): Promise<{ manifest: Record<string, unknown>; files: ReadonlySet<string> }> {
   // GNU tar treats a colon before the first slash as a remote host. This local
   // archive may live on a different Windows drive from the release checkout.
   const archive = resolve(root, file);
@@ -132,7 +161,7 @@ export async function validatePackedPackage(root: string, file: string, pkg: Pic
     const pattern = new RegExp('^' + expected.split('*').map(part => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.+') + '$');
     if (!files.some(path => pattern.test(path))) throw new Error(`Packed ${pkg.name} has no exported entry: ${target}`);
   }
-  return manifest;
+  return { manifest, files: new Set(files.filter(path => !path.endsWith('/')).map(path => path.slice('package/'.length))) };
 }
 
 export async function loadPreparedRelease(root: string, version: string, run: ReleaseCommand = releaseCommand): Promise<PreparedRelease> {
@@ -273,6 +302,7 @@ export async function prepareReleaseArtifacts(root: string, version: string, opt
   if (options.retainProducer) {
     const { policy, inputs, verify } = options.retainProducer;
     if (options.verifyArtifact) throw new Error('Retained producer acceptance cannot use the legacy built-workspace verifyArtifact callback');
+    if (options.verifyArtifacts) throw new Error('Retained producer acceptance cannot use the built-workspace verifyArtifacts callback');
     if (!/^[a-f0-9]{64}$/.test(policy) || !inputs || typeof inputs !== 'object' || Array.isArray(inputs)
         || Object.entries(inputs).some(([name, digest]) => !name || typeof digest !== 'string' || !/^[a-f0-9]{64}$/.test(digest))
         || typeof verify !== 'function') throw new Error('Retained producer policy and declared inputs require SHA-256 digests and an acceptance callback');

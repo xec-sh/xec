@@ -88,6 +88,56 @@ describe('verified registry and GitHub publication', () => {
     await expect(shipRelease('.', options)).resolves.toMatchObject({ packages: 2 });
   });
 
+  it('pins the CI policy before any request and validates the entire job list locally', async () => {
+    const { options, events, ci } = fixture();
+    const run = options.run!;
+    const jobs = ['lint', 'audit'];
+    let commands = 0;
+    options.run = async (root, executable, args, settings) => {
+      commands++;
+      jobs.pop();
+      if (executable === 'gh' && args[0] === 'run')
+        return JSON.stringify([{ ...ci, databaseId: 23, attempt: 2 }]);
+      if (executable === 'gh' && args[1]?.includes('/jobs?'))
+        return JSON.stringify({ jobs: [{ name: 'lint', conclusion: 'success' }] });
+      return run(root, executable, args, settings);
+    };
+    for (const invalid of [[], ['  '], ['lint', 'lint'], new Array<string>(1)]) {
+      options.requiredCI = { branch: 'main', workflow: 'ci.yml', jobs: invalid };
+      await expect(shipRelease('.', options)).rejects.toThrow('Invalid CI job');
+    }
+    expect(commands).toBe(0);
+    options.requiredCI = { branch: 'main', workflow: 'ci.yml', jobs };
+    await expect(shipRelease('.', options)).rejects.toThrow('missing a required successful job');
+    expect(events).toEqual([]);
+  });
+
+  it('binds successful jobs to the latest push attempt and notices a rerun during that check', async () => {
+    const { options, events, ci } = fixture();
+    const run = options.run!;
+    options.requiredCI = { branch: 'main', workflow: 'ci.yml', jobs: ['lint'] };
+    const record = { ...ci, databaseId: 23, attempt: 2 };
+    let rerun = true;
+    options.run = async (root, executable, args, settings) => {
+      if (executable === 'gh' && args[0] === 'run') {
+        expect(args.at(-1)).toContain('databaseId,attempt');
+        return JSON.stringify([record]);
+      }
+      if (executable === 'gh' && args[1]?.includes('/jobs?')) {
+        expect(args[1]).toBe('repos/fixture/tools/actions/runs/23/attempts/2/jobs?per_page=100');
+        if (rerun) record.attempt++;
+        return JSON.stringify({ jobs: [{ name: 'lint', conclusion: 'success' }] });
+      }
+      return run(root, executable, args, settings);
+    };
+    await expect(shipRelease('.', options)).rejects.toThrow('attempt changed');
+    expect(events).toEqual([]);
+    record.attempt = 2;
+    rerun = false;
+    await expect(shipRelease('.', options)).resolves.toMatchObject({ sources: ['registry', 'github'] });
+    expect(events).toEqual(['publish', 'verify', 'create']);
+  });
+
   it('keeps a newer stable release marked latest when restoring a historical release', async () => {
     for (const previous of ['v1.3.0', 'v1.3.0-beta.2', 'v0.13.4', 'cli-v2.0.0']) {
       const { options, state } = fixture();

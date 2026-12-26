@@ -102,30 +102,65 @@ async function receipt(directory: string, value: Record<string, unknown>): Promi
 // after dispatch says nothing about whether the registry accepted the bytes.
 const refused = new Set(['E401', 'ENEEDAUTH', 'E403', 'EOTP']);
 
+type PublicationState =
+  | { state: 'dispatching'; attempt?: number }
+  | { state: 'waiting'; accepted: boolean }
+  | { state: 'uncertain' | 'confirmed' }
+  | { state: 'rejected'; code: string; attempt?: number };
+
 async function recordedUploads(release: PreparedRelease, registry: string) {
+  if (!release.artifacts.length) throw new Error('Missing publication inventory');
   const directory = dirname(release.artifacts[0]!.file);
   const expected = new Map(release.artifacts.map(({ name, integrity }) => [name, integrity]));
+  if (expected.size !== release.artifacts.length) throw new Error('Duplicate publication identity');
   const journal = await readFile(join(directory, 'publication.jsonl'), 'utf8').catch((error: NodeJS.ErrnoException) => {
     if (error.code !== 'ENOENT') throw error;
     return '';
   });
-  const uploads = new Map<string, 'uncertain' | 'reserved' | 'accepted'>();
+  const states = new Map<string, PublicationState>();
   for (const line of journal.trim().split('\n').filter(Boolean)) {
     const record = JSON.parse(line);
-    if (record.registry !== registry) continue;
-    const prior = uploads.get(record.name);
+    if (typeof record?.registry !== 'string' || !record.registry) throw new Error('Invalid publication journal registry');
+    if (registryAddress(record.registry) !== registry) continue;
+    const prior = states.get(record.name);
+    if (record.attempt !== undefined && (!Number.isSafeInteger(record.attempt) || record.attempt < 1))
+      throw new Error('Publication journal differs from the accepted attempt');
+    const sameAttempt = (prior?.state === 'dispatching' || prior?.state === 'rejected') && record.attempt === prior.attempt;
     // Older unconfirmed records inherit their identity from the dispatch.
-    const legacy = record.state === 'unconfirmed' && record.integrity === undefined && prior === 'uncertain';
+    const legacy = record.state === 'unconfirmed' && record.integrity === undefined && prior?.state === 'dispatching';
     if (!expected.has(record.name) || (!legacy && record.integrity !== expected.get(record.name)))
-      throw new Error('Pending publication integrity differs: ' + record.name);
-    if (record.state === 'dispatching') uploads.set(record.name, 'uncertain');
-    else if (record.state === 'unconfirmed' && prior === 'uncertain') {
-      if (refused.has(record.code)) uploads.delete(record.name);
-    } else if (record.state === 'awaiting-registry' || record.state === 'registry-confirmed') {
-      uploads.set(record.name, record.state === 'registry-confirmed' || record.accepted === true ? 'accepted' : 'reserved');
-    } else throw new Error('Invalid publication journal state for ' + record.name);
+      throw new Error('Publication journal differs from the accepted archives');
+    if (record.state === 'dispatching' && (!prior || prior.state === 'rejected')) {
+      states.set(record.name, { state: 'dispatching', attempt: record.attempt });
+    } else if (record.state === 'unconfirmed' && prior?.state === 'dispatching' && sameAttempt) {
+      // A second result cannot turn a lost response into permission to retry.
+      states.set(record.name, refused.has(record.code)
+        ? { state: 'rejected', code: record.code, attempt: prior.attempt } : { state: 'uncertain' });
+    } else if (record.state === 'awaiting-registry' && sameAttempt) {
+      // Even after a refused write, a successful lookup can find matching bytes.
+      // Neither confirmation nor an unknown outcome may regress to waiting.
+      states.set(record.name, { state: 'waiting', accepted: record.accepted === true });
+    } else if (record.state === 'registry-confirmed') states.set(record.name, { state: 'confirmed' });
+    else throw new Error('Publication journal differs from the accepted dispatches');
   }
-  return uploads;
+  return states;
+}
+
+/** Read the local journal using the publisher's replay rules. No registry I/O or writes. */
+export async function publicationProgress(release: PreparedRelease, destination: string) {
+  const registry = registryAddress(destination);
+  const states = await recordedUploads(release, registry);
+  const waiting: string[] = [], uncertain: string[] = [], rejected: { name: string; code: string }[] = [];
+  let confirmed = 0, unattempted = 0;
+  for (const { name } of release.artifacts) {
+    const value = states.get(name);
+    if (!value) unattempted++;
+    else if (value.state === 'confirmed') confirmed++;
+    else if (value.state === 'waiting') waiting.push(name);
+    else if (value.state === 'rejected') rejected.push({ name, code: value.code });
+    else uncertain.push(name);
+  }
+  return { registry, total: release.artifacts.length, confirmed, waiting, uncertain, rejected, unattempted };
 }
 
 /** Poll every outstanding archive before sleeping, so one delayed scan cannot hide verified siblings. */
@@ -211,9 +246,9 @@ export async function preflightPreparedRelease(root: string, version: string, op
         || (manifest.publishConfig?.tag && manifest.publishConfig.tag !== tag)) throw new Error(`Packed publishConfig conflicts with the release destination: ${artifact.name}`);
     const exists = await registryArtifactMatches(root, artifact, options);
     const prior = uploads.get(artifact.name);
-    if (!exists && prior === 'uncertain')
+    if (!exists && (prior?.state === 'dispatching' || prior?.state === 'uncertain'))
       throw new Error(`Upload outcome unknown for ${artifact.name}@${version}. No new upload sent. Reconcile the registry before resuming`);
-    if (!exists && !prior) uploadRequired = true;
+    if (!exists && (!prior || prior.state === 'rejected')) uploadRequired = true;
     const channel = await registryReleaseChannel(root, artifact, options);
     if (!exists && channel && semver.gt(channel, version)) throw new Error(`Publishing ${artifact.name}@${version} would move ${tag} backwards from ${channel}`);
   }
@@ -246,10 +281,11 @@ async function submitUploads(root: string, release: PreparedRelease, options: Pu
     const prior = uploads.get(artifact.name);
     // Even if visibility regresses after preflight, a previous dispatch can
     // only proceed to confirmation. Never use another PUT as a probe.
-    let accepted = prior === undefined || prior === 'accepted';
+    const canUpload = !prior || prior.state === 'rejected';
+    let accepted = canUpload || prior.state === 'confirmed' || (prior.state === 'waiting' && prior.accepted);
     let terminalChallenge = false;
     await verifyReleaseArtifact(artifact);
-    if (prior === undefined && !await registryArtifactMatches(root, artifact, options)) {
+    if (canUpload && !await registryArtifactMatches(root, artifact, options)) {
       for (let attempt = 1; ; attempt++) {
         const currentChannel = await registryReleaseChannel(root, artifact, options);
         if (currentChannel && semver.gt(currentChannel, version)) throw new Error(`Refusing to move ${artifact.name} ${tag} backwards from ${currentChannel}`);

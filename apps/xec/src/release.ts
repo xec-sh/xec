@@ -19,6 +19,8 @@ export interface WorkspaceReleaseOptions {
   /** Default: build all public packages in dependency order. */
   build?: PrepareReleaseOptions['build'];
   verifyArtifact?: PrepareReleaseOptions['verifyArtifact'];
+  /** Run one cross-package compatibility check after individual archive checks. */
+  verifyArtifacts?: PrepareReleaseOptions['verifyArtifacts'];
   /** Refuse an incomplete inventory before changing package versions. */
   requiredPackages?: readonly string[];
 }
@@ -124,7 +126,8 @@ async function execute(options: WorkspaceReleaseOptions, version: string | undef
       await prepareReleaseArtifacts(root, version, {
         build: options.build ?? { executable: 'pnpm', args: ['--recursive',
           ...packages.flatMap(pkg => ['--filter', pkg.name]), 'run', 'build'] },
-        verifyArtifact: options.verifyArtifact, offline: flags.offline, progress: console.log,
+        verifyArtifact: options.verifyArtifact, verifyArtifacts: options.verifyArtifacts,
+        offline: flags.offline, progress: console.log,
       });
       await ensureReleaseTag(root, version);
       return;

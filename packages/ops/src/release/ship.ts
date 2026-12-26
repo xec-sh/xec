@@ -11,7 +11,7 @@ export interface ShipReleaseOptions {
   repository: string;
   notes: string;
   /** For push-based CI, require the latest run on the selected branch and commit. */
-  requiredCI?: { workflow: string; branch: string };
+  requiredCI?: { workflow: string; branch: string; jobs?: readonly string[] };
   /** Complete, accepted inventory from the project's immutable producer. */
   artifacts: readonly { name: string; version: string; integrity: string }[];
   /** Reconcile existing publications. A no-op is allowed for GitHub recovery. */
@@ -46,6 +46,38 @@ function inventory(artifacts: ShipReleaseOptions['artifacts'], version: string):
 
 const normalize = (text: string) => text.replace(/\r\n/g, '\n');
 const objectId = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
+const validRepository = (name: string) => typeof name === 'string' &&
+  /^[A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9_.-]+$/.test(name) && !/\/\.{1,2}$/.test(name);
+
+function requiredJobs(jobs: readonly string[]): string[] {
+  if (!Array.isArray(jobs) || !jobs.length || jobs.length > 100 || new Set(jobs).size !== jobs.length ||
+      [...jobs].some(name => typeof name !== 'string' || !name.trim()))
+    throw new Error('Invalid CI job requirements');
+  return [...jobs];
+}
+
+/** Require exactly one successful result per required job from this run attempt. */
+export async function verifyReleaseJobs(root: string, options: {
+  repository: string; id: number; attempt: number; jobs: readonly string[];
+}, run: ReleaseCommand = releaseCommand): Promise<void> {
+  const { repository, id, attempt, jobs } = options;
+  if (!validRepository(repository) || !Number.isSafeInteger(id) || id < 1 || !Number.isSafeInteger(attempt) || attempt < 1)
+    throw new Error('Invalid CI repository or workflow attempt');
+  const required = requiredJobs(jobs);
+  const reply = JSON.parse(await run(root, 'gh', ['api',
+    'repos/' + repository + '/actions/runs/' + id + '/attempts/' + attempt + '/jobs?per_page=100'])) as {
+    total_count?: number; jobs?: Array<{ name: string; conclusion: string; run_id?: number; run_attempt?: number }>;
+  };
+  const results = reply?.jobs;
+  if (!Array.isArray(results) || results.length > 100 || results.some(job => typeof job?.name !== 'string') ||
+      (reply.total_count === undefined ? results.length >= 100 : reply.total_count !== results.length) ||
+      required.some(name => {
+        const found = results.filter(job => job?.name === name);
+        const job = found[0];
+        return found.length !== 1 || job?.conclusion !== 'success' ||
+          (job.run_id !== undefined && job.run_id !== id) || (job.run_attempt !== undefined && job.run_attempt !== attempt);
+      })) throw new Error('CI is missing a required successful job in ' + repository + ' run ' + id + ' attempt ' + attempt);
+}
 
 /** Run under the project's release lock, after the exact tag has been pushed.
  * Resume with the same source and archives. Never roll back a published side. */
@@ -54,12 +86,14 @@ export async function shipRelease(root: string, options: ShipReleaseOptions): Pr
   const tag = releaseTag(version);
   if (typeof commit !== 'string' || !objectId.test(commit) || /^0+$/.test(commit))
     throw new Error('Release source must be a full lowercase commit ID');
-  if (typeof repository !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9_.-]+$/.test(repository)
-      || /\/\.{1,2}$/.test(repository)) throw new Error('Invalid GitHub repository');
+  if (!validRepository(repository)) throw new Error('Invalid GitHub repository');
   if (typeof notes !== 'string' || !notes.trim() || notes.includes('\0') || Buffer.byteLength(notes, 'utf8') > 125_000)
     throw new Error('Expected non-empty GitHub notes within the 125000-byte limit');
   if (typeof publish !== 'function' || typeof verifyRegistry !== 'function') throw new Error('Registry publication and verification are required');
-  const ci = options.requiredCI;
+  const policy = options.requiredCI;
+  const ci = policy === undefined ? undefined : {
+    workflow: policy?.workflow, branch: policy?.branch, jobs: policy?.jobs === undefined ? undefined : requiredJobs(policy.jobs),
+  };
   if (ci !== undefined && (!ci || typeof ci.workflow !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_.-]*\.ya?ml$/.test(ci.workflow)
       || typeof ci.branch !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(ci.branch) || ci.branch.includes('..')))
     throw new Error('Invalid CI workflow or branch');
@@ -112,13 +146,25 @@ export async function shipRelease(root: string, options: ShipReleaseOptions): Pr
   else if (repo.permissions?.push !== true) throw new Error(`GitHub write access to ${repository} is unconfirmed`);
 
   if (ci) {
-    const runs = await readGithub<{ headSha: string; headBranch: string; event: string; status: string; conclusion: string }[]>(
-      ['run', 'list', '--repo', repository, '--workflow', ci.workflow, '--event', 'push', '--branch', ci.branch, '--commit', commit,
-        '--limit', '1', '--json', 'headSha,headBranch,event,status,conclusion']);
-    const latest = Array.isArray(runs) && runs.length === 1 ? runs[0] : undefined;
-    if (latest?.headSha !== commit || latest.headBranch !== ci.branch || latest.event !== 'push'
-        || latest.status !== 'completed' || latest.conclusion !== 'success')
-      throw new Error(`Expected a successful ${ci.workflow} push on ${ci.branch} at ${commit} before publication`);
+    const { workflow, branch, jobs } = ci;
+    const fields = 'headSha,headBranch,event,status,conclusion' + (jobs === undefined ? '' : ',databaseId,attempt');
+    const latestSuccess = async () => {
+      const runs = await readGithub<{ headSha: string; headBranch: string; event: string; status: string; conclusion: string;
+        databaseId: number; attempt: number }[]>(['run', 'list', '--repo', repository, '--workflow', workflow, '--event', 'push',
+        '--branch', branch, '--commit', commit, '--limit', '1', '--json', fields]);
+      const latest = Array.isArray(runs) && runs.length === 1 ? runs[0] : undefined;
+      if (latest?.headSha !== commit || latest.headBranch !== branch || latest.event !== 'push'
+          || latest.status !== 'completed' || latest.conclusion !== 'success')
+        throw new Error(`Expected a successful ${workflow} push on ${branch} at ${commit} before publication`);
+      return latest;
+    };
+    const first = await latestSuccess();
+    if (jobs !== undefined) {
+      await verifyReleaseJobs(root, { repository, id: first.databaseId, attempt: first.attempt, jobs }, run);
+      const current = await latestSuccess();
+      if (first.databaseId !== current.databaseId || first.attempt !== current.attempt)
+        throw new Error('CI run or attempt changed while verifying required jobs');
+    }
   }
   assertInventory();
   await publish();

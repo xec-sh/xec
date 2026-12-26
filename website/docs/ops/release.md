@@ -114,6 +114,13 @@ Keep the journal. Compare the registry's integrity and downloaded bytes with the
 sealed archive. A network timeout leaves an unknown result. Reconcile before
 attempting another write. Never replace an existing version with different bytes.
 
+If a submitted package is still missing after a timeout, `--resume` can stop
+with `Upload outcome unknown`. Wait for the registry to expose the archive and
+retry the same command. An absent package alone cannot authorize another upload.
+Only a matching authorization refusal (`E401`, `ENEEDAUTH`, `E403` or `EOTP`)
+allows a fresh attempt. If the journal contains conflicting results, retain it
+and the original archives for investigation. Never delete entries to force a retry.
+
 ### Resume when GitHub rejects the SSH key {#resume-when-github-rejects-the-ssh-key}
 
 Check `git ls-remote --tags origin` and `gh auth status` separately. Git transport
@@ -199,6 +206,45 @@ For the last case, supply the accepted inventory, exact commit, repository,
 notes and CI policy. The caller's `publish` callback reconciles missing uploads.
 The separate `verifyRegistry` callback must check the entire batch and throw on
 any mismatch. GitHub creation runs only after that verification succeeds.
+
+### Inspect an archive or accept a batch {#accept-a-batch}
+
+The following additions are available in source after 0.13.9. Upgrade the
+pinned driver and Ops library together before using them.
+
+Use `verifyArtifact` when the check owns a single package. Its `manifest` and
+`files` come from the same validation pass that checked the packed entry
+points. For example, `files.has('binding.gyp')` detects an implicit native
+install input without starting another tar process. Paths are relative to the
+package root and exclude directories. An independent consumer can call
+`inspectPackedPackage(root, file, pkg, run)` to obtain the same pair. Check
+the expected SHA-512 with `verifyReleaseArtifact(artifact)` when reading a
+previously sealed file.
+
+Use `verifyArtifacts({ workspace, artifacts, run, signal })` for an integration
+check that needs several packages from one build. It runs once after all
+individual verifiers succeed. Select archives by package name from the
+immutable list, run the consumer through `run` and throw on any failure.
+Xec checks the inventory and every archive's integrity again before retention.
+A cancelled or failed check prevents sealing. When using `retainProducer`,
+place acceptance in its `verify` callback instead. That callback receives a
+fresh source snapshot and cannot be combined with either workspace verifier.
+
+### Check local progress and CI evidence {#release-evidence}
+
+`publicationProgress(prepared, registry)` reads the local journal for one
+destination. It returns counts for `total`, `confirmed` and `unattempted`,
+names for `waiting` and `uncertain`, and the package name and refusal code
+for each `rejected` entry. It never uploads or contacts the registry.
+Use `verifyPublishedRelease` for independent registry readback.
+
+When a workflow can succeed with skipped jobs, supply the exact job display
+names in `requiredCI.jobs`. Xec checks one successful result per name on the
+latest push and checks that the run and attempt are unchanged before publishing.
+For a separately selected workflow attempt, call
+`verifyReleaseJobs(root, { repository, id, attempt, jobs }, run)` after
+verifying its source. Duplicate matches, incomplete job lists and workflows
+with more than 100 jobs stop the check.
 
 ## See also {#see-also}
 
