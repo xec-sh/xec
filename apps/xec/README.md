@@ -6,7 +6,7 @@ For a shared project, [pin the local CLI](https://xec.sh/docs/introduction/insta
 For a global install, specify the public registry directly. No token is required.
 
 ```sh
-npm install --global --registry=https://registry.omnitron.dev/ @xec-sh/cli@0.13.5
+npm install --global --registry=https://registry.omnitron.dev/ @xec-sh/cli@0.13.6
 xec --help
 ```
 

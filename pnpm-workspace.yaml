@@ -1,5 +1,5 @@
 overrides:
-  vite@>=8.0.0 <8.4.2: "8.4.2"
+  vite@>=8.0.0 <8.4.6: "8.4.6"
   "minimatch@10": "11.0.27"
   "minimatch@11": "11.0.27"
   "cross-spawn@7": "7.1.2"
@@ -60,6 +60,8 @@ allowBuilds:
   unrs-resolver: true
 verifyDepsBeforeRun: error
 # Only versions verified against the original archive and the registry readback.
+minimumReleaseAge: 1440
+minimumReleaseAgeStrict: true
 minimumReleaseAgeExclude:
   - "@eslint/config-array@0.23.7"
   - "@isaacs/nonrecursive-glob-match@1.1.13"

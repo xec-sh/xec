@@ -43,7 +43,7 @@ import {
 
 const bufferParser = makeBufferParser();
 const sigParser = makeBufferParser();
-const RE_OPENSSH = /^OpenSSH_(?:(?![0-4])\d)|(?:\d{2,})/;
+const RE_OPENSSH = /^OpenSSH_(?:[5-9]|[1-9]\d+)(?:\.|$)/;
 const noop = (err) => {};
 
 class Client extends EventEmitter {

@@ -81,7 +81,7 @@ export function Home() {
             </div>
             <Link className="install-command" aria-label="Install the Xec CLI from the public registry" href="/docs/introduction/installation">
               <span aria-hidden="true">$</span>
-              <code>npm i -D -E @xec-sh/cli@0.13.5 --registry=https://registry.omnitron.dev/</code>
+              <code>npm i -D -E @xec-sh/cli@0.13.6 --registry=https://registry.omnitron.dev/</code>
               <span aria-hidden="true">→</span>
             </Link>
           </div>

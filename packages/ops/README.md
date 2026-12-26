@@ -5,7 +5,7 @@ Workflow and operations tooling built on Xec Core: pipelines, deployment strateg
 Set the [project registry](https://xec.sh/docs/introduction/installation#project-installation) for npm or pnpm 12. Public installs need no token.
 
 ```sh
-npm install --save-exact @xec-sh/ops@0.13.5
+npm install --save-exact @xec-sh/ops@0.13.6
 ```
 
 Use Node.js 20.19.0 or later to satisfy Core's runtime requirement. Operations reuse Core execution and cancellation, Loader scripting, and Kit presentation.

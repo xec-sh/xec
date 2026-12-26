@@ -5,7 +5,7 @@ A TypeScript execution engine for local processes, SSH hosts, Docker containers,
 Set the [project registry](https://xec.sh/docs/introduction/installation#project-installation) for npm or pnpm 12. Public installs need no token.
 
 ```sh
-npm install --save-exact @xec-sh/core@0.13.5
+npm install --save-exact @xec-sh/core@0.13.6
 ```
 
 ## Execute

@@ -26,8 +26,8 @@ In a Git repository with a `package.json` and at least one commit, save the
 example below as `check.ts`. Use npm to install the CLI and Core, then run it.
 
 ```sh
-npm install --save-dev --save-exact @xec-sh/cli@0.13.5
-npm install --save-exact @xec-sh/core@0.13.5
+npm install --save-dev --save-exact @xec-sh/cli@0.13.6
+npm install --save-exact @xec-sh/core@0.13.6
 npx xec --help
 npx xec run check.ts
 ```

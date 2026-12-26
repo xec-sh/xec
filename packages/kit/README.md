@@ -5,7 +5,7 @@ Terminal UI components for TypeScript command-line applications: prompts, tables
 Set the [project registry](https://xec.sh/docs/introduction/installation#project-installation) for npm or pnpm 12. Public installs need no token.
 
 ```sh
-npm install --save-exact @xec-sh/kit@0.13.5
+npm install --save-exact @xec-sh/kit@0.13.6
 ```
 
 Requires Node.js 20 or later, or Bun 1.2 or later. Runtime checks also cover Deno. The package owns its terminal controls and has no runtime dependencies.

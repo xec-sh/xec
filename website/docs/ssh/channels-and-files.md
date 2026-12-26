@@ -127,6 +127,10 @@ the whole directory is not an atomic transaction.
 | `SSHConnectionPool.tunnel` | A local listener and its connection lease |
 | `SSHConnectionPool.reverseTunnel` | A dedicated connection and remote-listener ownership |
 
+Both StreamLocal methods require an OpenSSH-compatible peer. With the default
+vendor check, the peer must advertise OpenSSH 5 or later. The peer must also
+support Unix-socket forwarding and allow it in its server configuration.
+
 Prefer [Core's target-bound tunnelling API](../targets/ssh/tunneling.md) for
 command automation. A pool's direct forwarding methods require an explicit
 connection configuration.

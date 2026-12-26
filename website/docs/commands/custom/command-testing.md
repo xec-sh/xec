@@ -30,7 +30,7 @@ Configure the [project registry](../../introduction/installation.md#project-inst
 and install the helper package with its required Vitest runner.
 
 ```bash
-npm install --save-exact --save-dev @xec-sh/testing@0.13.5 vitest@^5.1.0
+npm install --save-exact --save-dev @xec-sh/testing@0.13.6 vitest@^5.1.0
 npx vitest run
 ```
 

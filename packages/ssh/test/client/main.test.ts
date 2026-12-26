@@ -1,6 +1,6 @@
 import type { AddressInfo } from 'node:net';
+import type { Server, Connection } from 'ssh2';
 
-import { Server } from 'ssh2';
 import { tmpdir } from 'node:os';
 import { readFileSync } from 'node:fs';
 import * as fs from 'node:fs/promises';
@@ -33,14 +33,14 @@ function getRemoteFixturePath(fixturePath: string): string {
 function createSSHTest(
   title: string,
   callback: (port: number, client: SSHClient, server: Server) => Promise<void>,
-  skip = false,
+  ident?: string,
 ): void {
   // The fake server runs the client's commands through a POSIX shell,
   // because that is what a real remote host is and what the adapter quotes
   // for. Without one there is nothing here to test.
-  const testFunc = skip || !hasPosixShell() ? it.skip : it;
+  const testFunc = !hasPosixShell() ? it.skip : it;
   testFunc(title, async () => {
-    const server = createServer();
+    const server = createServer(ident);
     const client = new SSHClient();
     await new Promise<void>(function (resolve) {
       server.listen(0, '127.0.0.1', resolve);
@@ -384,66 +384,69 @@ describe('SSH Node Tests', () => {
     });
   });
 
-  createSSHTest('forwards an outbound UNIX socket connection from client', async (port, client, server) => {
-    const PATH = '/run/test.sock';
-
-    await new Promise((resolve) => {
-      server.on('connection', async (connection) => {
-        connection.once('ready', async () => {
-          const channel = await client.forwardOutStreamLocal(PATH);
-          expect(channel.readable).toBe(true);
-          resolve(undefined);
-        });
-
-        // Approve first UNIX socket request.
-        connection.once('openssh.streamlocal', (accept, reject, info) => {
-          expect((info as any).socketPath).toBe(PATH);
-          accept?.();
-        });
-      });
-      connectWithPassword(port, client);
+  // Streamlocal is an OpenSSH extension. Use a stable banner for each kind
+  // of peer, independent of the version string of the test server library.
+  createSSHTest('rejects UNIX forwarding for an incompatible peer', async (port, client) => {
+    await connectWithPassword(port, client);
+    await expect(client.forwardOutStreamLocal('/run/test.sock')).rejects.toThrow(/strictVendor/);
+    await expect(client.forwardInStreamLocal('/run/test.sock')).rejects.toMatchObject({
+      code: 'SSH_FORWARD_REFUSED',
+      message: expect.stringMatching(/strictVendor/),
     });
-  });
+  }, 'TestServer_1.17.0');
+
+  createSSHTest('forwards an outbound UNIX socket connection from client', async (port, client, server) => {
+    const path = '/run/test.sock';
+    let requestedPath: string | undefined;
+    server.once('connection', connection => {
+      connection.once('openssh.streamlocal', (accept, _reject, info) => {
+        requestedPath = info.socketPath;
+        accept();
+      });
+    });
+    await connectWithPassword(port, client);
+    const channel = await client.forwardOutStreamLocal(path);
+    expect(requestedPath).toBe(path);
+    expect(channel.readable).toBe(true);
+    channel.end();
+  }, 'OpenSSH_9.9');
 
   createSSHTest('forwards an inbound UNIX socket connection to client', async (port, client, server) => {
-    const PATH = '/run/test.sock';
-
-    await new Promise((resolve) => {
-      server.on('connection', async (connection) => {
-        connection.once('ready', async () => {
-          // Wait for a connection.
-          const { dispose } = await client.forwardInStreamLocal(PATH, (details) => {
-            expect(details.socketPath).toBe(PATH);
-
-            // Expect to get an unforward request on server.
-            connection.once('request', (accept, reject, name, info) => {
-              expect(name).toBe('cancel-streamlocal-forward@openssh.com');
-              expect((info as any).socketPath).toBe(PATH);
-              accept?.();
-              resolve(undefined);
-            });
-
-            setTimeout(() => dispose(), 100);
-          });
-
-          expect(dispose).toBeTruthy();
-        });
-
-        // Expect to get a request on server.
-        connection.once('request', (accept, reject, name, info) => {
-          expect(name).toBe('streamlocal-forward@openssh.com');
-          expect((info as any).socketPath).toBe(PATH);
+    const path = '/run/test.sock';
+    const requests: Array<{ name: string; info: unknown }> = [];
+    const peer = new Promise<Connection>(resolve => {
+      server.once('connection', connection => {
+        connection.on('request', (accept, _reject, name, info) => {
+          requests.push({ name, info });
           accept?.();
-
-          // Simulate a connection
-          connection.openssh_forwardOutStreamLocal(PATH, () => {
-            // Nothing more to be done here.
-          });
         });
+        resolve(connection);
       });
-      connectWithPassword(port, client);
     });
-  });
+    await connectWithPassword(port, client);
+    const connection = await peer;
+    let connectedPath: string | undefined;
+    const listener = await client.forwardInStreamLocal(path, (details, accept) => {
+      connectedPath = details.socketPath;
+      accept().end();
+    });
+    expect(requests).toMatchObject([{ name: 'streamlocal-forward@openssh.com', info: { socketPath: path } }]);
+    await new Promise<void>((resolve, reject) => {
+      connection.openssh_forwardOutStreamLocal(path, (error, channel) => {
+        if (error) {
+          reject(error);
+          return;
+        }
+        channel.end();
+        resolve();
+      });
+    });
+    expect(connectedPath).toBe(path);
+    await listener.dispose();
+    await listener.closed;
+    expect(requests).toHaveLength(2);
+    expect(requests[1]).toMatchObject({ name: 'cancel-streamlocal-forward@openssh.com', info: { socketPath: path } });
+  }, 'OpenSSH_10.0');
 
   createSSHTest('forwards an inbound TCP/IP connection to client with automatically assigned port', async (port, client, server) => {
     const IP = '127.0.0.1';

@@ -255,9 +255,10 @@ function handleAuthentication(ctx: any) {
   }
 }
 
-export default function createServer(): ssh2.Server {
+export default function createServer(ident?: string): ssh2.Server {
   const server = new ssh2.Server(
     {
+      ...(ident ? { ident } : {}),
       hostKeys: [FS.readFileSync(PRIVATE_KEY_PATH)],
     },
     function (client) {
