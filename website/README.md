@@ -51,6 +51,16 @@ The homepage lets readers select and copy real source examples. Static HTML serv
 
 Prism applies the saved `xec-theme` preference before the first paint. The server and client use the same provider and palettes. Site CSS maps Xec’s layout tokens to the provider’s variables.
 
+## Verifying a second checkout
+
+The shared [setup-pnpm action](../.github/actions/setup-pnpm/action.yml)
+reads the current checkout by default. To check examples against a second
+repository, set its `working-directory` input to that checkout, for example
+`.source/omni`. Run `pnpm install --frozen-lockfile --ignore-scripts` in
+the same directory in the next step. Each setup verifies the manager in
+that project's lockfile and updates the job's PATH. Finish the site build
+first or run setup again at the root before running more site commands.
+
 ## Deploy
 
 Pushes to `main` and pull requests build and test the site. Publishing the

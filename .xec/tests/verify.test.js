@@ -63,6 +63,15 @@ test('cancellation interrupts a running child and rejects verification', { timeo
   });
 });
 
+test('the manager pin belongs to the selected checkout and the bootstrap stays in the action', async () => {
+  const { parse } = await import('yaml');
+  const { inputs, runs } = parse(await readFile(join(root, '.github/actions/setup-pnpm/action.yml'), 'utf8'));
+  assert.equal(inputs['working-directory'].default, '.');
+  assert.equal(runs.steps.length, 1);
+  assert.equal(runs.steps[0]['working-directory'], '${{ inputs.working-directory }}');
+  assert.equal(runs.steps[0].run, 'node "$GITHUB_ACTION_PATH/setup.mjs"');
+});
+
 test('the pnpm bootstrap retries only gateway errors, verifies the pin and limits simultaneous downloads', async t => {
   const cwd = await mkdtemp(join(tmpdir(), 'xec-pnpm-bootstrap-'));
   t.after(() => rm(cwd, { recursive: true, force: true }));
