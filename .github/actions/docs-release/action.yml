@@ -2,8 +2,21 @@ name: Check documentation release
 description: Bind Pages to the latest published stable tag and a reviewed source in a full checkout
 inputs:
   workflow:
-    description: CI workflow for a site check, or the current Pages workflow when dispatching
-    required: true
+    description: Required for monorepos. CI workflow for a site check, or the current Pages workflow when dispatching.
+    required: false
+    default: ''
+  platform-repository:
+    description: Select a separate site on main. Use owner/repository under the same owner, without workflow or dispatch.
+    required: false
+    default: ''
+  platform-packages:
+    description: Required with platform-repository. Space-separated @owner/name dependencies pinned in the root manifest to one stable version.
+    required: false
+    default: ''
+  platform-revision:
+    description: For a separate site, pass the initial revision together with expected on every recheck.
+    required: false
+    default: ''
   dispatch:
     description: Dispatch this release workflow on main without building or running tag code
     required: false
@@ -25,11 +38,14 @@ inputs:
     required: false
     default: ''
 outputs:
+  revision:
+    description: Verified platform commit from src/data/api-index.json for a separate site
+    value: ${{ steps.check.outputs.revision }}
   source:
     description: Exact source commit to build, empty for a historical release
     value: ${{ steps.check.outputs.source }}
   proof:
-    description: Published release ID, tag, Git object, commit, accepted source and CI attempt
+    description: Exact release and source identity, including any selected CI attempt. Pass unchanged to expected.
     value: ${{ steps.check.outputs.proof }}
   artifact:
     description: Verified local Pages directory, empty outside the pre-upload check
@@ -42,6 +58,9 @@ runs:
       env:
         GH_TOKEN: ${{ github.token }}
         CI_WORKFLOW: ${{ inputs.workflow }}
+        PLATFORM_REPOSITORY: ${{ inputs.platform-repository }}
+        PLATFORM_PACKAGES: ${{ inputs.platform-packages }}
+        PLATFORM_REVISION: ${{ inputs.platform-revision }}
         DISPATCH_RELEASE: ${{ inputs.dispatch }}
         SITE_PRODUCT: ${{ inputs.product }}
         PUBLISHED_SITE: ${{ inputs.site }}

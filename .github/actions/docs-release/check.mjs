@@ -5,6 +5,10 @@ import { execFileSync } from 'node:child_process';
 import { realpathSync, readFileSync, appendFileSync } from 'node:fs';
 
 const { PUBLISHED_SITE: site, SITE_PRODUCT: product, PAGES_ARTIFACT: artifact, GITHUB_STEP_SUMMARY } = process.env;
+const { PLATFORM_REPOSITORY: platform, PLATFORM_REVISION: suppliedRevision, PLATFORM_PACKAGES: packages } = process.env;
+const separate = Boolean(platform);
+const stableTag = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+const commitId = /^[a-f0-9]{40}$/;
 const { GITHUB_EVENT_NAME: event, GITHUB_REF: ref, GITHUB_SHA: head, GITHUB_REPOSITORY: repo,
   DISPATCH_RELEASE, GITHUB_WORKFLOW_REF, GITHUB_EVENT_PATH, GITHUB_OUTPUT, CI_WORKFLOW: workflow, EXPECTED_RELEASE: expected, GH_TOKEN } = process.env;
 delete process.env.GH_TOKEN;
@@ -14,11 +18,12 @@ function check(ok, message) {
 }
 
 function git(...args) {
-  return execFileSync('git', ['--no-replace-objects', ...args], { encoding: 'utf8' }).trim();
+  // The committed API index of a standalone site can exceed Node's 1 MiB default.
+  return execFileSync('git', ['--no-replace-objects', ...args], { encoding: 'utf8', maxBuffer: 16 * 1024 ** 2 }).trim();
 }
 
-async function github(path, body) {
-  const response = await fetch('https://api.github.com/repos/' + repo + (path ? '/' + path : ''), {
+async function github(path, body, repository = repo) {
+  const response = await fetch('https://api.github.com/repos/' + repository + (path ? '/' + path : ''), {
     ...(body && { method: 'POST', body: JSON.stringify(body) }),
     headers: { authorization: 'Bearer ' + GH_TOKEN, 'Content-Type': 'application/json', 'X-GitHub-Api-Version': '2022-11-28' },
     redirect: 'error', signal: AbortSignal.timeout(30_000),
@@ -60,7 +65,7 @@ async function releaseVisible(page, label, href) {
 
 // Render the staged HTML with its own CSS. No listener, remote assets or CDN cache.
 async function checkArtifact(chromium, env, label, href) {
-  check(/^website\/(?:build|dist)$/.test(artifact), 'Unexpected Pages directory');
+  check(separate ? artifact === 'build' : /^website\/(?:build|dist)$/.test(artifact), 'Unexpected Pages directory');
   const index = resolve(artifact, 'index.html');
   const files = new Map();
   const read = path => {
@@ -69,7 +74,7 @@ async function checkArtifact(chromium, env, label, href) {
     return files.get(path);
   };
   const html = read(index);
-  const browser = await chromium.launch({ env });
+  const browser = await chromium.launch({ env, ...(separate && { channel: 'chromium' }) });
   try {
     const context = await browser.newContext({ offline: true, javaScriptEnabled: false, serviceWorkers: 'block' });
     const page = await context.newPage();
@@ -94,7 +99,8 @@ async function checkArtifact(chromium, env, label, href) {
     });
     await page.goto(site, { waitUntil: 'load', timeout: 20_000 });
     check(!invalidStyle && page.url() === site && await releaseVisible(page, label, href),
-      'Built home page does not show the selected release and link. Review main and retry with include_docs.');
+      'Built home page does not show the selected release and link. ' +
+      (separate ? 'Review the site on main.' : 'Review main and retry with include_docs.'));
   } finally {
     await browser.close();
   }
@@ -108,12 +114,13 @@ async function checkArtifact(chromium, env, label, href) {
 async function observeSite({ tag, source }) {
   check(typeof product === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9 .-]{0,63}$/.test(product) &&
     product.trim() === product, 'Expected a plain product name');
-  const host = git('show', source + ':website/static/CNAME');
+  const root = separate ? '.' : 'website';
+  const host = git('show', source + (separate ? ':static/CNAME' : ':website/static/CNAME'));
   check(/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(host) && site === 'https://' + host + '/' &&
     new URL(site).hostname === host, 'Unexpected public site for this repository');
   const label = product + ' ' + tag.slice(1);
-  const href = 'https://github.com/' + repo + '/releases/tag/' + tag;
-  const { chromium } = createRequire(resolve('website/package.json'))('@playwright/test');
+  const href = 'https://github.com/' + (platform || repo) + '/releases/tag/' + tag;
+  const { chromium } = createRequire(resolve(root, 'package.json'))('@playwright/test');
   const env = Object.fromEntries(['PATH', 'HOME', 'TMPDIR', 'TEMP', 'TMP', 'SystemRoot']
     .filter(key => process.env[key]).map(key => [key, process.env[key]]));
   if (artifact) return checkArtifact(chromium, env, label, href);
@@ -130,7 +137,7 @@ async function observeSite({ tag, source }) {
   const timeout = 12 * 60_000;
   const deadline = AbortSignal.timeout(timeout);
   const browser = await chromium.launch({
-    env, ...(process.env.PLAYWRIGHT_BROWSERS_PATH ? {} : { channel: 'chrome' }),
+    env, ...(separate ? { channel: 'chromium' } : process.env.PLAYWRIGHT_BROWSERS_PATH ? {} : { channel: 'chrome' }),
   });
   const stop = () => { void browser.close().catch(() => {}); };
   deadline.addEventListener('abort', stop, { once: true });
@@ -170,36 +177,90 @@ async function observeSite({ tag, source }) {
   }
 }
 
+async function currentMain() {
+  const branch = await github('git/ref/heads/main');
+  check(branch.ref === ref && branch.object?.type === 'commit' && branch.object.sha === head,
+    separate ? 'The site checkout is stale. Start a new run from main' : 'The workflow dispatch is stale. Start a new run from main');
+}
+
+// Read only committed data. Deploy can repeat this check without loading any
+// site dependencies or checking out the platform with the Pages token.
+function platformTag(inputs) {
+  check(!workflow && DISPATCH_RELEASE !== 'true' && !Object.keys(inputs ?? {}).length &&
+    (event === 'push' || event === 'workflow_dispatch') && ref === 'refs/heads/main',
+    'A separate site requires a push or manual run on main without release inputs');
+  const owner = repo.split('/')[0];
+  check(/^[a-z0-9][a-z0-9-]*\/[a-z0-9_][a-z0-9_-]*$/i.test(platform) &&
+    platform.startsWith(owner + '/') && platform.toLowerCase() !== repo.toLowerCase() &&
+    !git('ls-tree', head, '--', 'packages/core/package.json'), 'Expected a separate site under the platform owner');
+  check(Boolean(suppliedRevision) === Boolean(expected), 'Pass platform-revision and expected together');
+  check(git('rev-parse', 'HEAD') === head, 'Unexpected checkout');
+  const { revision } = JSON.parse(git('show', head + ':src/data/api-index.json'));
+  check(typeof revision === 'string' && commitId.test(revision) && (!suppliedRevision || revision === suppliedRevision),
+    'The platform revision differs from the committed API index');
+  const names = (packages || '').split(' ');
+  check(new Set(names).size === names.length && names.every(name => name.length <= 214 &&
+    /^@[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9._-]*$/.test(name) && name.startsWith('@' + owner.toLowerCase() + '/')),
+    'Expected unique space-separated platform packages under the repository owner');
+  const { dependencies } = JSON.parse(git('show', head + ':package.json'));
+  const version = dependencies?.[names[0]];
+  check(typeof version === 'string' && names.every(name => dependencies[name] === version), 'Expected matching platform versions');
+  return { tag: 'v' + version, revision, names };
+}
+
+async function platformRelease(id, tag, revision, names) {
+  const remote = await github('git/ref/tags/' + tag, undefined, platform);
+  const object = remote.object;
+  check(remote.ref === 'refs/tags/' + tag && typeof object?.sha === 'string' && commitId.test(object.sha) &&
+    ['tag', 'commit'].includes(object.type), 'Invalid platform tag reference');
+  let target = object;
+  if (object.type === 'tag') {
+    const annotated = await github('git/tags/' + object.sha, undefined, platform);
+    check(annotated.sha === object.sha && annotated.tag === tag, 'Invalid annotated platform tag');
+    target = annotated.object;
+  }
+  check(target?.type === 'commit' && target.sha === revision, 'The published tag does not select the indexed platform revision');
+  await currentMain();
+  const proof = [platform, id, tag, object.sha, revision, repo, head, names.sort().join(',')].join(':');
+  check(!expected || proof === expected, 'Release changed after the verified build');
+  return { source: head, revision, proof, tag };
+}
+
 async function published() {
   const { action, inputs, release } = JSON.parse(readFileSync(GITHUB_EVENT_PATH, 'utf8'));
   const manual = event === 'workflow_dispatch';
   const dispatch = DISPATCH_RELEASE === 'true';
   check([undefined, 'false', 'true'].includes(DISPATCH_RELEASE) && (!dispatch || (!manual && !expected)),
     'Dispatch requires a new release event');
-  if (site || product || artifact) check(site && product && manual && !dispatch && expected, 'Site verification requires a dispatch on main and the build proof');
-  const tag = manual ? inputs?.tag : release?.tag_name;
-  check(manual ? ref === 'refs/heads/main' :
-    event === 'release' && action === 'published' && ref === 'refs/tags/' + tag &&
-    release?.draft === false && release.prerelease === false, 'Expected a stable release or dispatch on main');
-  if (manual) check([undefined, 'true', 'false'].includes(inputs?.include_docs), 'Invalid include_docs option');
-  const stableTag = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+  check(/^[\w.-]+\/[\w.-]+$/.test(repo) && commitId.test(head), 'Unexpected repository or commit');
+  check(separate || (!suppliedRevision && !packages), 'Platform inputs require platform-repository');
+  if (site || product || artifact) check(site && product && (manual || separate) && !dispatch && expected,
+    separate ? 'Site verification requires the build proof' : 'Site verification requires a dispatch on main and the build proof');
+  const { tag, revision, names } = separate ? platformTag(inputs) : { tag: manual ? inputs?.tag : release?.tag_name };
+  if (!separate) {
+    check(workflow, 'Missing CI workflow');
+    check(manual ? ref === 'refs/heads/main' :
+      event === 'release' && action === 'published' && ref === 'refs/tags/' + tag &&
+      release?.draft === false && release.prerelease === false, 'Expected a stable release or dispatch on main');
+    if (manual) check([undefined, 'true', 'false'].includes(inputs?.include_docs), 'Invalid include_docs option');
+  }
   check(typeof tag === 'string' && stableTag.test(tag), 'Invalid stable tag');
-  check(/^[\w.-]+\/[\w.-]+$/.test(repo) && /^[a-f0-9]{40}$/.test(head), 'Unexpected repository or commit');
   // The published event can reach Actions before releases/latest catches up.
   // Only retry that read. A POST with an unknown outcome must never be replayed.
   let latest;
   for (const delay of [0, 2000, 4000, 8000, 16000]) {
     if (delay) await new Promise(resolve => setTimeout(resolve, delay));
-    latest = await github('releases/latest');
+    latest = await github('releases/latest', undefined, platform || repo);
     check(latest.draft === false && latest.prerelease === false && Number.isSafeInteger(latest.id) &&
       latest.id > 0 && !!latest.published_at && typeof latest.tag_name === 'string' &&
       stableTag.test(latest.tag_name), 'Invalid publication');
-    if (manual || expected || latest.tag_name === tag) break;
+    if (separate || manual || expected || latest.tag_name === tag) break;
     // A historical release or a superseded event must never roll back Pages.
     if (latest.tag_name.localeCompare(tag, 'en', { numeric: true }) > 0) return;
     if (!dispatch) break;
   }
-  check(latest.tag_name === tag && (manual || latest.id === release.id), 'Expected the latest published release');
+  check(latest.tag_name === tag && (separate || manual || latest.id === release.id), 'Expected the latest published release');
+  if (separate) return platformRelease(latest.id, tag, revision, names);
 
   const stable = 'refs/tags/' + tag;
   if (dispatch) {
@@ -224,11 +285,7 @@ async function published() {
   const docs = manual && inputs.include_docs === 'true';
   const ci = docs ? await checkDocs(commit) : [];
   // A checkout can replay the event SHA even after the remote branch moved.
-  if (manual) {
-    const branch = await github('git/ref/heads/main');
-    check(branch.ref === ref && branch.object?.type === 'commit' && branch.object.sha === head,
-      'The workflow dispatch is stale. Start a new run from main');
-  }
+  if (manual) await currentMain();
   const remote = await github('git/ref/tags/' + tag);
   check(remote.ref === stable && remote.object?.sha === object &&
     remote.object.type === (object === commit ? 'commit' : 'tag'), 'The remote release tag has changed');
@@ -254,5 +311,6 @@ if (accepted) {
       appendFileSync(GITHUB_STEP_SUMMARY, summary);
     }
   }
+  if (accepted.revision) appendFileSync(GITHUB_OUTPUT, 'revision=' + accepted.revision + '\n');
   appendFileSync(GITHUB_OUTPUT, 'source=' + accepted.source + '\nproof=' + accepted.proof + '\n');
 }

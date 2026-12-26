@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { join, dirname } from 'node:path';
 import { createRequire } from 'node:module';
 import { releaseCommand, ReleaseCommandError } from '@xec-sh/ops/release';
-import { rm, mkdir, mkdtemp, readdir, readFile, writeFile } from 'node:fs/promises';
+import { rm, mkdir, mkdtemp, readdir, readFile, writeFile, rename } from 'node:fs/promises';
 
 import { runChecks } from '../commands/verify.ts';
 
@@ -158,7 +158,7 @@ test('the pnpm bootstrap retries only gateway errors, verifies the pin and limit
   }
 });
 
-test('Pages rechecks the published release, immutable package trees and the same successful main CI at deploy', async t => {
+async function pagesFixture(t) {
   const cwd = await mkdtemp(join(tmpdir(), 'xec-pages-'));
   t.after(() => rm(cwd, { recursive: true, force: true }));
   const git = (...args) => releaseCommand(cwd, 'git', args);
@@ -218,7 +218,7 @@ test('Pages rechecks the published release, immutable package trees and the same
         assert.equal(options.env.GITHUB_TOKEN, undefined);
         assert.equal(options.env.GH_TOKEN, undefined);
         const artifact = process.env.PAGES_ARTIFACT;
-        assert.equal(options.channel, artifact ? undefined : 'chrome');
+        assert.equal(options.channel, process.env.PLATFORM_REPOSITORY ? 'chromium' : artifact ? undefined : 'chrome');
         return {
           async newContext(options) {
             assert.equal(options.javaScriptEnabled, false);
@@ -275,6 +275,7 @@ test('Pages rechecks the published release, immutable package trees and the same
   const run = async (payload, {
     site = '', repo = 'test/docs', product = site ? 'Sample' : '', readings = [], after, artifact = '',
     current = release, expected = '', event, ref, head, main, ci, workflow = 'test.yml',
+    directory = cwd, platform = '', revision = '', packages = '', annotated, post = false,
     remote = { type: 'tag', sha: object },
   } = {}) => {
     const dispatch = !!payload.inputs;
@@ -282,6 +283,7 @@ test('Pages rechecks the published release, immutable package trees and the same
       PATH: process.env.PATH, GH_TOKEN: 'sensitive-token', GITHUB_TOKEN: 'sensitive-token',
       GITHUB_REPOSITORY: repo, EXPECTED_RELEASE: expected, PUBLISHED_SITE: site, SITE_PRODUCT: product,
       PAGES_ARTIFACT: artifact,
+      PLATFORM_REPOSITORY: platform, PLATFORM_REVISION: revision, PLATFORM_PACKAGES: packages, DISPATCH_RELEASE: String(post),
       GITHUB_STEP_SUMMARY: join(cwd, 'summary'),
       CI_WORKFLOW: workflow,
       GITHUB_EVENT_NAME: event ?? (dispatch ? 'workflow_dispatch' : 'release'),
@@ -295,6 +297,7 @@ test('Pages rechecks the published release, immutable package trees and the same
     await writeFile(env.GITHUB_STEP_SUMMARY, '');
     const api = {
       'releases/latest': current,
+      ['git/tags/' + remote.sha]: annotated,
       ['git/ref/tags/' + tag]: { ref: 'refs/tags/' + tag, object: remote },
       'git/ref/heads/main': { ref: 'refs/heads/main', object: { type: 'commit', sha: main ?? env.GITHUB_SHA } },
       ['actions/workflows/' + workflow + '/runs?branch=main&event=push&head_sha=' + env.GITHUB_SHA + '&per_page=1']: {
@@ -308,22 +311,31 @@ test('Pages rechecks the published release, immutable package trees and the same
       import assert from 'node:assert/strict';
       const api = ${JSON.stringify(api)};
       const base = 'https://api.github.com/repos/' + ${JSON.stringify(repo)} + '/';
-      globalThis.fixture = ${JSON.stringify({ site, repo, label: product, readings })};
+      const releases = 'https://api.github.com/repos/' + ${JSON.stringify(platform || repo)} + '/';
+      globalThis.fixture = ${JSON.stringify({ site, repo: platform || repo, label: product, readings })};
       let checks = 0;
       globalThis.fetch = async (url, init) => {
-        assert.ok(url.startsWith(base));
+        const owner = url === base + 'git/ref/heads/main' ? base : releases;
+        assert.ok(url.startsWith(owner));
+        assert.equal(init.method, undefined);
         assert.equal(init.redirect, 'error');
         assert.equal(init.headers.authorization, 'Bearer sensitive-token');
-        const name = url.slice(base.length);
+        const name = url.slice(owner.length);
         if (name === 'releases/latest' && ++checks > 1) return Response.json(${JSON.stringify(after ?? current)});
         return Response.json(api[name]);
       };
     `;
-    await releaseCommand(cwd, process.execPath, ['--import', 'data:text/javascript,' + encodeURIComponent(offline),
+    await releaseCommand(directory, process.execPath, ['--import', 'data:text/javascript,' + encodeURIComponent(offline),
       join(root, '.github/actions/docs-release/check.mjs')], { envMode: 'replace', env, timeoutMs: 10_000 });
     return Object.fromEntries((await readFile(env.GITHUB_OUTPUT, 'utf8')).split('\n').filter(Boolean).map(row => row.split('=')));
   };
+  return { cwd, git, commit, manifest, base, tag, release, published, manual, object, run };
+}
+
+test('Pages rechecks the published release, immutable package trees and the same successful main CI at deploy', async t => {
+  const { cwd, git, commit, manifest, base, tag, release, published, manual, run } = await pagesFixture(t);
   const accepted = await run(published);
+  await assert.rejects(run(published, { workflow: '' }), /Missing CI workflow/);
   assert.equal(accepted.source, base);
   assert.ok(accepted.proof);
   assert.deepEqual(await run(published, { expected: accepted.proof }), accepted);
@@ -408,6 +420,75 @@ test('Pages rechecks the published release, immutable package trees and the same
   await git('update-ref', 'refs/tags/' + tag, 'HEAD');
   const remote = { type: 'commit', sha: await git('rev-parse', 'HEAD') };
   await assert.rejects(run(published, { remote }), /Core version/);
+});
+
+test('Pages binds an independent site to its latest platform release before upload, deploy and public acceptance', async t => {
+  const { cwd, run, base: revision, tag, release, manual, object } = await pagesFixture(t);
+  const directory = await mkdtemp(join(tmpdir(), 'xec-pages-site-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const git = (...args) => releaseCommand(directory, 'git', args);
+  await git('init', '--initial-branch', 'main');
+  await mkdir(join(directory, 'src/data'), { recursive: true });
+  await mkdir(join(directory, 'static'));
+  await writeFile(join(directory, 'static/CNAME'), 'docs.example.org\n');
+  const packages = '@test/sdk @test/engine @test/site-ui @test/ui';
+  const snapshot = async (version = '1.0.0', commit = revision) => {
+    const dependencies = Object.fromEntries(packages.split(' ').map(name => [name, name === '@test/ui' ? version : '1.0.0']));
+    await writeFile(join(directory, 'package.json'), JSON.stringify({ dependencies }));
+    await writeFile(join(directory, 'src/data/api-index.json'), JSON.stringify({ revision: commit, data: 'x'.repeat(1100000) }));
+    await git('add', '--', 'package.json', 'static', 'src');
+    await git('-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', 'commit', '-m', 'site');
+    return git('rev-parse', 'HEAD');
+  };
+  const head = await snapshot();
+  const platform = 'test/platform';
+  const remote = { type: 'commit', sha: revision };
+  const annotated = { tag, sha: object, object: remote };
+  const opts = { directory, platform, packages, head, annotated, workflow: '', event: 'push', ref: 'refs/heads/main' };
+  // The site has no local release tags, platform checkout or installed dependencies.
+  const accepted = await run({}, opts);
+  assert.deepEqual(accepted, { source: head, revision,
+    proof: [platform, release.id, tag, object, revision, 'test/docs', head, packages.split(' ').sort().join(',')].join(':') });
+  const checked = { ...opts, revision, expected: accepted.proof };
+  assert.deepEqual(await run({ inputs: {} }, { ...checked, event: 'workflow_dispatch' }), accepted);
+  assert.equal((await run({}, { ...opts, remote })).revision, revision);
+  await assert.rejects(run({}, { ...checked, remote }), /changed after the verified build/);
+  await assert.rejects(run({}, { ...checked, current: { ...release, id: 18 } }), /changed after the verified build/);
+  await assert.rejects(run({}, { ...opts, current: { ...release, tag_name: 'v1.0.1' } }), /latest published release/);
+  await assert.rejects(run({}, { ...opts, main: revision }), /site checkout is stale/);
+  await assert.rejects(run({}, { ...checked, revision: head }), /committed API index/);
+  await assert.rejects(run({}, { ...checked, platform: '' }), /require platform-repository/);
+  for (const option of [{ revision: '' }, { expected: '' }])
+    await assert.rejects(run({}, { ...checked, ...option }), /platform-revision and expected/);
+  for (const platform of ['other/repo', 'test/docs', 'test/DOCS', 'test/..', 'test/.', 'test/foo/bar'])
+    await assert.rejects(run({}, { ...opts, platform }), /separate site/);
+  for (const packages of ['', 'sdk', '@other/sdk', '@test/sdk @test/sdk', '@test/..', '@test/sdk\n@test/ui'])
+    await assert.rejects(run({}, { ...opts, packages }), /unique space-separated/);
+  await assert.rejects(run({}, { ...checked, packages: '@test/ui' }), /changed after the verified build/);
+  await assert.rejects(run({}, { ...opts, packages: '@test/sdk @test/missing' }), /matching platform versions/);
+  await assert.rejects(run({}, { ...opts, directory: cwd, head: revision }), /separate site/);
+  await assert.rejects(run(manual, { ...opts, event: 'workflow_dispatch' }), /without release inputs/);
+  for (const option of [{ event: 'pull_request' }, { ref: 'refs/heads/topic' }, { post: true }, { workflow: 'test.yml' }])
+    await assert.rejects(run({}, { ...opts, ...option }), /without release inputs/);
+  for (const change of [{ tag: 'v0.9.9' }, { sha: head }])
+    await assert.rejects(run({}, { ...opts, annotated: { ...annotated, ...change } }), /annotated platform tag/);
+  for (const target of [{ type: 'tree', sha: revision }, { type: 'commit', sha: head }])
+    await assert.rejects(run({}, { ...opts, annotated: { ...annotated, object: target } }), /indexed platform revision/);
+  await rename(join(cwd, 'node_modules'), join(directory, 'node_modules'));
+  await mkdir(join(directory, 'build'));
+  await writeFile(join(directory, 'build/index.html'), 'local index');
+  await writeFile(join(directory, 'build/style.css'), 'local style');
+  const live = { ...checked, site: 'https://docs.example.org/', product: 'Omnitron', readings: ['ok', 'ok'] };
+  const local = { ...live, artifact: 'build' };
+  assert.deepEqual(await run({}, local), { ...accepted, artifact: 'build' });
+  assert.deepEqual(await run({}, live), accepted);
+  await assert.rejects(run({}, { ...local, artifact: 'website/build' }), /Unexpected Pages directory/);
+  await assert.rejects(run({}, { ...local, readings: ['wrong'] }), /Built home page/);
+  await assert.rejects(run({}, { ...live, readings: ['ok', 'stale'] }), /Public release not confirmed/);
+  await assert.rejects(run({}, { ...live, after: { ...release, tag_name: 'v1.0.1' } }), /latest published release/);
+  assert.equal(await readFile(join(cwd, 'output'), 'utf8'), '');
+  await assert.rejects(run({}, { ...opts, head: await snapshot('1.0.1') }), /matching platform versions/);
+  await assert.rejects(run({}, { ...opts, head: await snapshot(undefined, 'ab12') }), /committed API index/);
 });
 
 test('Pages dispatch runs only trusted code and leaves build and deploy read-only on Actions', async () => {
