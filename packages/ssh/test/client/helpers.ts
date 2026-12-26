@@ -1,4 +1,4 @@
-import type { ClientChannel } from 'ssh2';
+import type { SSHChannel } from '../../src/contracts.js';
 
 import { on } from 'node:events';
 import { promises as fs } from 'node:fs';
@@ -14,7 +14,7 @@ export const PRIVATE_KEY_PATH = join(__dirname, 'fixtures', 'id_rsa');
 export const fixturePrompt = '__xec_ready__';
 
 /** ConPTY can emit terminal setup before the shell is ready to read input. */
-export async function shellRoundTrip(shell: ClientChannel, send: () => void, marker: string): Promise<string> {
+export async function shellRoundTrip(shell: SSHChannel, send: () => void, marker: string): Promise<string> {
   let output = '', sent = false;
   for await (const [chunk] of on(shell, 'data', { signal: AbortSignal.timeout(10_000), close: ['end', 'close'] })) {
     output += chunk.toString();

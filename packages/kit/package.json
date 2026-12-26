@@ -62,13 +62,13 @@
     "clean": "pnpm --dir ../.. exec xec package clean packages/kit"
   },
   "devDependencies": {
-    "@types/bun": "latest",
-    "@types/node": "^26.6.6",
-    "@typescript/native": "npm:typescript@^7.0.2",
+    "@types/bun": "1.5.0",
+    "@types/node": "^26.6.12",
+    "@typescript/native": "npm:typescript@^7.1.2",
     "memfs": "^4.80.1",
-    "prettier": "^3.10.1",
+    "prettier": "^3.10.3",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "vitest": "^5.1.0",
+    "vitest": "^5.1.2",
     "vitest-ansi-serializer": "^0.4.0",
     "zod": "^4.6.7"
   },

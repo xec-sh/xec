@@ -1,3 +1,5 @@
+import type { SSHAnyAuthMethod } from '../src/contracts.js';
+
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Socket } from 'node:net';
@@ -17,7 +19,7 @@ vi.mock('node:crypto', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:crypto')>();
   return {
     ...actual,
-    createMac: actual.createMac,
+    createMac: 'createMac' in actual ? actual.createMac : undefined,
     createPrivateKey: vi.fn(actual.createPrivateKey),
     createPublicKey: vi.fn(actual.createPublicKey),
   };
@@ -145,6 +147,14 @@ describe('actual SSH key validation', () => {
       for (const type of ['publickey', 'hostbased'] as const) {
         vi.mocked(createPrivateKey).mockClear();
         const client = new SSHClient();
+        const method = {
+          type,
+          username: 'fixture',
+          key: encrypted,
+          passphrase: 'synthetic-only',
+          localHostname: 'fixture.invalid',
+          localUsername: 'fixture',
+        } satisfies SSHAnyAuthMethod;
         try {
           await expect(
             client.connect({
@@ -156,16 +166,7 @@ describe('actual SSH key validation', () => {
                 trustedHosts++;
                 return true;
               },
-              authHandler: [
-                {
-                  type,
-                  username: 'fixture',
-                  key: encrypted,
-                  passphrase: 'synthetic-only',
-                  localHostname: 'fixture.invalid',
-                  localUsername: 'fixture',
-                },
-              ],
+              authHandler: [method],
             })
           ).rejects.toThrow(/All configured authentication methods failed/);
           expect(createPrivateKey).not.toHaveBeenCalled();
