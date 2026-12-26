@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [0.13.9] - 2026-12-26
+
 - Share pnpm advisory checks and rendered site verification across projects.
 
 - Add a scope-bound Omnitron registry transport. Reads run anonymously and only an admitted immutable upload can request a publisher.
