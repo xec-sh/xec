@@ -208,17 +208,34 @@ test('Pages rechecks the published release, immutable package trees and the same
         assert.equal(process.env.GH_TOKEN, undefined);
         assert.equal(options.env.GITHUB_TOKEN, undefined);
         assert.equal(options.env.GH_TOKEN, undefined);
-        assert.equal(options.channel, 'chrome');
+        const artifact = process.env.PAGES_ARTIFACT;
+        assert.equal(options.channel, artifact ? undefined : 'chrome');
         return {
           async newContext(options) {
             assert.equal(options.javaScriptEnabled, false);
             assert.equal(options.serviceWorkers, 'block');
+            assert.equal(!!options.offline, !!artifact);
+            let intercept;
             return {
+              async route(pattern, callback) {
+                assert.equal(pattern, '**/*');
+                intercept = callback;
+              },
               async newPage() {
                 let state;
                 return {
                   async goto(url) {
                     assert.equal(url, site);
+                    if (artifact) {
+                      const request = (path, type) => intercept({
+                        request: () => ({ url: () => path, resourceType: () => type }),
+                        fulfill: ({ body }) => body.toString(), abort: () => 'blocked',
+                      });
+                      assert.equal(await request(site, 'document'), 'local index');
+                      assert.equal(await request(site + 'style.css', 'stylesheet'), 'local style');
+                      assert.equal(await request('https://example.invalid/', 'image'), 'blocked');
+                      if (readings[0] === 'changed') require('node:fs').writeFileSync(artifact + '/style.css', 'changed');
+                    }
                     state = readings.shift() ?? 'missing';
                     if (state === 'network') throw Error('private-content');
                     return { status: () => state === 'error' ? 502 : 200,
@@ -247,7 +264,7 @@ test('Pages rechecks the published release, immutable package trees and the same
     };
   `);
   const run = async (payload, {
-    site = '', repo = 'test/docs', product = site ? 'Sample' : '', readings = [], after,
+    site = '', repo = 'test/docs', product = site ? 'Sample' : '', readings = [], after, artifact = '',
     current = release, expected = '', event, ref, head, main, ci, workflow = 'test.yml',
     remote = { type: 'tag', sha: object },
   } = {}) => {
@@ -255,6 +272,7 @@ test('Pages rechecks the published release, immutable package trees and the same
     const env = {
       PATH: process.env.PATH, GH_TOKEN: 'sensitive-token', GITHUB_TOKEN: 'sensitive-token',
       GITHUB_REPOSITORY: repo, EXPECTED_RELEASE: expected, PUBLISHED_SITE: site, SITE_PRODUCT: product,
+      PAGES_ARTIFACT: artifact,
       GITHUB_STEP_SUMMARY: join(cwd, 'summary'),
       CI_WORKFLOW: workflow,
       GITHUB_EVENT_NAME: event ?? (dispatch ? 'workflow_dispatch' : 'release'),
@@ -350,6 +368,24 @@ test('Pages rechecks the published release, immutable package trees and the same
   for (const ci of [{ run_attempt: 2 }, { id: 22 }])
     await assert.rejects(run(manual, { expected: hotfix.proof, ci }), /changed after the verified build/);
   const exact = { inputs: { tag, include_docs: 'false' } };
+  const selected = await run(exact);
+  const local = { site, repo, head: docs, expected: selected.proof, artifact: 'website/build', readings: ['ok'] };
+  await assert.rejects(run(exact, local), /Unexpected checkout/);
+  await git('checkout', '--detach', base);
+  for (const artifact of ['website/build', 'website/dist']) {
+    const options = { ...local, artifact };
+    await mkdir(join(cwd, artifact));
+    await writeFile(join(cwd, artifact, 'index.html'), 'local index');
+    await writeFile(join(cwd, artifact, 'style.css'), 'local style');
+    assert.deepEqual(await run(exact, options), { ...selected, artifact });
+    assert.equal(await summary(), '');
+    for (const state of ['missing', 'wrong', 'stale', 'duplicate', 'hidden'])
+      await assert.rejects(run(exact, { ...options, readings: [state] }), /Built home page/);
+    await assert.rejects(run(exact, { ...options, after: current }), /latest published release/);
+    await assert.rejects(run(exact, { ...options, readings: ['changed'] }), /Pages files changed/);
+    assert.equal(await readFile(join(cwd, 'output'), 'utf8'), '');
+  }
+  await git('checkout', 'main');
   await assert.rejects(run(manual, { expected: hotfix.proof, main: base }), /dispatch is stale/);
   await assert.rejects(run(exact, { main: base }), /dispatch is stale/);
   await assert.rejects(run(manual, { remote: { type: 'commit', sha: base } }), /remote release tag/);
@@ -385,6 +421,14 @@ test('Pages dispatch runs only trusted code and leaves build and deploy read-onl
     assert.match(job.if, /github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main'/);
   }
   assert.match(jobs.deploy.if, /needs\.build\.outputs\.proof != ''/);
+  const steps = jobs.build.steps;
+  const upload = steps.findIndex(step => step.uses?.startsWith('actions/upload-pages-artifact@'));
+  assert.match(steps[upload - 2].run, /git restore --source="\$GITHUB_SHA" --worktree -- \.github\/actions\/docs-release/);
+  assert.equal(steps[upload - 1].id, 'preflight');
+  assert.equal(steps[upload - 1].with.artifact, 'website/build');
+  assert.equal(steps[upload - 1].with.expected, '${{ steps.release.outputs.proof }}');
+  assert.equal(steps[upload].with.path, '${{ steps.preflight.outputs.artifact }}');
+  assert.equal(jobs.build.outputs.proof, '${{ steps.preflight.outputs.artifact && steps.preflight.outputs.proof }}');
 });
 
 test('Pages dispatch only posts the latest stable tag to the same workflow on main', async t => {
@@ -394,7 +438,7 @@ test('Pages dispatch only posts the latest stable tag to the same workflow on ma
   const release = { id: 17, draft: false, prerelease: false, tag_name: tag, published_at: '2026-01-01T00:00:00Z' };
   const run = async ({
     workflow = 'deploy-website.yml', event = 'release', action = 'published', sent = release,
-    latest = release, branch = 'main', expected = '', status = 204, workflowRef, selected = ref,
+    latest = release, lag = [], branch = 'main', expected = '', status = 204, workflowRef, selected = ref,
   } = {}) => {
     const env = {
       PATH: cwd, GH_TOKEN: 'fixture', GITHUB_REPOSITORY: repo, EXPECTED_RELEASE: expected,
@@ -409,10 +453,12 @@ test('Pages dispatch only posts the latest stable tag to the same workflow on ma
       import assert from 'node:assert/strict';
       import { appendFileSync } from 'node:fs';
       const base = 'https://api.github.com/repos/test/docs';
+      const lag = ${JSON.stringify(lag)};
+      globalThis.setTimeout = (resolve, delay) => { assert.ok(delay >= 1000); queueMicrotask(resolve); };
       globalThis.fetch = async (url, init) => {
         assert.equal(init.redirect, 'error');
         assert.equal(init.headers.authorization, 'Bearer fixture');
-        if (!init.method && url === base + '/releases/latest') return Response.json(${JSON.stringify(latest)});
+        if (!init.method && url === base + '/releases/latest') return Response.json(lag.shift() ?? ${JSON.stringify(latest)});
         if (!init.method && url === base) return Response.json({ full_name: 'test/docs', default_branch: ${JSON.stringify(branch)} });
         assert.equal(url, base + '/actions/workflows/' + ${JSON.stringify(workflow)} + '/dispatches');
         assert.equal(init.method, 'POST');
@@ -430,6 +476,11 @@ test('Pages dispatch only posts the latest stable tag to the same workflow on ma
     assert.equal(await run({ workflow }), 'once');
   }
   assert.equal(await run({ latest: { ...release, tag_name: 'v2.0.0' } }), '');
+  const older = { ...release, id: 16, tag_name: 'v0.99.9' };
+  assert.equal(await run({ lag: [older, older] }), 'once');
+  assert.equal(await run({ lag: [older], latest: { ...release, tag_name: 'v1.0.1' } }), '');
+  await assert.rejects(run({ latest: older }), /latest published release/);
+  assert.equal(await readFile(join(cwd, 'output'), 'utf8'), '');
   for (const options of [
     { event: 'workflow_dispatch' }, { event: 'push' }, { event: 'pull_request' }, { action: 'edited' },
     { selected: 'refs/heads/main' }, { sent: { ...release, prerelease: true } }, { sent: { ...release, draft: true } },

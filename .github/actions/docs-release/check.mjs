@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { realpathSync, readFileSync, appendFileSync } from 'node:fs';
 
-const { PUBLISHED_SITE: site, SITE_PRODUCT: product, GITHUB_STEP_SUMMARY } = process.env;
+const { PUBLISHED_SITE: site, SITE_PRODUCT: product, PAGES_ARTIFACT: artifact, GITHUB_STEP_SUMMARY } = process.env;
 const { GITHUB_EVENT_NAME: event, GITHUB_REF: ref, GITHUB_SHA: head, GITHUB_REPOSITORY: repo,
   DISPATCH_RELEASE, GITHUB_WORKFLOW_REF, GITHUB_EVENT_PATH, GITHUB_OUTPUT, CI_WORKFLOW: workflow, EXPECTED_RELEASE: expected, GH_TOKEN } = process.env;
 delete process.env.GH_TOKEN;
@@ -49,6 +49,60 @@ async function checkDocs(base) {
   return [workflow, run.id, run.run_attempt];
 }
 
+async function releaseVisible(page, label, href) {
+  const link = page.locator('a.release');
+  if (await link.count() !== 1 || !await link.isVisible() || await link.getAttribute('href') !== href)
+    return false;
+  // A separate tagline can appear on the next rendered line.
+  const [text] = (await link.innerText()).trim().split(/\r?\n/);
+  return text.trim() === label;
+}
+
+// Render the staged HTML with its own CSS. No listener, remote assets or CDN cache.
+async function checkArtifact(chromium, env, label, href) {
+  check(/^website\/(?:build|dist)$/.test(artifact), 'Unexpected Pages directory');
+  const index = resolve(artifact, 'index.html');
+  const files = new Map();
+  const read = path => {
+    check(realpathSync(path) === path, 'Unexpected Pages symlink');
+    if (!files.has(path)) files.set(path, readFileSync(path));
+    return files.get(path);
+  };
+  const html = read(index);
+  const browser = await chromium.launch({ env });
+  try {
+    const context = await browser.newContext({ offline: true, javaScriptEnabled: false, serviceWorkers: 'block' });
+    const page = await context.newPage();
+    let invalidStyle = false;
+    await context.route('**/*', route => {
+      const request = route.request();
+      if (request.url() === site && request.resourceType() === 'document')
+        return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html });
+      if (request.resourceType() === 'stylesheet') {
+        const url = new URL(request.url());
+        const file = resolve(artifact, '.' + url.pathname);
+        if (url.origin + '/' === site && file.endsWith('.css')) {
+          try {
+            return route.fulfill({ contentType: 'text/css', body: read(file) });
+          } catch {
+            // A missing or linked stylesheet cannot establish visibility.
+          }
+        }
+        invalidStyle = true;
+      }
+      return route.abort();
+    });
+    await page.goto(site, { waitUntil: 'load', timeout: 20_000 });
+    check(!invalidStyle && page.url() === site && await releaseVisible(page, label, href),
+      'Built home page does not show the selected release and link. Review main and retry with include_docs.');
+  } finally {
+    await browser.close();
+  }
+  await published();
+  for (const [path, bytes] of files)
+    check(realpathSync(path) === path && bytes.equals(readFileSync(path)), 'Pages files changed during verification');
+}
+
 // The action may be pinned from another repository. Resolve the published
 // tools from the checked-out workspace, not from the action's own directory.
 async function observeSite({ tag, source }) {
@@ -59,6 +113,10 @@ async function observeSite({ tag, source }) {
     new URL(site).hostname === host, 'Unexpected public site for this repository');
   const label = product + ' ' + tag.slice(1);
   const href = 'https://github.com/' + repo + '/releases/tag/' + tag;
+  const { chromium } = createRequire(resolve('website/package.json'))('@playwright/test');
+  const env = Object.fromEntries(['PATH', 'HOME', 'TMPDIR', 'TEMP', 'TMP', 'SystemRoot']
+    .filter(key => process.env[key]).map(key => [key, process.env[key]]));
+  if (artifact) return checkArtifact(chromium, env, label, href);
   const workspace = createRequire(resolve('package.json'));
   const manifest = workspace.resolve('@xec-sh/ops/package.json');
   // The public health subpath is import-only in 0.13.10. require.resolve
@@ -68,13 +126,9 @@ async function observeSite({ tag, source }) {
   const entry = new URL(health, pathToFileURL(manifest));
   check(realpathSync(entry) === fileURLToPath(entry), 'Unexpected health entry symlink');
   const { HealthChecker } = await import(entry);
-  const { chromium } = createRequire(resolve('website/package.json'))('@playwright/test');
-
   const start = Date.now();
   const timeout = 12 * 60_000;
   const deadline = AbortSignal.timeout(timeout);
-  const env = Object.fromEntries(['PATH', 'HOME', 'TMPDIR', 'TEMP', 'TMP', 'SystemRoot']
-    .filter(key => process.env[key]).map(key => [key, process.env[key]]));
   const browser = await chromium.launch({
     env, ...(process.env.PLAYWRIGHT_BROWSERS_PATH ? {} : { channel: 'chrome' }),
   });
@@ -94,13 +148,9 @@ async function observeSite({ tag, source }) {
         for (let i = 0; i < 2; i++) {
           const before = Date.now();
           const response = await page.goto(site, { waitUntil: 'load', timeout: 20_000 });
-          const link = page.locator('a.release');
           if (response?.status() !== 200 || response.request().redirectedFrom() || page.url() !== site ||
-              await link.count() !== 1 || !await link.isVisible() || await link.getAttribute('href') !== href)
+              !await releaseVisible(page, label, href))
             return false;
-          // A separate tagline can appear on the next rendered line.
-          const [text] = (await link.innerText()).trim().split(/\r?\n/);
-          if (text.trim() !== label) return false;
           samples.push(Date.now() - before);
         }
         return true;
@@ -126,21 +176,29 @@ async function published() {
   const dispatch = DISPATCH_RELEASE === 'true';
   check([undefined, 'false', 'true'].includes(DISPATCH_RELEASE) && (!dispatch || (!manual && !expected)),
     'Dispatch requires a new release event');
-  if (site || product) check(site && product && manual && !dispatch && expected, 'Site verification requires a dispatch on main and the build proof');
+  if (site || product || artifact) check(site && product && manual && !dispatch && expected, 'Site verification requires a dispatch on main and the build proof');
   const tag = manual ? inputs?.tag : release?.tag_name;
   check(manual ? ref === 'refs/heads/main' :
     event === 'release' && action === 'published' && ref === 'refs/tags/' + tag &&
     release?.draft === false && release.prerelease === false, 'Expected a stable release or dispatch on main');
   if (manual) check([undefined, 'true', 'false'].includes(inputs?.include_docs), 'Invalid include_docs option');
-  check(typeof tag === 'string' && /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(tag), 'Invalid stable tag');
-  check(/^[\w.-]+\/[\w.-]+$/.test(repo) && /^[a-f0-9]{40}$/.test(head) &&
-    (dispatch || git('rev-parse', 'HEAD') === head),
-    'Unexpected checkout');
-  const latest = await github('releases/latest');
-  check(latest.draft === false && latest.prerelease === false && Number.isSafeInteger(latest.id) &&
-    latest.id > 0 && !!latest.published_at && typeof latest.tag_name === 'string', 'Invalid publication');
-  // Backfilling an old GitHub release must never roll back the current site.
-  if (!manual && !expected && latest.tag_name !== tag) return;
+  const stableTag = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+  check(typeof tag === 'string' && stableTag.test(tag), 'Invalid stable tag');
+  check(/^[\w.-]+\/[\w.-]+$/.test(repo) && /^[a-f0-9]{40}$/.test(head), 'Unexpected repository or commit');
+  // The published event can reach Actions before releases/latest catches up.
+  // Only retry that read. A POST with an unknown outcome must never be replayed.
+  let latest;
+  for (const delay of [0, 2000, 4000, 8000, 16000]) {
+    if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+    latest = await github('releases/latest');
+    check(latest.draft === false && latest.prerelease === false && Number.isSafeInteger(latest.id) &&
+      latest.id > 0 && !!latest.published_at && typeof latest.tag_name === 'string' &&
+      stableTag.test(latest.tag_name), 'Invalid publication');
+    if (manual || expected || latest.tag_name === tag) break;
+    // A historical release or a superseded event must never roll back Pages.
+    if (latest.tag_name.localeCompare(tag, 'en', { numeric: true }) > 0) return;
+    if (!dispatch) break;
+  }
   check(latest.tag_name === tag && (manual || latest.id === release.id), 'Expected the latest published release');
 
   const stable = 'refs/tags/' + tag;
@@ -175,6 +233,8 @@ async function published() {
   check(remote.ref === stable && remote.object?.sha === object &&
     remote.object.type === (object === commit ? 'commit' : 'tag'), 'The remote release tag has changed');
   const source = docs ? head : commit;
+  // Only the pre-upload step runs inside the restored release checkout.
+  check(git('rev-parse', 'HEAD') === (artifact ? source : head), 'Unexpected checkout');
   check(JSON.parse(git('show', source + ':packages/core/package.json')).version === tag.slice(1),
     'Core version does not match the published tag');
   const proof = [latest.id, tag, object, commit, source, ...ci].join(':');
@@ -188,8 +248,11 @@ if (accepted) {
     const summary = await observeSite(accepted);
     // A newer release, moved tag, changed branch or rerun can supersede a
     // deployment while its public caches are still being refreshed.
-    await published();
-    appendFileSync(GITHUB_STEP_SUMMARY, summary);
+    if (artifact) appendFileSync(GITHUB_OUTPUT, 'artifact=' + artifact + '\n');
+    else {
+      await published();
+      appendFileSync(GITHUB_STEP_SUMMARY, summary);
+    }
   }
   appendFileSync(GITHUB_OUTPUT, 'source=' + accepted.source + '\nproof=' + accepted.proof + '\n');
 }

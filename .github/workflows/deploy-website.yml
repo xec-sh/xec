@@ -52,7 +52,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
-      proof: ${{ steps.release.outputs.proof }}
+      proof: ${{ steps.preflight.outputs.artifact && steps.preflight.outputs.proof }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -113,11 +113,28 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      - name: Upload verified Pages artifact
+      # The tagged checkout can predate the release guard. Use the exact policy
+      # that selected the build, even when main has moved since dispatch.
+      - name: Restore the release check from the workflow commit
         if: steps.release.outputs.proof != ''
+        run: git restore --source="$GITHUB_SHA" --worktree -- .github/actions/docs-release
+
+      - name: Check the built release before upload
+        id: preflight
+        if: steps.release.outputs.proof != ''
+        uses: ./.github/actions/docs-release
+        with:
+          workflow: test.yml
+          expected: ${{ steps.release.outputs.proof }}
+          product: Xec
+          site: https://xec.sh/
+          artifact: website/build
+
+      - name: Upload verified Pages artifact
+        if: steps.preflight.outputs.artifact != ''
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
-          path: website/build
+          path: ${{ steps.preflight.outputs.artifact }}
 
   deploy:
     needs: build

@@ -61,6 +61,18 @@ published stable tag including the leading `v`.
 - Enable `include_docs` to build the current `main` after its `test.yml`
   push run succeeds. Both `apps/` and `packages/` must match the tag exactly.
 
+A release event can arrive before GitHub lists the new tag as latest.
+The dispatcher waits up to 30 seconds between reads in total. If the
+previous version persists, the job fails. Check the publication before
+retrying. A newer stable release supersedes the event.
+
+Before uploading to Pages, **build** opens the generated home page in
+offline Chromium with JavaScript disabled. It checks the visible version
+and exact GitHub release link using the same rules as the live check.
+If a tagged page fails this check, review the fix on `main` and rerun with
+`include_docs` after the required push CI succeeds. Use this option for
+`v0.13.10`, whose tagged home page still advertises the previous CLI.
+
 The **verify** job checks the public home page in Chrome with JavaScript
 disabled. It waits up to 12 minutes for the release number and its GitHub
 link, then checks them again on a second navigation. A successful package

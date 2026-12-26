@@ -9,7 +9,11 @@ inputs:
     required: false
     default: 'false'
   site:
-    description: Public HTTPS homepage to verify twice after deployment, requires expected
+    description: Public HTTPS homepage to check locally before upload or twice after deployment, requires expected
+    required: false
+    default: ''
+  artifact:
+    description: Check this local Pages directory offline before upload, requires site, product and expected
     required: false
     default: ''
   product:
@@ -27,6 +31,9 @@ outputs:
   proof:
     description: Published release ID, tag, Git object, commit, accepted source and CI attempt
     value: ${{ steps.check.outputs.proof }}
+  artifact:
+    description: Verified local Pages directory, empty outside the pre-upload check
+    value: ${{ steps.check.outputs.artifact }}
 runs:
   using: composite
   steps:
@@ -38,5 +45,6 @@ runs:
         DISPATCH_RELEASE: ${{ inputs.dispatch }}
         SITE_PRODUCT: ${{ inputs.product }}
         PUBLISHED_SITE: ${{ inputs.site }}
+        PAGES_ARTIFACT: ${{ inputs.artifact }}
         EXPECTED_RELEASE: ${{ inputs.expected }}
       run: node "$GITHUB_ACTION_PATH/check.mjs"
