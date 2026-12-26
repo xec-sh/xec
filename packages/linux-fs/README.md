@@ -79,6 +79,12 @@ The npm archive includes the static executables. Installation needs no
 download or compilation. Builds use Zig 0.15.2, its standard SHA-256
 implementation and the included C and Zig sources.
 
+The source manifest lists all four helpers in `publishConfig.executableFiles`
+so pnpm writes mode 0755 even when preparing the archive on Windows.
+The workspace `beforePacking` hook validates that list and omits this build
+setting from the published manifest. Release verification reads the modes
+from the archive itself.
+
 After a registry release, copy the source commit, version, archive size and
 SHA-512 integrity from the sealed batch into `.github/linux-fs-release.json`.
 The release check on main reads the tagged archive back from the registry

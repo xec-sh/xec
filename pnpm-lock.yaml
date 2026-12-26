@@ -227,6 +227,8 @@ overrides:
   esbuild@<0.28.1: '>=0.28.1 <0.29.0'
   path-scurry@4: 4.1.6
 
+pnpmfileChecksum: sha256-39IcXXSaRgpgINfzdRX8NVd048NyNLHi1qkRe7z9UxU=
+
 patchedDependencies:
   node-pty@1.1.0: e9522946f3d5a1fe0903a40d3b5f33005097448a167e601f16bda82a1ee77bc6
   picomatch@4.0.7: eec2f5b8a8a07db9d2682d9d1358fac44556647ca79325b2b813f561b928ae54

@@ -158,3 +158,24 @@ test('published release API propagates archive rejection through the actual proj
   await assert.rejects(access(join(fixture, '.release-artifacts', version, before, 'release.json')), { code: 'ENOENT' });
   await assert.rejects(access(join(fixture, '.release-artifacts/running')), { code: 'ENOENT' });
 });
+
+test('pnpm packs the four Linux helpers as executable from non-executable files', async () => {
+  const cwd = await mkdtemp(join(tmpdir(), 'xec-pack-modes-'));
+  directories.push(cwd);
+  const manifest = require('./packages/linux-fs/package.json');
+  const { executableFiles, ...config } = manifest.publishConfig;
+  await copyFile(join(root, '.pnpmfile.mjs'), join(cwd, '.pnpmfile.mjs'));
+  await writeFile(join(cwd, 'package.json'), JSON.stringify({
+    ...manifest, packageManager: require('./package.json').packageManager, scripts: { prepack: 'exit 1' },
+  }));
+  await mkdir(join(cwd, 'dist'));
+  for (const name of executableFiles) await writeFile(join(cwd, name), 'fixture', { mode: 0o644 });
+  await releaseCommand(cwd, 'pnpm', ['--config.ignore-scripts=true', 'pack', '--json']);
+  const file = 'xec-sh-linux-fs-' + manifest.version + '.tgz';
+  for (const name of executableFiles) {
+    const mode = await releaseCommand(cwd, 'tar', ['-tvf', file, 'package/' + name.slice(2)]);
+    assert.match(mode, /^-rwxr-xr-x[ +@]/);
+  }
+  const packed = JSON.parse(await releaseCommand(cwd, 'tar', ['-xOf', file, 'package/package.json']));
+  assert.deepEqual(packed.publishConfig, config);
+});

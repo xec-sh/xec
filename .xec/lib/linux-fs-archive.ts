@@ -24,6 +24,7 @@ export async function checkLinuxFsArchive(workspace: string, archive: string, ru
     await run(consumer, 'tar', ['-xf', tar, '-C', destination, '--strip-components=1', ...members.map(m => 'package/' + m)]);
     const pkg = path.join(workspace, 'packages/linux-fs');
     const manifest = await fs.readJson(path.join(installed, 'package.json'));
+    if (manifest.publishConfig?.executableFiles !== undefined) throw new Error('Unexpected pack-only settings in Linux archive');
     if (manifest.exports?.['.']?.import !== './dist/index.js' || manifest.type !== 'module')
       throw new Error('Unexpected Linux filesystem archive entry point');
     for (const member of members.slice(1)) {
