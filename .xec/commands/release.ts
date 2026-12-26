@@ -15,7 +15,7 @@ import {
 
 import { checkSSHSecurity } from '../lib/ssh-security.js';
 import { checkLinuxFsArchive } from '../lib/linux-fs-archive.ts';
-import { managedUploads, privateRegistry as projectRegistry } from '../lib/managed-publisher.ts';
+import { managedUploads, verifyManagedSource, privateRegistry as projectRegistry } from '../lib/managed-publisher.ts';
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -55,7 +55,7 @@ interface ReleaseOptions {
 
 async function runRelease(version: string | undefined, values: ReleaseOptions): Promise<void> {
   if (values.registry !== projectRegistry) throw new Error('Xec packages require ' + projectRegistry);
-  if (values.managedRegistry && (!values.registryOnly || !values.resume || values.workspace ||
+  if (values.managedRegistry && (!values.registryOnly || !values.resume ||
       process.env['CI'] || process.env['GITHUB_ACTIONS'] || !version || !/^\d+\.\d+\.\d+$/.test(version)))
     throw new Error('--managed-registry needs a stable local --resume --registry-only release outside CI');
   if (values.registryOnly) {
@@ -114,7 +114,11 @@ async function runRelease(version: string | undefined, values: ReleaseOptions): 
     if (!values.githubOnly) {
       if (values.resume) {
         const batch = await loadPreparedRelease(root, version);
-        if (values.managedRegistry) publishRun = managedUploads(root, batch, releaseCommand);
+        if (values.managedRegistry) {
+          await assertCleanReleaseTree(repository);
+          await verifyManagedSource(repository, root, version);
+          publishRun = managedUploads(root, batch, releaseCommand, undefined, repository);
+        }
       }
       else {
         for (const name of ['@xec-sh/core', '@xec-sh/ssh']) {

@@ -1,11 +1,12 @@
 import test from 'node:test';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { realpathSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { artifactIntegrity } from '@xec-sh/ops/release';
-import { rm, lstat, access, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { rm, lstat, mkdir, access, symlink, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 
-import { managedUploads, privateRegistry } from '../lib/managed-publisher.ts';
+import { managedUploads, privateRegistry, verifyManagedSource } from '../lib/managed-publisher.ts';
 
 test('only a sealed, local and restricted upload gets a short-lived publisher config', async t => {
   const dir = await mkdtemp(join(tmpdir(), 'xec-scope-test-'));
@@ -58,4 +59,36 @@ test('only a sealed, local and restricted upload gets a short-lived publisher co
   assert.equal(acquired, 1);
   await assert.rejects(access(config), { code: 'ENOENT' });
   assert.equal(await run(dir, 'npm', ['pack']), 'reader');
+});
+
+test('managed recovery binds the remote, tag, checkout and original journal before authentication', async t => {
+  const root = realpathSync(await mkdtemp(join(tmpdir(), 'xec-release-owner-')));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const source = join(root, 'tagged');
+  const dir = join(root, '.release-artifacts');
+  await mkdir(dir);
+  await mkdir(source);
+  const origin = 'https://github.com/xec-sh/xec.git';
+  const object = 'f'.repeat(40), commit = 'c'.repeat(40);
+  let remote = origin, tag = object, head = commit;
+  const run = async (cwd, exe, args) => {
+    assert.equal(exe, 'git');
+    if (args[0] === 'remote') return cwd === root ? origin : remote;
+    if (args[1] === 'HEAD') return head;
+    if (args[1] === 'refs/tags/v1.2.3^{commit}') return commit;
+    assert.equal(args[1], 'refs/tags/v1.2.3');
+    return cwd === root ? object : tag;
+  };
+  const verify = () => verifyManagedSource(root, source, '1.2.3', run);
+  await assert.rejects(verify(), { code: 'ENOENT' });
+  await symlink(dir, join(source, '.release-artifacts'), 'junction');
+  await verify();
+  remote = 'https://github.com/other/xec.git';
+  await assert.rejects(verify(), /origin/);
+  remote = origin;
+  tag = commit;
+  await assert.rejects(verify(), /tag/);
+  tag = object;
+  head = object;
+  await assert.rejects(verify(), /tag/);
 });
