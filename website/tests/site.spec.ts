@@ -1,5 +1,24 @@
 import { test, expect } from '@playwright/test';
 
+import cliPackage from '../../apps/xec/package.json' with { type: 'json' };
+import corePackage from '../../packages/core/package.json' with { type: 'json' };
+
+test.describe('Published Xec version', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 760 } });
+
+  test('the server-rendered release and CLI install command agree', async ({ page }) => {
+    expect(cliPackage.version).toBe(corePackage.version);
+    await page.goto('/');
+    const release = page.locator('a.release');
+    await expect(release).toBeVisible();
+    await expect(release).toHaveAccessibleName(`Xec ${corePackage.version}`);
+    await expect(release).toHaveAttribute('href', `https://github.com/xec-sh/xec/releases/tag/v${corePackage.version}`);
+    await expect(page.locator('.install-command code')).toHaveText(`npm i -D -E @xec-sh/cli@${cliPackage.version} --registry=https://registry.omnitron.dev/`);
+    await expect(page.getByRole('link', { name: 'Security & privacy', exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  });
+});
+
 test('homepage is a real, keyboard-operable execution reference', async ({ page, context }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -225,7 +244,7 @@ test('visual evidence covers coherent light/dark themes, mobile and file-tree do
   const install = page.locator('.install-command');
   await expect(install).toHaveAccessibleName('Install the Xec CLI from the public registry');
   await expect(install).toHaveAttribute('href', '/docs/introduction/installation');
-  const command = 'npm i -D -E @xec-sh/cli@0.13.10 --registry=https://registry.omnitron.dev/';
+  const command = `npm i -D -E @xec-sh/cli@${cliPackage.version} --registry=https://registry.omnitron.dev/`;
   await expect(install.locator('code')).toHaveText(command);
   expect(await install.locator('code').textContent()).toBe(command);
   await expect(install.locator('code span')).toHaveCSS('display', 'inline-block');

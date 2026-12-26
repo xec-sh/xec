@@ -62,6 +62,11 @@ status or the state of a registry. Shipping checks those separately, uploads
 missing packages, verifies the archives and reconciles the release on GitHub.
 The final receipt records both sources, the version, commit, package count and URL.
 
+For Xec, the latest stable GitHub Release also requests a separate Pages
+deployment. Check the **verify** job in the **Deploy Website** run on
+`main` to confirm the site is live. For a retry or a documentation update,
+follow the [website deployment guide](https://github.com/xec-sh/xec/blob/main/website/README.md#deploy).
+
 ## Changelog and release notes {#changelog-and-release-notes}
 
 Commit changes under the first `## Unreleased` heading in each applicable

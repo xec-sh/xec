@@ -6,6 +6,10 @@ import { Link, Button, CardActionArea } from '@omnitron-dev/prism/ui';
 import { ArrowIcon } from './icons.tsx';
 import { ExecutionExplorer } from './execution-explorer.tsx';
 import sourceExamples from '../data/examples.json' with { type: 'json' };
+import cliPackage from '../../../apps/xec/package.json' with { type: 'json' };
+import corePackage from '../../../packages/core/package.json' with { type: 'json' };
+
+if (cliPackage.version !== corePackage.version) throw new Error('Xec CLI and Core must have the same release version');
 
 const examples = sourceExamples.map((example) => ({
   ...example,
@@ -46,7 +50,16 @@ export function Home() {
     <main className="home" id="main-content" tabIndex={-1}>
       <header className="hero">
         <div className="hero-eyebrow">
-          <span className="status-dot" aria-hidden="true" /> TypeScript automation
+          <Link
+            className="release"
+            href={`https://github.com/xec-sh/xec/releases/tag/v${corePackage.version}`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span className="status-dot" aria-hidden="true" />
+            {`Xec ${corePackage.version}`}
+          </Link>
+          <span className="hero-category">TypeScript automation</span>
           <Link href="/docs/introduction/security-and-privacy">Security &amp; privacy <span aria-hidden="true">→</span></Link>
         </div>
         <div className="hero-grid">
@@ -81,7 +94,7 @@ export function Home() {
             </div>
             <Link className="install-command" aria-label="Install the Xec CLI from the public registry" href="/docs/introduction/installation">
               <span aria-hidden="true">$</span>
-              <code>npm i -D -E @xec-sh/cli@0.13.10 <span>--registry=https://registry.omnitron.dev/</span></code>
+              <code>{`npm i -D -E @xec-sh/cli@${cliPackage.version} `}<span>--registry=https://<wbr />registry.omnitron.dev/</span></code>
               <span aria-hidden="true">→</span>
             </Link>
           </div>

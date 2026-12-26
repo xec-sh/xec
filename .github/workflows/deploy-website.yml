@@ -150,3 +150,31 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # Read-only acceptance. Never expose a Pages deployment token to a browser.
+  verify:
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.13.0'
+          package-manager-cache: false
+      - uses: ./.github/actions/setup-pnpm
+      - name: Install the locked Xec and browser clients
+        run: pnpm --filter . --filter ./website install --frozen-lockfile --ignore-scripts
+      - name: Verify the published version on the public site
+        uses: ./.github/actions/docs-release
+        with:
+          workflow: test.yml
+          expected: ${{ needs.build.outputs.proof }}
+          product: Xec
+          site: https://xec.sh/

@@ -173,6 +173,7 @@ summary {
 }
 .hero-eyebrow {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
 }
@@ -192,6 +193,14 @@ summary {
   text-transform: none;
   letter-spacing: normal;
   text-underline-offset: 4px;
+}
+.hero-eyebrow .release {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 0;
+  min-height: 24px;
+  font-family: var(--xec-mono);
 }
 .hero-grid {
   display: grid;
@@ -936,8 +945,8 @@ summary {
   .hero-eyebrow a {
     font-size: 11px;
   }
-  .hero .status-dot {
-    flex-shrink: 0;
+  .hero-category {
+    display: none;
   }
   .hero-grid {
     padding: 35px 0 38px;

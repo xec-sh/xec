@@ -50,6 +50,24 @@ Prism applies the saved `xec-theme` preference before the first paint. The serve
 
 ## Deploy
 
-GitHub Pages publishes the verified `website/build` directory to xec.sh after a change lands on `main`. Pull requests run the build and tests. To trigger the same deployment manually, run `pnpm docs:deploy`. [Pages workflow](../.github/workflows/deploy-website.yml)
+Pushes to `main` and pull requests build and test the site. Publishing the
+latest stable GitHub Release starts a separate [Pages workflow](../.github/workflows/deploy-website.yml)
+on `main`. By default it builds the tagged source.
+
+To retry a deployment or publish a documentation change, open **Actions** → **Deploy Website** → **Run workflow**. Select `main` and enter the latest
+published stable tag including the leading `v`.
+
+- Leave `include_docs` off to rebuild that release.
+- Enable `include_docs` to build the current `main` after its `test.yml`
+  push run succeeds. Both `apps/` and `packages/` must match the tag exactly.
+
+The **verify** job checks the public home page in Chrome with JavaScript
+disabled. It waits up to 12 minutes for the release number and its GitHub
+link, then checks them again on a second navigation. A successful package
+upload alone does not confirm that the new version is visible. If the old
+page persists, inspect the deployment and cache before retrying Pages.
+
+If `main` moved during verification, review the new commit and run again.
+Keep the package versions and published tag unchanged.
 
 [Project overview](../README.md) · [MIT license](../LICENSE)

@@ -24,7 +24,6 @@
     "docs:start": "xec run docs:start",
     "docs:build": "xec run docs:build",
     "docs:serve": "xec run docs:serve",
-    "docs:deploy": "gh workflow run deploy-website.yml",
     "typecheck": "xec run typecheck",
     "check:lockfile": "xec run check:lockfile",
     "check:ssh-security": "xec run check:ssh-security",
