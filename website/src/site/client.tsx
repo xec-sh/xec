@@ -1,14 +1,13 @@
 import '@omnitron-dev/prism/components/research/styles.css';
 import './site.css';
 
-import { DocSidebar } from '@omnitron-dev/prism/components/doc-layout';
-
 import { createRoot } from 'react-dom/client';
-import React, { useState, useEffect } from 'react';
-import { LumenShell, useLumen } from '@omnitron-dev/lumen-ui/runtime';
+import React, { useRef, useState, useEffect } from 'react';
 import { LumenSearchDialog } from '@omnitron-dev/lumen-ui/search';
+import { useLumen, LumenShell } from '@omnitron-dev/lumen-ui/runtime';
 import { DocSectionNav, MermaidDiagram } from '@omnitron-dev/lumen-ui';
 import { PrismProvider, usePrismContext } from '@omnitron-dev/prism/core';
+import { useDocSidebarScroll } from '@omnitron-dev/prism/components/doc-layout';
 
 import { xecTheme } from './theme.ts';
 import { LocaleSelector } from './locale-selector.tsx';
@@ -34,25 +33,41 @@ type ManualProps = { activeId: string; title: string; locale?: SiteLocale };
 
 function ManualIslands({ locale }: { locale: SiteLocale }) {
   const { registerIsland } = useLumen();
+  const index = useRef(document.getElementById('xec-manual'));
+  useDocSidebarScroll(index, {
+    title: index.current?.dataset.prismTitle,
+    firstItem: index.current?.dataset.prismFirst,
+    activeId: location.pathname,
+    enabled: !!index.current,
+  });
+
   useEffect(() => {
-    if (!document.querySelector('[data-component="ManualSidebar"], [data-component="MobileManual"]')) return;
+    if (!index.current) return undefined;
     let active = true;
-    loadSidebarEntries(locale)
-      .then((entries) => {
+    const mobile = window.matchMedia('(max-width: 900px)');
+    async function loadDrawer() {
+      if (!mobile.matches) return;
+      mobile.removeEventListener('change', loadDrawer);
+      try {
+        const entries = await loadSidebarEntries(locale);
         if (!active) return;
         const items = buildSidebar(entries, locale);
         if (!items.length) throw new Error('Empty documentation sidebar');
-        registerIsland('ManualSidebar', (props: ManualProps) => <DocSidebar {...props} items={items} />);
         registerIsland('MobileManual', (props: ManualProps & { label: string }) => (
           <MobileNavigation {...props} items={items} />
         ));
-      })
-      .catch((error) => {
+      } catch (error) {
         if (!active) return;
         console.warn('Keeping the server-rendered Xec manual', error);
         registerIsland('MobileManual', StaticManualStyles);
-      });
-    return () => { active = false; };
+      }
+    }
+    mobile.addEventListener('change', loadDrawer);
+    void loadDrawer();
+    return () => {
+      active = false;
+      mobile.removeEventListener('change', loadDrawer);
+    };
   }, [locale, registerIsland]);
   return null;
 }
@@ -69,7 +84,8 @@ function Content({ locale }: { locale: SiteLocale }) {
       const target = event.target as HTMLElement | null;
       if (
         ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') ||
-        (event.key === '/' && !target?.closest('[role="dialog"],[role="menu"],dialog,input,textarea,select,[contenteditable]'))
+        (event.key === '/' &&
+          !target?.closest('[role="dialog"],[role="menu"],dialog,input,textarea,select,[contenteditable]'))
       ) {
         event.preventDefault();
         setSearchOpen(true);

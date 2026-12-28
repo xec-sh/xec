@@ -185,6 +185,55 @@ test('published search URLs open the shared search with their query', async ({ p
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Search Xec documentation');
 });
 
+test('the desktop manual keeps its native links, keyboard focus and reading position', async ({ page }) => {
+  const chunks: string[] = [];
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('request', (request) => {
+    if (/\/assets\/en\.[^/]+\.js$/.test(request.url())) chunks.push(request.url());
+  });
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/assets/*.js', async (route) => {
+    await held;
+    await route.continue();
+  });
+  const rail = page.locator('.lumen-doc-sidebar');
+  const current = rail.locator('a[aria-current="page"]');
+  const previous = rail.locator('a[href="/docs/ops/deploy/"]');
+  const position = () => rail.evaluate((el) => el.scrollTop);
+  try {
+    await page.goto('/docs/ops/pipeline/', { waitUntil: 'commit' });
+    await expect(rail).toHaveAttribute('data-prism-sidebar-ready', /.+/);
+    await expect(current).toBeInViewport();
+    const original = await current.elementHandle();
+    await previous.evaluate((el) => el.focus({ preventScroll: true }));
+    const before = await position();
+    expect(before).toBeGreaterThan(0);
+    release();
+    await expect(page.getByRole('button', { name: 'Color theme: system' })).toBeEnabled();
+    await expect(rail).not.toHaveAttribute('data-prism-sidebar-ready');
+    expect(await original.evaluate((el) => el.isConnected)).toBe(true);
+    await expect(previous).toBeFocused();
+    expect(await position()).toEqual(before);
+    await previous.press('Enter');
+    await expect(page).toHaveURL(/\/docs\/ops\/deploy\/$/);
+    await expect(current).toHaveAttribute('href', '/docs/ops/deploy/');
+    await expect(current).toBeInViewport();
+    expect(await position()).toEqual(before);
+    await page.goBack();
+    await expect(current).toHaveAttribute('href', '/docs/ops/pipeline/');
+    expect(await position()).toEqual(before);
+    expect(chunks).toEqual([]);
+    expect(errors).toEqual([]);
+  } finally {
+    release();
+    await page.unrouteAll({ behavior: 'wait' });
+  }
+});
+
 for (const outcome of ['delayed', 'missing']) {
   test(`the header stays interactive with a ${outcome} manual chunk`, async ({ page }) => {
     const errors: string[] = [];
@@ -199,15 +248,13 @@ for (const outcome of ['delayed', 'missing']) {
       if (outcome === 'missing') await route.fulfill({ status: 404 });
       else await route.continue();
     });
-    const install = page.locator('[data-component="ManualSidebar"] a[href="/docs/introduction/installation/"]');
+    const install = page.locator('#xec-manual a[href="/docs/introduction/installation/"]');
     const browse = page.locator('[data-component="MobileManual"] button');
     const search = page.getByRole('searchbox', { name: 'Search query' });
     try {
-      await Promise.all([
-        page.waitForRequest(chunk),
-        page.goto('/docs/introduction/', { waitUntil: 'domcontentloaded' }),
-      ]);
+      await page.goto('/docs/introduction/', { waitUntil: 'domcontentloaded' });
       await expect(install).toBeVisible();
+      await Promise.all([page.waitForRequest(chunk), page.setViewportSize({ width: 390, height: 844 })]);
       await expect(browse).toBeDisabled();
       await page.getByRole('button', { name: 'Color theme: system' }).click();
       await page.getByRole('menuitemradio', { name: 'Dark', exact: true }).click();
@@ -221,8 +268,8 @@ for (const outcome of ['delayed', 'missing']) {
     await expect(search).toBeFocused();
     await search.press('Escape');
     await expect(page.getByRole('button', { name: 'Color theme: dark' })).toBeVisible();
+    if (outcome === 'delayed') await page.setViewportSize({ width: 1440, height: 1000 });
     await expect(install).toBeVisible();
-    if (outcome === 'missing') await page.setViewportSize({ width: 390, height: 844 });
     await install.click();
     await expect(page).toHaveURL(/\/docs\/introduction\/installation\/$/);
     expect(errors).toEqual([]);
@@ -372,7 +419,7 @@ test('visual evidence covers coherent light/dark themes, mobile and file-tree do
   await page.goto('/docs/configuration/overview#file-structure');
   await expect(page.locator('.lumen-file-tree')).toBeVisible();
   await expect(page.locator('#xec-manual-items')).toHaveCount(0);
-  await expect(page.locator('[data-component="ManualSidebar"] a[href="/docs/configuration/overview/"]')).toBeVisible();
+  await expect(page.locator('#xec-manual a[href="/docs/configuration/overview/"]')).toBeVisible();
   await page.screenshot({ path: info.outputPath('documentation-tree.png') });
   await page.goto('/docs/ops/pipeline');
   const sectionNav = page.getByRole('navigation', { name: 'Table of contents', exact: true });

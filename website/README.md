@@ -47,7 +47,7 @@ Xec runs the production build and its route checks. Lumen compiles Markdown, hig
 | [Xec project tasks](../.xec/config.yaml) | The `docs:build` task compiles the site and checks its routes |
 | `tests/` | Browser acceptance checks (including `locale-quality.spec.ts` across all 16 locales) |
 
-The homepage lets readers select and copy real source examples. Static HTML serves each page. Lumen islands enable search, navigation and interactive examples.
+The homepage lets readers select and copy real source examples. Static HTML serves each page. The desktop manual uses native links and disclosure controls. Prism restores its reading position before paint, and the links keep keyboard focus as the page becomes interactive. Only the mobile drawer loads the active language’s sidebar chunk. If that chunk fails, the static manual stays available on narrow screens. Lumen islands enable search, mobile navigation and interactive examples.
 
 Prism applies the saved `xec-theme` preference before the first paint. The server and client use the same provider and palettes. Site CSS maps Xec’s layout tokens to the provider’s variables.
 

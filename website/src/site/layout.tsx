@@ -4,9 +4,9 @@ import React from 'react';
 import { Link, Button } from '@omnitron-dev/prism/ui';
 import { PortalIslandHost } from '@omnitron-dev/lumen-ui/runtime';
 import { staticPageLinkProps } from '@omnitron-dev/lumen-ui/layout';
-import { DocSidebar } from '@omnitron-dev/prism/components/doc-layout';
 import { PrismProvider, PrismThemeScript } from '@omnitron-dev/prism/core';
 import { DocLayout, LumenFooter, DocPagination, DocSectionNav } from '@omnitron-dev/lumen-ui';
+import { type DocSidebarItem, useDocSidebarPrepaint } from '@omnitron-dev/prism/components/doc-layout';
 
 import { Home } from './home.tsx';
 import { xecTheme } from './theme.ts';
@@ -32,6 +32,50 @@ import {
   DOCUMENT_STRINGS,
   SUPPORTED_LOCALES,
 } from './i18n.ts';
+
+// Keep the desktop tree outside React portals. Its links and disclosures remain
+// the same DOM nodes, including any that the reader used while the client loaded.
+function ManualIndex({
+  items,
+  activeId,
+  title,
+  locale,
+}: {
+  items: DocSidebarItem[];
+  activeId: string;
+  title: string;
+  locale: SiteLocale;
+}) {
+  const prepaint = useDocSidebarPrepaint({ title, firstItem: items[0]?.id });
+  function rows(entries: DocSidebarItem[]): React.ReactNode {
+    return entries.map(({ id, label, children, href }) => {
+      if (children && !href) {
+        return (
+          <details key={id} open>
+            <summary>{label}</summary>
+            {rows(children)}
+          </details>
+        );
+      }
+      if (!href || children) throw new Error('Expected a manual grouping or a page link: ' + label);
+      const link = staticPageLinkProps(href, activeId === id ? 'page' : undefined, {
+        trailingSlash: 'ignore',
+        fallback: 'label',
+      });
+      return (
+        <a {...link} key={id}>
+          {label}
+        </a>
+      );
+    });
+  }
+  return (
+    <nav {...prepaint} id="xec-manual" aria-label={SITE_STRINGS[locale].docSectionsAria}>
+      <strong>{title}</strong>
+      {rows(items)}
+    </nav>
+  );
+}
 
 export function SiteLayout({ children, document: doc, documents, config }: LumenPageLayoutProps) {
   if (!doc.routePath) throw new Error(`Page document has no public route: ${doc.id}`);
@@ -201,20 +245,7 @@ export function SiteLayout({ children, document: doc, documents, config }: Lumen
               </div>
             )}
             <DocLayout
-              sidebar={
-                !page && (
-                  <nav aria-label={strings.docSectionsAria}>
-                    <PortalIslandHost
-                      islandId="documentation-navigation"
-                      component="ManualSidebar"
-                      hydrate="load"
-                      props={sidebarProps}
-                    >
-                      <DocSidebar {...sidebarProps} items={manual} />
-                    </PortalIslandHost>
-                  </nav>
-                )
-              }
+              sidebar={!page && <ManualIndex {...sidebarProps} items={manual} />}
               sectionNav={
                 headings.length > 0 && (
                   <>
