@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Match the page background to the selected theme while documentation loads and keep the header from flashing on its own.
 - Keep the documentation sidebar in place as the client loads, restore its reading position and load the drawer data only on narrow screens.
 - Build xec.sh with Lumen and Prism 0.4.42. Keep the table of contents from reflowing as the active section changes.
 - Share the sidebar data across layouts, extract reusable styles and keep mobile document navigation available without JavaScript.

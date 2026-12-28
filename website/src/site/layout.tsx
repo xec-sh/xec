@@ -139,6 +139,8 @@ export function SiteLayout({ children, document: doc, documents, config }: Lumen
         <link key={loc} rel="alternate" hrefLang={LOCALE_INFO[loc].hrefLang} href={alternateUrl(hrefs[loc])} />
       ))}
       <link rel="alternate" hrefLang="x-default" href={alternateUrl(hrefs.en)} />
+      {/* Wait for the sidebar and the start of the article, never its full contents or scripts. */}
+      {!home && <link rel="expect" href="#xec-main-start" blocking="render" />}
       <PrismThemeScript modeStorageKey="xec-theme" />
       <div className="xec-site" data-locale={locale}>
         <a className="skip-link" href="#main-content">
@@ -271,6 +273,7 @@ export function SiteLayout({ children, document: doc, documents, config }: Lumen
               }
             >
               <div id="main-content" tabIndex={-1}>
+                <span id="xec-main-start" hidden />
                 {children}
               </div>
               {index >= 0 && (

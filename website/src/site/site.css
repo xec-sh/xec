@@ -20,10 +20,16 @@
 * {
   box-sizing: border-box;
 }
+/* Lumen's outer shell fills the viewport before the article reaches the
+   browser. Use the same Prism canvas as the header during that first paint. */
+:root,
+body,
+body > .lumen-shell {
+  background-color: var(--xec-bg);
+  color: var(--xec-text);
+}
 body {
   margin: 0;
-  background: var(--xec-bg);
-  color: var(--xec-text);
 }
 a {
   color: inherit;

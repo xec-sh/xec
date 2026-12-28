@@ -101,6 +101,41 @@ test('returning focus to the mobile header keeps the article in place', async ({
   expect(await page.evaluate(() => window.scrollY)).toBe(y);
 });
 
+for (const theme of ['light', 'dark', 'no-js'] as const) {
+  test.describe(`streamed document in ${theme} mode`, () => {
+    test.use({ javaScriptEnabled: theme !== 'no-js', colorScheme: theme === 'dark' ? 'dark' : 'light' });
+
+    test('the shell matches the canvas even when only the header has arrived', async ({ page }) => {
+      const path = '/docs/introduction/installation/';
+      await page.route(
+        path,
+        async (route) => {
+          const response = await route.fetch();
+          const html = await response.text();
+          const boundary = html.indexOf('</header>');
+          expect(boundary).toBeGreaterThan(0);
+          await route.fulfill({ response, body: html.slice(0, boundary + '</header>'.length) });
+        },
+        { times: 1 }
+      );
+      await page.goto(path);
+      await expect(page.locator('.site-header')).toBeVisible();
+      await expect(page.locator('#main-content')).toHaveCount(0);
+      const color = theme === 'dark' ? 'rgb(16, 17, 22)' : 'rgb(250, 250, 247)';
+      for (const selector of ['html', 'body', 'body > .lumen-shell', '.xec-site']) {
+        await expect(page.locator(selector)).toHaveCSS('background-color', color);
+      }
+      await expect(page.locator('head link[rel="expect"][blocking="render"]')).toHaveAttribute(
+        'href',
+        '#xec-main-start'
+      );
+      await page.reload();
+      await expect(page.locator('#main-content > #xec-main-start')).toHaveCount(1);
+      await expect(page.locator('.lumen-doc h1')).toBeVisible();
+    });
+  });
+}
+
 test('theme is persistent and system mode follows the OS', async ({ page }) => {
   const icon = (scheme: string) => page.locator(`[data-theme-icon="${scheme}"]`);
   await page.emulateMedia({ colorScheme: 'light' });
