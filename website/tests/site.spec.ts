@@ -290,6 +290,7 @@ test('the desktop manual keeps its native links, keyboard focus and reading posi
     await page.goto('/docs/ops/pipeline/', { waitUntil: 'commit' });
     await expect(rail).toHaveAttribute('data-prism-sidebar-ready', /.+/);
     await expect(current).toBeInViewport();
+    await expect(current).toHaveAttribute('href', '/docs/ops/pipeline/');
     const original = await current.elementHandle();
     await previous.evaluate((el) => el.focus({ preventScroll: true }));
     const before = await position();

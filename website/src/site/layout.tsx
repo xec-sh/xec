@@ -60,7 +60,7 @@ function ManualIndex({
       if (!href || children) throw new Error('Expected a manual grouping or a page link: ' + label);
       const link = staticPageLinkProps(href, activeId === id ? 'page' : undefined, {
         trailingSlash: 'ignore',
-        fallback: 'label',
+        fallback: 'link',
       });
       return (
         <a {...link} key={id}>
