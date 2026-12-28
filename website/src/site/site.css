@@ -739,6 +739,11 @@ summary {
   overflow: auto;
   padding: 30px 20px;
 }
+/* Keep the outline's line breaks when ScrollSpy activates. The accent
+   color and the existing inline border identify the current section. */
+.xec-site .lumen-doc-toc nav a[aria-current='location'] {
+  font-weight: 400;
+}
 .page-tools {
   border-top: 1px solid var(--xec-border);
   margin-top: 25px;

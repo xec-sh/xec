@@ -185,6 +185,88 @@ test('published search URLs open the shared search with their query', async ({ p
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Search Xec documentation');
 });
 
+for (const prefix of ['', '/ru']) {
+  test(`native document fonts stay stable during delayed startup and section changes (${prefix || 'en'})`, async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'Platform font inspection uses Chromium DevTools.');
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('DOM.enable');
+    await cdp.send('CSS.enable');
+    const selectors = [
+      '.brand',
+      '.main-navigation a',
+      '.search-trigger-label',
+      '#xec-manual a[aria-current]',
+      '.lumen-doc h1',
+      '.lumen-doc h2',
+      '.lumen-doc p',
+      '.lumen-doc p code',
+      '.lumen-doc-toc nav a',
+    ];
+    const typography = async () => {
+      const metrics = await page.evaluate(async (targets) => {
+        await document.fonts.ready;
+        await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+        return targets.map((selector) => {
+          const node = document.querySelector(selector)!;
+          const style = getComputedStyle(node);
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          return {
+            selector,
+            family: style.fontFamily,
+            weight: style.fontWeight,
+            size: style.fontSize,
+            lineHeight: style.lineHeight,
+            textWidth: range.getBoundingClientRect().width,
+            height: node.getBoundingClientRect().height,
+          };
+        });
+      }, selectors);
+      // A CSS stack can be unchanged while the selected face switches underneath it.
+      const { root } = await cdp.send('DOM.getDocument');
+      return Promise.all(
+        metrics.map(async (metric) => {
+          const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: metric.selector });
+          const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId });
+          expect(fonts.length, metric.selector).toBeGreaterThan(0);
+          return { ...metric, faces: fonts.map((face) => face.postScriptName).sort() };
+        })
+      );
+    };
+    let release!: () => void;
+    const hold = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route('**/assets/*.js', async (route) => {
+      await hold;
+      await route.continue();
+    });
+    try {
+      await page.goto(`${prefix}/docs/ops/pipeline/`, { waitUntil: 'commit' });
+      const outline = page.locator('.lumen-doc-toc nav');
+      const first = outline.locator('a').first();
+      await expect(first).toBeVisible();
+      await expect(page.locator('.header-actions button').first()).toBeDisabled();
+      const before = await typography();
+      release();
+      await expect(first).toHaveAttribute('aria-current', 'location');
+      await expect(page.locator('.header-actions button').first()).toBeEnabled();
+      expect(await typography()).toEqual(before);
+      const second = outline.locator('a').nth(1);
+      await second.click();
+      await expect(second).toHaveAttribute('aria-current', 'location');
+      expect(await typography()).toEqual(before);
+    } finally {
+      release();
+      await page.unrouteAll({ behavior: 'wait' });
+      await cdp.detach();
+    }
+  });
+}
+
 test('the desktop manual keeps its native links, keyboard focus and reading position', async ({ page }) => {
   const chunks: string[] = [];
   const errors: string[] = [];

@@ -3,7 +3,8 @@
 ## Unreleased
 
 - Keep the documentation sidebar in place as the client loads, restore its reading position and load the drawer data only on narrow screens.
-- Build xec.sh with Lumen and Prism 0.4.37. Share the sidebar data across layouts, extract reusable styles and keep mobile document navigation available without JavaScript.
+- Build xec.sh with Lumen and Prism 0.4.42. Keep the table of contents from reflowing as the active section changes.
+- Share the sidebar data across layouts, extract reusable styles and keep mobile document navigation available without JavaScript.
 - Show how to install Xec 0.13.7 from the public Omnitron registry with npm and pnpm 12. Keep publisher credentials separate from package downloads.
 - Improve keyboard navigation and clipboard feedback in the execution explorer.
 - Keep the reviewed picomatch 4.0.7 parser fix in project tooling and the bundled compiler.
