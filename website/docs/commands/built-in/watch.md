@@ -61,6 +61,9 @@ xec watch local --interactive
 file types. Brace expansion and recursive path globs are not a supported matcher
 contract.
 
+In the current source, all punctuation other than `*` and `?` in a file pattern
+matches literally. For instance, `*.ts` matches `report.ts` and skips `reports`.
+
 A local positional path such as `src/**/*.ts` selects the `src` watch root and
 matches its final basename segment recursively. Prefer an explicit root and
 `--pattern '*.ts'`; this also makes the scanned scope clear.
@@ -162,7 +165,10 @@ commands:
 The shared watcher is available from `@xec-sh/loader/watch`. Its defaults differ
 from the CLI: a `200` ms debounce, script extensions only and exclusions for
 `node_modules`, `.git`, `dist`, `coverage` and `.turbo`. Set `extensions: []` to
-observe every file type. `ignore` contains literal path fragments.
+observe every file type. `ignore` contains literal path fragments. In the current
+source, both native and polling watchers match them relative to each selected
+root. For example, watching `dist/src` explicitly includes `dist/src/index.ts`
+and still excludes `dist/src/dist/generated.ts` with the default filters.
 
 ```typescript
 import { FileWatcher } from '@xec-sh/loader/watch';

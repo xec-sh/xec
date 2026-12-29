@@ -31,7 +31,7 @@ export interface WatchOptions {
   debounce?: number;
   /** File extensions to watch; an empty array watches all files (default: ['.ts', '.js', '.mjs', '.cjs', '.tsx', '.jsx']) */
   extensions?: string[];
-  /** Path fragments to ignore (default: ['node_modules', '.git', 'dist', 'coverage', '.turbo']) */
+  /** Fragments of paths relative to each root (default: ['node_modules', '.git', 'dist', 'coverage', '.turbo']) */
   ignore?: string[];
   /** Watch subdirectories recursively (default: true) */
   recursive?: boolean;
@@ -85,7 +85,7 @@ type WatchEventMap = {
 export class FileWatcher extends EventEmitter<WatchEventMap> {
   private watchers: fs.FSWatcher[] = [];
   private pollTimer: NodeJS.Timeout | null = null;
-  private pollState = new Map<string, string>();
+  private pollState = new Map<string, { root: string; identity: string }>();
   private debounceTimers = new Map<string, NodeJS.Timeout>();
   private readonly options: Required<WatchOptions>;
   private closed = false;
@@ -156,25 +156,25 @@ export class FileWatcher extends EventEmitter<WatchEventMap> {
    * cannot turn an unreadable tree into false unlink events. */
   private startPolling(roots: string[]): void {
     const sweep = (emit: boolean): void => {
-      const next = new Map<string, string>();
-      const walk = (dir: string, root: boolean): void => {
+      const next = new Map<string, { root: string; identity: string }>();
+      const walk = (dir: string, root: string): void => {
         let entries: fs.Dirent[];
         try {
           entries = fs.readdirSync(dir, { withFileTypes: true });
         } catch (error) {
           // A child removed during this sweep is a real change. The configured
           // root itself disappearing, or a permission/I/O error, ends the watch.
-          if (!root && ['ENOENT', 'ENOTDIR'].includes((error as NodeJS.ErrnoException).code ?? '')) return;
+          if (dir !== root && ['ENOENT', 'ENOTDIR'].includes((error as NodeJS.ErrnoException).code ?? '')) return;
           throw error;
         }
         for (const entry of entries) {
           const full = path.join(dir, entry.name);
-          if (this.options.ignore.some(pattern => full.includes(pattern))) continue;
+          if (this.ignored(path.relative(root, full))) continue;
           if (entry.isDirectory()) {
-            if (this.options.recursive) walk(full, false);
+            if (this.options.recursive) walk(full, root);
             continue;
           }
-          if (!entry.isFile()) continue;
+          if (!entry.isFile() || next.has(full)) continue;
           if (this.options.extensions.length && !this.options.extensions.includes(path.extname(entry.name))) continue;
           let stat: fs.Stats;
           try { stat = fs.statSync(full); }
@@ -183,23 +183,21 @@ export class FileWatcher extends EventEmitter<WatchEventMap> {
             throw error;
           }
           // An editor may atomically replace a file while preserving mtime.
-          next.set(full, `${stat.dev}:${stat.ino}:${stat.size}:${stat.mtimeMs}:${stat.ctimeMs}`);
+          next.set(full, { root, identity: `${stat.dev}:${stat.ino}:${stat.size}:${stat.mtimeMs}:${stat.ctimeMs}` });
         }
       };
-      for (const root of roots) walk(root, true);
+      for (const root of roots) walk(root, root);
       const previous = this.pollState;
       this.pollState = next;
       if (!emit) return;
-      const notify = (file: string, type: 'rename' | 'change') => {
-        const root = roots.find(candidate => file.startsWith(candidate.endsWith(path.sep) ? candidate : candidate + path.sep))!;
-        this.handleChange(root, path.relative(root, file), type);
-      };
-      for (const [file, identity] of next) {
+      // An explicit nested root can admit a file excluded by a broader root.
+      // Preserve the admitting root for unlink events as well as additions.
+      for (const [file, { root, identity }] of next) {
         const prior = previous.get(file);
-        if (prior !== identity) notify(file, prior === undefined ? 'rename' : 'change');
+        if (prior?.identity !== identity) this.handleChange(root, path.relative(root, file), prior ? 'change' : 'rename');
       }
-      for (const file of previous.keys()) {
-        if (!next.has(file)) notify(file, 'rename');
+      for (const [file, { root }] of previous) {
+        if (!next.has(file)) this.handleChange(root, path.relative(root, file), 'rename');
       }
     };
 
@@ -240,6 +238,10 @@ export class FileWatcher extends EventEmitter<WatchEventMap> {
     this.removeAllListeners();
   }
 
+  private ignored(filename: string): boolean {
+    return this.options.ignore.some(pattern => filename.includes(pattern));
+  }
+
   private handleChange(baseDir: string, filename: string, eventType: 'rename' | 'change'): void {
     if (this.closed) return;
     const absolutePath = path.join(baseDir, filename);
@@ -248,10 +250,7 @@ export class FileWatcher extends EventEmitter<WatchEventMap> {
     // Filter by extension; an empty list means "watch all files"
     if (this.options.extensions.length > 0 && !this.options.extensions.includes(ext)) return;
 
-    // Filter by ignore patterns
-    for (const pattern of this.options.ignore) {
-      if (filename.includes(pattern) || filename.startsWith(pattern)) return;
-    }
+    if (this.ignored(filename)) return;
 
     // Debounce: coalesce rapid changes to the same file
     const existing = this.debounceTimers.get(absolutePath);

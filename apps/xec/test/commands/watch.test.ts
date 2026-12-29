@@ -912,6 +912,17 @@ describe('Watch Command', () => {
   });
 
   describe('Option Validation', () => {
+    it.each([
+      ['*.ts', 'reports', true],
+      ['*.ts', 'report.ts', false],
+      ['config?.json', 'config1_json', true],
+      ['config?.json', 'config2.json', false],
+      ['file[1]+.ts', 'file[1]+.ts', false],
+      ['draft(.ts', 'draft(.ts', false],
+    ] as const)('matches only wildcard syntax in %s against %s', (pattern, filename, ignored) => {
+      expect(command['shouldIgnoreFile'](filename, { pattern: [pattern] })).toBe(ignored);
+    });
+
     it('should validate pattern array in shouldIgnoreFile', () => {
       // Test that shouldIgnoreFile handles pattern array correctly
       const testFile = 'test.js';

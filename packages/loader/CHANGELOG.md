@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+- Apply polling exclusions to paths below each selected root, matching native watches. An explicit nested root keeps reporting changes even when an ancestor matches an exclusion.
+
 ## [0.13.0] - 2026-11-15
 
 - Use one owned `ModuleGraph` for local JS/TS and remote ESM. Verify the complete literal dependency graph before native evaluation; preserve cycles, live bindings, top-level await, deferred imports and module identity. Remove regex import rewriting.

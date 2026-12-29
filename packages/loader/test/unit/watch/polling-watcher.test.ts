@@ -86,6 +86,31 @@ describe('FileWatcher polling', () => {
     }
   }, 20_000);
 
+  it.each([false, true])('filters below each explicit root even when a parent is ignored (overlap: %s)', async overlap => {
+    const root = path.join(dir, 'dist', 'source');
+    const ignored = path.join(root, 'dist');
+    await fs.mkdir(ignored, { recursive: true });
+    const watcher = new FileWatcher(overlap ? [dir, root] : root, { poll: true, pollInterval: 50, debounce: 5 });
+    const changes: string[] = [];
+    watcher.on('change', event => changes.push(event.type + ':' + event.relativePath));
+    vi.useFakeTimers();
+    try {
+      watcher.start();
+      const file = path.join(root, 'index.ts');
+      await fs.writeFile(file, 'first');
+      await fs.writeFile(path.join(ignored, 'generated.ts'), 'ignored');
+      await vi.advanceTimersByTimeAsync(60);
+      await fs.writeFile(file, 'changed');
+      await vi.advanceTimersByTimeAsync(60);
+      await fs.unlink(file);
+      await vi.advanceTimersByTimeAsync(60);
+      expect(changes).toEqual(['add:index.ts', 'change:index.ts', 'unlink:index.ts']);
+    } finally {
+      watcher.close();
+      vi.useRealTimers();
+    }
+  });
+
   it('honours the ignore list', async () => {
     await fs.mkdir(path.join(dir, 'node_modules'));
 

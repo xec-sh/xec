@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Treat punctuation literally in watch file patterns. Only `*` and `?` match arbitrary characters.
+
 ## [0.13.9] - 2026-12-26
 
 - Project commands can now declare a workspace release using `@xec-sh/cli/release`. Preparation, atomic refs, CI checks, publication, anonymous verification and GitHub recovery use one release policy.

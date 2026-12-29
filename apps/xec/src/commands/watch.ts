@@ -534,11 +534,12 @@ export class WatchCommand extends ConfigAwareCommand {
     if (options.pattern && options.pattern.length > 0) {
       const basename = path.basename(filePath);
       const matches = options.pattern.some(pattern => {
-        // Simple glob matching
+        // Only * and ? are wildcards. Treat punctuation in filenames literally.
         const regex = pattern
+          .replace(/[.+^$(){}|[\]\\]/g, '\\$&')
           .replace(/\*/g, '.*')
           .replace(/\?/g, '.');
-        return new RegExp(`^${regex}$`).test(basename);
+        return new RegExp(`^${regex}$`, 'su').test(basename);
       });
 
       if (!matches) {
