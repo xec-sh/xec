@@ -316,6 +316,42 @@ describe('pipeline execution lifecycle', () => {
     expect(execute).toHaveBeenCalledOnce();
   });
 
+  it.each(['before', 'start', 'resolve', 'reject', 'delay'])(
+    'honours a command-local abort at %s without cancelling independent work', async phase => {
+      const controller = new AbortController();
+      if (phase === 'before') controller.abort();
+      const execute = vi.fn(async () => {
+        if (phase === 'delay') {
+          void setImmediate().then(() => controller.abort());
+          throw new Error('retryable');
+        }
+        controller.abort();
+        if (phase === 'reject') throw new Error('interrupted');
+        return { exitCode: 0, stdout: '', stderr: '' };
+      });
+      const other = vi.fn(async () => {});
+      const dependent = vi.fn(async () => {});
+      const result = await Pipeline.create('command-signal')
+        .step('run', {
+          run: { command: 'embedded', signal: controller.signal },
+          continueOnError: true, retry: { maxAttempts: 2, delay: phase === 'delay' ? 200 : 0 },
+        })
+        .step('after', { dependsOn: ['run'], run: dependent })
+        .step('other', { run: other })
+        .run({}, {
+          execute,
+          onEvent: event => {
+            if (phase === 'start' && event.type === 'step-start' && event.step === 'run') controller.abort();
+          },
+        });
+      expect(result.status).toBe('failed');
+      expect(result.steps[0]).toMatchObject({ success: false, cancelled: true, attempts: 1 });
+      expect(execute).toHaveBeenCalledTimes(phase === 'before' || phase === 'start' ? 0 : 1);
+      expect(dependent).not.toHaveBeenCalled();
+      expect(other).toHaveBeenCalledOnce();
+    }
+  );
+
   it('allows a host to provide its existing execution engine', async () => {
     const result = await Pipeline.create('embedded').step('inspect', { run: 'inspect' }).run({}, {
       execute: async command => {

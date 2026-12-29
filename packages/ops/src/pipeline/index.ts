@@ -242,12 +242,15 @@ export class Pipeline {
 
   private async runStep(
     name: string, config: StepConfig, ctx: PipelineContext, commandEnv: Record<string, string>,
-    signal: AbortSignal, outputLimit: number,
+    runSignal: AbortSignal, outputLimit: number,
     execute: (command: Command) => Promise<PipelineCommandResult>,
     emit: (event: PipelineEvent) => Promise<void>,
   ): Promise<StepResult> {
     const started = Date.now();
     const maxAttempts = config.retry?.maxAttempts ?? 1;
+    // A command can be cancelled independently, including while waiting to retry.
+    const local = typeof config.run === 'object' ? config.run.signal : undefined;
+    const signal = local ? AbortSignal.any([runSignal, local]) : runSignal;
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       const stdout = new OutputTail(outputLimit);
       const stderr = new OutputTail(outputLimit);
@@ -267,7 +270,6 @@ export class Pipeline {
           functionSignal.throwIfAborted();
         } else {
           const command: Command = typeof config.run === 'string' ? { command: config.run, shell: true } : config.run;
-          const commandSignal = command.signal ? AbortSignal.any([signal, command.signal]) : signal;
           const drains: Promise<void>[] = [];
           const streams = (['stdout', 'stderr'] as const).map(stream => {
             const tail = stream === 'stdout' ? stdout : stderr;
@@ -290,7 +292,7 @@ export class Pipeline {
           try {
             answer = await execute({ ...command, shell: command.shell ?? false, env: command.envMode === 'replace' ? { ...command.env } : { ...commandEnv, ...command.env },
               cwd: command.cwd ?? config.workingDirectory, timeout: command.timeout ?? config.timeout ?? 600_000,
-              signal: commandSignal, stdout: streams[0]!, stderr: streams[1]!, throwOnNonZeroExit: false, nothrow: true });
+              signal, stdout: streams[0]!, stderr: streams[1]!, throwOnNonZeroExit: false, nothrow: true });
           } finally {
             for (const stream of streams) if (!stream.writableEnded && !stream.destroyed) stream.end();
             streamResults = await drained;

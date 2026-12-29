@@ -211,7 +211,9 @@ must remain data. `execute` can supply the host's existing Xec engine.
 When a host returns a full Core result, the current source checks `ok`,
 `signal` and `aborted` as well as the exit code. A termination signal is
 retained on the step. A command that reports cancellation does not retry
-or continue as a successful step.
+or continue as a successful step. A `Command` object's own `signal` applies
+before dispatch, during execution and throughout retry delays. Aborting that
+signal cancels the step and leaves independent steps eligible to run.
 
 Cancellation stops admission of further steps and waits for active executors.
 Function steps must cooperate with `ctx.signal`; a JavaScript function cannot

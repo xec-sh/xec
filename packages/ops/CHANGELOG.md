@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Check executor failure, termination and cancellation alongside the exit code. A cancelled command cannot retry or continue as a success.
-
+- Honor a command's own abort signal during admission, execution and retry delays. Independent steps can still run.
 - Honor cancellation from the pipeline context and run options, including cancellation during a start observer. Completion observers receive a snapshot so their edits cannot change results or unblock dependent steps.
 - Validate retry limits before the first action, cap delays after jitter and clear pending timeout timers when a callback settles or throws.
 
