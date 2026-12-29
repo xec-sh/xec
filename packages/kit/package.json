@@ -25,7 +25,6 @@
   "homepage": "https://github.com/xec-sh/xec/tree/main/packages/kit#readme",
   "files": [
     "dist",
-    "!dist/**/*.map",
     "src",
     "LICENSE",
     "NOTICE"

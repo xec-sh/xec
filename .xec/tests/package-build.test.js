@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { releaseCommand, acquireReleaseLock } from '@xec-sh/ops/release';
 import { rm, mkdir, access, mkdtemp, readdir, symlink, copyFile, readFile, writeFile } from 'node:fs/promises';
 
+import { checkPackedMaps } from '../lib/packaged-maps.ts';
 import { resolveTypeScriptCompiler } from '../lib/typescript-compiler.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -204,4 +205,38 @@ test('native compiler cache requires identical launcher, binary and standard lib
     assert.throws(() => resolveTypeScriptCompiler(local, cache), /differs/);
     await writeFile(file, previous);
   }
+});
+
+test('release checks the packed JS and declaration maps without consulting local source files', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'xec-packed-maps-'));
+  directories.push(directory);
+  const dir = join(directory, 'package/dist');
+  await mkdir(dir, { recursive: true });
+  await mkdir(join(directory, 'package/src'));
+  await writeFile(join(directory, 'package/src/index.ts'), 'export const answer = 42;');
+  const map = JSON.stringify({ version: 3, mappings: 'AAAA', sources: ['../src/index.ts'] });
+  const files = new Set(['src/index.ts']);
+  for (const file of ['index.js', 'index.d.ts']) {
+    await writeFile(join(dir, file), '//# sourceMappingURL=' + file + '.map\n');
+    await writeFile(join(dir, file + '.map'), map);
+    files.add('dist/' + file);
+    files.add('dist/' + file + '.map');
+  }
+  const verify = async () => {
+    const members = [...files].map((file) => 'package/' + file);
+    await releaseCommand(directory, 'tar', ['-czf', 'test.tgz', ...members]);
+    await checkPackedMaps(join(directory, 'test.tgz'), files, releaseCommand);
+  };
+  await verify();
+  files.delete('src/index.ts');
+  await assert.rejects(verify(), /missing packed source/);
+  files.add('src/index.ts');
+  files.delete('dist/index.js.map');
+  await assert.rejects(verify(), /incorrect adjacent source map/);
+  files.add('dist/index.js.map');
+  await writeFile(join(dir, 'index.d.ts.map'), JSON.stringify({ version: 3, mappings: '', sources: ['../missing.ts'] }));
+  await assert.rejects(verify(), /missing packed source/);
+  await writeFile(join(dir, 'index.d.ts.map'), map);
+  await writeFile(join(dir, 'index.d.ts'), 'export declare const answer: 42;');
+  await assert.rejects(verify(), /unreferenced map/);
 });

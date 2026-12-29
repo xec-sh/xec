@@ -14,6 +14,7 @@
   "files": [
     "bin",
     "dist",
+    "src/**/*.ts",
     "globals.d.ts"
   ],
   "exports": {

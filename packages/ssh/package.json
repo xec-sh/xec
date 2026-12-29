@@ -21,7 +21,8 @@
     "NODE-SSH-LICENSE",
     "SSH-TYPES-LICENSE",
     "PROVENANCE.json",
-    "!dist/**/*.map"
+    "src/**/*.ts",
+    "src/**/*.js"
   ],
   "scripts": {
     "build": "pnpm --dir ../.. run package:build packages/ssh",

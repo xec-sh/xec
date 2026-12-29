@@ -93,6 +93,7 @@ test('published release API propagates archive rejection through the actual proj
   await mkdir(join(fixture, 'packages/ssh'), { recursive: true });
   await mkdir(join(fixture, '.xec/lib'), { recursive: true });
   await copyFile(join(root, '.xec/commands/release.ts'), join(fixture, '.xec/commands/release.ts'));
+  await copyFile(join(root, '.xec/lib/packaged-maps.ts'), join(fixture, '.xec/lib/packaged-maps.ts'));
   await copyFile(join(root, '.xec/lib/linux-fs-archive.ts'), join(fixture, '.xec/lib/linux-fs-archive.ts'));
   await writeFile(join(fixture, '.xec/config.yaml'), "version: '1.0'\ntasks: {}\n");
   await writeFile(join(fixture, '.gitignore'), 'node_modules/\n.release-artifacts/\n.xec/cache/\n.xec/.tmp/\n');
@@ -109,13 +110,18 @@ test('published release API propagates archive rejection through the actual proj
   }
   await writeFile(join(fixture, 'pnpm-workspace.yaml'), "packages:\n  - packages/*\n");
   await writeFile(join(fixture, 'packages/core/package.json'), JSON.stringify({
-    name: '@xec-sh/core', version, type: 'module', main: 'dist/index.js', files: ['dist'],
+    name: '@xec-sh/core', version, type: 'module', main: 'dist/index.js', files: ['dist', 'src'],
     scripts: { build: 'node build.js' },
   }));
   await writeFile(join(fixture, 'packages/core/build.js'),
-    "import { mkdir, writeFile } from 'node:fs/promises'; await mkdir('dist'); await writeFile('dist/index.js', 'export const fixture = true;');");
+    `import { mkdir, writeFile } from 'node:fs/promises';
+     await mkdir('dist');
+     await writeFile('dist/index.js', 'export const fixture = true;\\n//# sourceMappingURL=index.js.map');
+     await writeFile('dist/index.js.map', JSON.stringify({ version: 3, mappings: 'AAAA', sources: ['../src/index.ts'] }));
+     await mkdir('src');
+     await writeFile('src/index.ts', 'export const fixture = true;');`);
   await writeFile(join(fixture, 'packages/ssh/package.json'), JSON.stringify({
-    name: '@xec-sh/ssh', version, type: 'module', main: 'dist/index.js', files: ['dist'],
+    name: '@xec-sh/ssh', version, type: 'module', main: 'dist/index.js', files: ['dist', 'src'],
     scripts: { build: 'node build.js' },
   }));
   await copyFile(join(fixture, 'packages/core/build.js'), join(fixture, 'packages/ssh/build.js'));

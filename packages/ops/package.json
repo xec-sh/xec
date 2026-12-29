@@ -74,7 +74,8 @@
   },
   "files": [
     "dist",
-    "!dist/**/*.map"
+    "src/**/*.ts",
+    "src/**/*.js"
   ],
   "scripts": {
     "build": "pnpm --dir ../.. run package:build packages/ops",

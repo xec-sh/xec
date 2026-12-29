@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Include adjacent source maps and the sources they reference in the npm package.
 - Validate command durations before starting the pipeline. Preserve cancellation and termination details when the executor closes an output stream early.
 - Check executor failure, termination and cancellation alongside the exit code. A cancelled command cannot retry or continue as a success.
 - Honor a command's own abort signal during admission, execution and retry delays. Independent steps can still run.

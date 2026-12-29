@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Include adjacent source maps and the sources they reference in the npm package.
+
 ## [0.13.4] - 2026-12-21
 
 - Docker container identity lookups now request only names and full IDs. Concurrent removal of another container can release its writable layer without interrupting this lookup.

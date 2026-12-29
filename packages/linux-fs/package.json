@@ -18,7 +18,7 @@
   },
   "files": [
     "dist",
-    "!dist/**/*.map",
+    "src/**/*.ts",
     "native/rename-noreplace.c",
     "native/verify-tree.c",
     "native/verify-tree.zig"
