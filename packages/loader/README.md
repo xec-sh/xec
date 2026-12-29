@@ -23,6 +23,10 @@ await executor.executeScript('./check.ts', {
 
 `CodeEvaluator` evaluates inline code with top-level await. `streamExecute` supplies output callbacks; `streamLines` exposes an async iterator of stdout/stderr events. Script execution runs with the process's permissions; it is not a sandbox.
 
+Both streaming APIs accept an `AbortSignal` as `signal` and an integer `timeout` in milliseconds (0 disables the deadline, maximum 2147483647). They drain the runtime's output before completing. Cancellation, timeout and synchronous callback errors reject after cleanup. Breaking out of `for await` also stops the direct runtime. Aborting the signal interrupts a pending read and discards queued lines.
+
+Cleanup sends `SIGTERM` to the owned runtime and requests `SIGKILL` after one second if it is still running. If the process and pipes have not closed after two seconds, the operation rejects with `Script cleanup unconfirmed`. These guarantees apply to the direct runtime. A script that starts independent processes must manage them itself.
+
 Inline evaluation and in-memory modules share one native
 executor. Inline code needs a writable working directory so relative and bare
 imports resolve from the caller's project. Source files are private (0600) and

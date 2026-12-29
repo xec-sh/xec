@@ -11,7 +11,7 @@
 import * as path from 'node:path';
 import * as fs from 'node:fs/promises';
 import { Readable } from 'node:stream';
-import { spawn, type ChildProcess } from 'node:child_process';
+import { spawn } from 'node:child_process';
 
 /**
  * Options for streaming execution
@@ -21,7 +21,7 @@ export interface StreamingExecutionOptions {
   cwd?: string;
   /** Environment variables */
   env?: Record<string, string>;
-  /** Timeout in milliseconds (0 = no timeout) */
+  /** Integer runtime deadline in milliseconds, 0 (disabled) to 2147483647. */
   timeout?: number;
   /** AbortSignal for cancellation */
   signal?: AbortSignal;
@@ -73,91 +73,102 @@ export async function streamExecute(
     onEvent?: (event: StreamEvent) => void;
   } = {}
 ): Promise<StreamingResult> {
+  return runStreaming(scriptPath, options, event => {
+    if (event.type === 'stdout') options.onStdout?.(event.line);
+    else options.onStderr?.(event.line);
+    options.onEvent?.(event);
+  });
+}
+
+/** Both public APIs own the runtime they spawn until its pipes and process have closed. */
+async function runStreaming(
+  scriptPath: string,
+  options: StreamingExecutionOptions,
+  onEvent: (event: StreamEvent) => void,
+  iteratorClosed?: AbortSignal
+): Promise<StreamingResult> {
+  const { signal, timeout = 0 } = options;
+  if (signal?.aborted) throw new Error('Execution aborted');
+  if (!Number.isInteger(timeout) || timeout < 0 || timeout > 2_147_483_647) {
+    throw new RangeError('Script timeout must be an integer between 0 and 2147483647ms');
+  }
   const absolutePath = path.resolve(scriptPath);
-
-  // Verify file exists
   await fs.access(absolutePath);
+  if (signal?.aborted) throw new Error('Execution aborted');
 
-  const runtime = options.runtime ?? process.execPath;
-  const flags = options.runtimeFlags ?? [];
-
-  // Determine if TypeScript needs a loader
   const isTS = absolutePath.endsWith('.ts') || absolutePath.endsWith('.tsx');
-  const args = [
-    ...flags,
-    ...(isTS ? ['--import', 'tsx'] : []),
-    absolutePath,
-  ];
-
+  const args = [...(options.runtimeFlags ?? []), ...(isTS ? ['--import', 'tsx'] : []), absolutePath];
   const startTime = Date.now();
+  const child = spawn(options.runtime ?? process.execPath, args, {
+    cwd: options.cwd ?? path.dirname(absolutePath),
+    env: { ...process.env, ...options.env },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
 
   return new Promise<StreamingResult>((resolve, reject) => {
-    let settled = false;
     let timeoutId: NodeJS.Timeout | undefined;
+    let forceId: NodeJS.Timeout | undefined;
+    let cleanupId: NodeJS.Timeout | undefined;
+    let stopping = false;
+    let settled = false;
+    let failure: { error: unknown } | undefined;
 
-    const child: ChildProcess = spawn(runtime, args, {
-      cwd: options.cwd ?? path.dirname(absolutePath),
-      env: { ...process.env, ...options.env },
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-
-    const settle = (result: StreamingResult | Error) => {
+    const finish = (exitCode: number | null, termination: NodeJS.Signals | null) => {
       if (settled) return;
       settled = true;
-      if (timeoutId) clearTimeout(timeoutId);
-      if (result instanceof Error) reject(result);
-      else resolve(result);
+      clearTimeout(timeoutId);
+      clearTimeout(forceId);
+      clearTimeout(cleanupId);
+      signal?.removeEventListener('abort', abort);
+      iteratorClosed?.removeEventListener('abort', close);
+      if (failure) reject(failure.error);
+      else resolve({ exitCode, signal: termination, duration: Date.now() - startTime });
     };
-
-    // Process stdout line-by-line
-    if (child.stdout) {
-      processLines(child.stdout, (line) => {
-        options.onStdout?.(line);
-        options.onEvent?.({ type: 'stdout', line, timestamp: Date.now() });
-      });
-    }
-
-    // Process stderr line-by-line
-    if (child.stderr) {
-      processLines(child.stderr, (line) => {
-        options.onStderr?.(line);
-        options.onEvent?.({ type: 'stderr', line, timestamp: Date.now() });
-      });
-    }
-
-    child.on('error', (error) => {
-      settle(error);
-    });
-
-    child.on('exit', (code, signal) => {
-      settle({
-        exitCode: code,
-        signal: signal as NodeJS.Signals | null,
-        duration: Date.now() - startTime,
-      });
-    });
-
-    // Timeout
-    if (options.timeout && options.timeout > 0) {
-      timeoutId = setTimeout(() => {
-        child.kill('SIGTERM');
-        setTimeout(() => { if (!child.killed) child.kill('SIGKILL'); }, 1000);
-        settle(new Error(`Script execution timed out after ${options.timeout}ms`));
-      }, options.timeout);
-    }
-
-    // AbortSignal
-    if (options.signal) {
-      if (options.signal.aborted) {
-        child.kill('SIGTERM');
-        settle(new Error('Execution aborted'));
-      } else {
-        options.signal.addEventListener('abort', () => {
-          child.kill('SIGTERM');
-          settle(new Error('Execution aborted'));
-        }, { once: true });
+    const terminate = (termination: NodeJS.Signals) => {
+      // child.killed only confirms delivery of a signal, not that the runtime exited.
+      if (child.pid && child.exitCode === null && child.signalCode === null) {
+        try { child.kill(termination); }
+        catch (error) { failure ??= { error }; }
       }
+    };
+    const close = () => {
+      if (settled || stopping) return;
+      stopping = true;
+      clearTimeout(timeoutId);
+      terminate('SIGTERM');
+      forceId = setTimeout(() => terminate('SIGKILL'), 1000);
+      cleanupId = setTimeout(() => {
+        // An inherited pipe can stay open beyond the direct runtime's lifetime.
+        child.stdout.destroy();
+        child.stderr.destroy();
+        child.unref();
+        failure = { error: new Error('Script cleanup unconfirmed', { cause: failure?.error }) };
+        finish(child.exitCode, child.signalCode);
+      }, 2000);
+    };
+    const fail = (error: unknown) => {
+      failure ??= { error };
+      close();
+    };
+    const abort = () => fail(new Error('Execution aborted'));
+    child.on('error', fail);
+    // "exit" may precede the last stdout/stderr data and unterminated line.
+    child.once('close', finish);
+    for (const type of ['stdout', 'stderr'] as const) {
+      child[type].on('error', fail);
+      processLines(child[type], line => {
+        if (stopping || settled) return;
+        try { onEvent({ type, line, timestamp: Date.now() }); }
+        catch (error) { fail(error); }
+      });
     }
+    if (timeout) {
+      timeoutId = setTimeout(() => fail(new Error(`Script execution timed out after ${timeout}ms`)), timeout);
+    }
+    signal?.addEventListener('abort', abort, { once: true });
+    iteratorClosed?.addEventListener('abort', close, { once: true });
+    if (signal?.aborted) abort();
+    if (iteratorClosed?.aborted) close();
   });
 }
 
@@ -177,75 +188,34 @@ export async function* streamLines(
   scriptPath: string,
   options: StreamingExecutionOptions = {}
 ): AsyncGenerator<StreamEvent> {
-  const absolutePath = path.resolve(scriptPath);
-  await fs.access(absolutePath);
-
-  const runtime = options.runtime ?? process.execPath;
-  const flags = options.runtimeFlags ?? [];
-  const isTS = absolutePath.endsWith('.ts') || absolutePath.endsWith('.tsx');
-  const args = [...flags, ...(isTS ? ['--import', 'tsx'] : []), absolutePath];
-
-  const child = spawn(runtime, args, {
-    cwd: options.cwd ?? path.dirname(absolutePath),
-    env: { ...process.env, ...options.env },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-
   const events: StreamEvent[] = [];
+  const closed = new AbortController();
   let done = false;
-  let spawnError: Error | null = null;
-  let resolveWait: (() => void) | null = null;
-
-  const pushEvent = (event: StreamEvent) => {
-    events.push(event);
-    if (resolveWait) {
-      resolveWait();
-      resolveWait = null;
-    }
+  let resolveWait: (() => void) | undefined;
+  const wake = () => {
+    resolveWait?.();
+    resolveWait = undefined;
   };
-
-  if (child.stdout) {
-    processLines(child.stdout, (line) => {
-      pushEvent({ type: 'stdout', line, timestamp: Date.now() });
-    });
-  }
-
-  if (child.stderr) {
-    processLines(child.stderr, (line) => {
-      pushEvent({ type: 'stderr', line, timestamp: Date.now() });
-    });
-  }
-
-  child.on('exit', () => {
+  const completed = () => {
     done = true;
-    if (resolveWait) {
-      resolveWait();
-      resolveWait = null;
+    wake();
+  };
+  const execution = runStreaming(scriptPath, options, event => {
+    events.push(event);
+    wake();
+  }, closed.signal);
+  // Observe rejection even if the consumer is currently processing a line.
+  void execution.then(completed, completed);
+  try {
+    while (!done || events.length) {
+      // One data chunk can enqueue several lines before the consumer cancels.
+      if (options.signal?.aborted) throw new Error('Execution aborted');
+      if (events.length) yield events.shift()!;
+      else await new Promise<void>(resolve => { resolveWait = resolve; });
     }
-  });
-
-  child.on('error', (error) => {
-    // A failure to spawn (missing runtime, permission denied) must not look
-    // like a script that produced no output and exited cleanly. Capture it and
-    // rethrow once buffered events have drained.
-    spawnError = error instanceof Error ? error : new Error(String(error));
-    done = true;
-    if (resolveWait) {
-      resolveWait();
-      resolveWait = null;
-    }
-  });
-
-  while (!done || events.length > 0) {
-    if (events.length > 0) {
-      yield events.shift()!;
-    } else if (!done) {
-      await new Promise<void>((r) => { resolveWait = r; });
-    }
-  }
-
-  if (spawnError) {
-    throw spawnError;
+  } finally {
+    closed.abort();
+    await execution;
   }
 }
 
