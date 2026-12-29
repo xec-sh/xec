@@ -3,7 +3,7 @@ import { Writable } from 'node:stream';
 import { finished } from 'node:stream/promises';
 import { StringDecoder } from 'node:string_decoder';
 import { setTimeout as delay } from 'node:timers/promises';
-import { type Command, ExecutionEngine, getExecutionSignal, type ExecutionResult } from '@xec-sh/core';
+import { type Command, parseDuration, ExecutionEngine, getExecutionSignal, type ExecutionResult } from '@xec-sh/core';
 
 import { utf8Tail } from '../utils/utf8-tail.js';
 
@@ -110,6 +110,13 @@ export class Pipeline {
       names.add(name);
       if (config.timeout !== undefined && (!Number.isInteger(config.timeout) || config.timeout <= 0 || config.timeout > 2_147_483_647))
         throw new Error(`Invalid timeout for step ${name}`);
+      if (typeof config.run === 'object' && config.run.timeout !== undefined) {
+        let timeout: number;
+        try { timeout = parseDuration(config.run.timeout); }
+        catch (cause) { throw new Error(`Invalid command timeout for step ${name}`, { cause }); }
+        if (!Number.isFinite(timeout) || timeout < 0 || timeout > 2_147_483_647)
+          throw new RangeError(`Invalid command timeout for step ${name}`);
+      }
       if (config.retry && (!Number.isSafeInteger(config.retry.maxAttempts) || config.retry.maxAttempts < 1 ||
           (config.retry.delay !== undefined && (!Number.isFinite(config.retry.delay) || config.retry.delay < 0 || config.retry.delay > 2_147_483_647))))
         throw new Error(`Invalid retry policy for step ${name}`);
@@ -264,6 +271,7 @@ export class Pipeline {
         // Journal writes may take long enough for another step or the caller to cancel the run.
         signal.throwIfAborted();
         let answer: void | PipelineCommandResult;
+        let streamFailure: PromiseRejectedResult | undefined;
         if (typeof config.run === 'function') {
           const functionSignal = config.timeout === undefined ? signal : AbortSignal.any([signal, AbortSignal.timeout(config.timeout)]);
           answer = await config.run({ ...ctx, env: { ...ctx.env, ...config.env }, signal: functionSignal });
@@ -297,7 +305,9 @@ export class Pipeline {
             for (const stream of streams) if (!stream.writableEnded && !stream.destroyed) stream.end();
             streamResults = await drained;
           }
-          for (const result of streamResults) if (result.status === 'rejected') throw result.reason;
+          // A cancelled executor can close its streams before it returns the
+          // cancellation receipt. Preserve that receipt before reporting a drain error.
+          streamFailure = streamResults.find(result => result.status === 'rejected');
         }
         if (answer?.stdout) stdout.useReturned(answer.stdout);
         if (answer?.stderr) stderr.useReturned(answer.stderr);
@@ -306,6 +316,7 @@ export class Pipeline {
         commandAborted = answer?.aborted === true;
         signal.throwIfAborted();
         if (commandAborted) throw new Error('Execution aborted');
+        if (streamFailure) throw streamFailure.reason;
         if (terminationSignal) throw new Error(`Command terminated by ${terminationSignal}`);
         if (exitCode !== 0) throw new Error(`Command exited with code ${exitCode}`);
         if (answer?.ok === false) throw new Error('Executor reported failure');

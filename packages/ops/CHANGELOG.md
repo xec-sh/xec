@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Validate command durations before starting the pipeline. Preserve cancellation and termination details when the executor closes an output stream early.
 - Check executor failure, termination and cancellation alongside the exit code. A cancelled command cannot retry or continue as a success.
 - Honor a command's own abort signal during admission, execution and retry delays. Independent steps can still run.
 - Honor cancellation from the pipeline context and run options, including cancellation during a start observer. Completion observers receive a snapshot so their edits cannot change results or unblock dependent steps.

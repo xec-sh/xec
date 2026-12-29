@@ -93,8 +93,11 @@ const result = await Pipeline.create('example')
 
 ### Retry {#retry}
 The current source validates every step before dispatch. Use a positive safe
-integer for the attempt count, a positive integer for the timeout in milliseconds
-and a nonnegative retry delay. The maximum timeout or delay is 2,147,483,647 ms.
+integer for the attempt count, a positive integer for the step timeout in
+milliseconds and a nonnegative retry delay. A command's own `run.timeout`
+overrides the step timeout and accepts Core durations such as `'1.5s'`.
+Zero on the command disables its deadline. The maximum timeout or delay
+is 2,147,483,647 ms.
 
 Retry only steps whose effects are safe to repeat. This policy repeats a failed step; it does not reconcile an uncertain earlier remote effect:
 
@@ -210,7 +213,7 @@ so use `{ command: process.execPath, args: ['script.mjs', userInput] }` when val
 must remain data. `execute` can supply the host's existing Xec engine.
 When a host returns a full Core result, the current source checks `ok`,
 `signal` and `aborted` as well as the exit code. A termination signal is
-retained on the step. A command that reports cancellation does not retry
+retained on the step even when an output stream closes early. A command that reports cancellation does not retry
 or continue as a successful step. A `Command` object's own `signal` applies
 before dispatch, during execution and throughout retry delays. Aborting that
 signal cancels the step and leaves independent steps eligible to run.

@@ -18,6 +18,8 @@ describe('pipeline execution lifecycle', () => {
   it.each([
     { retry: { maxAttempts: Number.MAX_SAFE_INTEGER + 1 } },
     { retry: { maxAttempts: 2, delay: 2_147_483_648 } },
+    { timeout: 0 },
+    { timeout: 0.25 },
     { timeout: 2_147_483_648 },
   ])('rejects limits that cannot be scheduled before starting any step (%j)', async config => {
     const run = vi.fn(async () => {});
@@ -25,6 +27,30 @@ describe('pipeline execution lifecycle', () => {
     await expect(pipeline.run()).rejects.toThrow(/Invalid (retry policy|timeout)/);
     expect(run).not.toHaveBeenCalled();
   });
+
+  it.each([Number.NaN, Infinity, -1, 2_147_483_648, '25d', '', '2fortnights'])(
+    'rejects invalid command timeout %j before any independent step', async timeout => {
+      const run = vi.fn(async () => {});
+      const execute = vi.fn(async () => ({ exitCode: 0, stdout: '', stderr: '' }));
+      const pipeline = Pipeline.create('command-limits')
+        .step('first', { run })
+        .step('last', { run: { command: 'embedded', timeout }, timeout: 100 });
+      await expect(pipeline.run({}, { execute })).rejects.toThrow(/Invalid command timeout.*last/);
+      expect(run).not.toHaveBeenCalled();
+      expect(execute).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each([0, '0ms', 0.25, '1.5s', '2 minutes', '2147483647ms'])(
+    'preserves a Core duration timeout %j on a command', async timeout => {
+      const execute = vi.fn(async () => ({ exitCode: 0, stdout: '', stderr: '' }));
+      const result = await Pipeline.create('duration')
+        .step('run', { run: { command: 'embedded', timeout }, timeout: 100 })
+        .run({}, { execute });
+      expect(result.success).toBe(true);
+      expect(execute).toHaveBeenCalledWith(expect.objectContaining({ timeout }));
+    }
+  );
 
   it('propagates a failed dependency through reverse-declared steps exactly once', async () => {
     const ran: string[] = [];
@@ -313,6 +339,40 @@ describe('pipeline execution lifecycle', () => {
     expect(result.success).toBe(false);
     expect(result.steps[0]).toMatchObject({ success: false, cancelled: true, attempts: 1 });
     expect(result.steps[0]?.continued).toBeUndefined();
+    expect(execute).toHaveBeenCalledOnce();
+  });
+
+  it.each([false, true])('preserves cancellation after a premature close (observer failure: %s)', async fail => {
+    const failure = new Error('observer failed');
+    const output = vi.fn();
+    const execute = vi.fn(async ({ stdout }: import('@xec-sh/core').Command) => {
+      if (typeof stdout !== 'object') throw new Error('Expected stdout');
+      stdout.write('pending');
+      stdout.destroy();
+      return { exitCode: 0, stdout: '', stderr: 'last', aborted: true, signal: 'SIGTERM' };
+    });
+    const pending = Pipeline.create('aborted-command')
+      .step('run', { run: 'embedded', continueOnError: true, retry: { maxAttempts: 2, delay: 0 } })
+      .run({}, {
+        execute,
+        onEvent: async event => {
+          if (event.type !== 'step-output') return;
+          await setImmediate();
+          output(event.text);
+          if (fail) throw failure;
+        },
+      });
+    if (fail) await expect(pending).rejects.toBe(failure);
+    else {
+      const result = await pending;
+      expect(result.status).toBe('failed');
+      expect(result.steps[0]).toMatchObject({
+        success: false, cancelled: true, attempts: 1, exitCode: 0, signal: 'SIGTERM',
+        stdout: 'pending', stderr: 'last', error: 'Execution aborted',
+      });
+      expect(result.steps[0]?.continued).toBeUndefined();
+    }
+    expect(output).toHaveBeenCalledWith('pending');
     expect(execute).toHaveBeenCalledOnce();
   });
 
