@@ -49,25 +49,31 @@ const DEFAULT_CONFIG: RetryConfig = {
   jitter: 0.1,
 };
 
-function computeDelay(config: RetryConfig, attempt: number): number {
-  let delay: number;
-  switch (config.backoff) {
-    case 'fixed':
-      delay = config.initialDelay;
-      break;
-    case 'linear':
-      delay = config.initialDelay * attempt;
-      break;
-    case 'exponential':
-      delay = config.initialDelay * Math.pow(config.multiplier, attempt - 1);
-      break;
-    default:
-      // Reachable: the strategy comes from user configuration. Falling
-      // through left `delay` undefined, so the wait became NaN and every
-      // retry fired immediately.
-      throw new Error(`Unknown retry backoff strategy: ${String(config.backoff)}`);
+const strategies: Record<BackoffStrategy, (config: RetryConfig, attempt: number) => number> = {
+  fixed: config => config.initialDelay,
+  linear: (config, attempt) => config.initialDelay * attempt,
+  exponential: (config, attempt) => config.initialDelay * Math.pow(config.multiplier, attempt - 1),
+};
+
+function validateRetry(config: RetryConfig): void {
+  if (!Number.isSafeInteger(config.maxAttempts) || config.maxAttempts < 1)
+    throw new RangeError('Invalid retry maxAttempts: expected a positive safe integer');
+  if (typeof config.backoff !== 'string' || !Object.hasOwn(strategies, config.backoff))
+    throw new Error(`Unknown retry backoff strategy: ${String(config.backoff)}`);
+  for (const key of ['initialDelay', 'maxDelay', 'multiplier', 'jitter'] as const) {
+    if (!Number.isFinite(config[key]) || config[key] < 0)
+      throw new RangeError(`Invalid retry ${key}: expected a finite nonnegative number`);
   }
-  delay = Math.min(delay, config.maxDelay);
+  // Larger delays are clamped to one millisecond by Node timers.
+  if (config.maxDelay > 2_147_483_647)
+    throw new RangeError('Invalid retry maxDelay: exceeds the timer range');
+  if (config.jitter > 1)
+    throw new RangeError('Invalid retry jitter: expected a fraction between 0 and 1');
+}
+
+function computeDelay(config: RetryConfig, attempt: number): number {
+  if (config.initialDelay === 0) return 0;
+  let delay = Math.min(strategies[config.backoff](config, attempt), config.maxDelay);
 
   // Apply jitter: ±jitter%
   if (config.jitter > 0) {
@@ -75,7 +81,7 @@ function computeDelay(config: RetryConfig, attempt: number): number {
     delay += (Math.random() * 2 - 1) * range;
   }
 
-  return Math.max(0, Math.round(delay));
+  return Math.min(Math.floor(config.maxDelay), Math.max(0, Math.round(delay)));
 }
 
 /**
@@ -87,6 +93,8 @@ export async function retry<T>(
 ): Promise<T> {
   const cfg = { ...DEFAULT_CONFIG, ...config };
   const signal = getExecutionSignal(cfg.abortSignal);
+  signal?.throwIfAborted();
+  validateRetry(cfg);
   let lastError: Error | undefined;
 
   for (let attempt = 1; attempt <= cfg.maxAttempts; attempt++) {

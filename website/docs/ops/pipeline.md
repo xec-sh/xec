@@ -92,6 +92,10 @@ const result = await Pipeline.create('example')
 ```
 
 ### Retry {#retry}
+The current source validates every step before dispatch. Use a positive safe
+integer for the attempt count, a positive integer for the timeout in milliseconds
+and a nonnegative retry delay. The maximum timeout or delay is 2,147,483,647 ms.
+
 Retry only steps whose effects are safe to repeat. This policy repeats a failed step; it does not reconcile an uncertain earlier remote effect:
 
 ```typescript
@@ -196,11 +200,18 @@ before it. The retained tail contains only complete characters and can be
 empty when the final character exceeds the byte limit. The two output streams
 can notify observers concurrently. Step completion waits for both streams
 and their outstanding callbacks, even if one stream closes prematurely.
-The first observer error rejects the run.
+The first observer error rejects the run. A completion observer receives a
+snapshot. Editing it does not change the recorded output or dependency checks.
+Cancellation through the context or run options during an awaited `step-start`
+observer prevents dispatch of that attempt.
 
 String commands use a shell. A `Command` object defaults to direct execution,
 so use `{ command: process.execPath, args: ['script.mjs', userInput] }` when values
 must remain data. `execute` can supply the host's existing Xec engine.
+When a host returns a full Core result, the current source checks `ok`,
+`signal` and `aborted` as well as the exit code. A termination signal is
+retained on the step. A command that reports cancellation does not retry
+or continue as a successful step.
 
 Cancellation stops admission of further steps and waits for active executors.
 Function steps must cooperate with `ctx.signal`; a JavaScript function cannot

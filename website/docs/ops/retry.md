@@ -50,6 +50,13 @@ const result = await policy.execute(() => $`node --version`);
 
 ## Configuration {#configuration}
 
+In the current source, `retry` validates the policy before calling the operation.
+Use a positive safe integer for `maxAttempts` and finite nonnegative numbers for
+delays and the multiplier. Choose `jitter` between 0 and 1. The final delay,
+including jitter, stays within `maxDelay`, which can be at most 2,147,483,647 ms.
+Retry only repeatable operations. A timeout alone cannot tell you whether a
+remote action took effect.
+
 ```typescript
 import { BackoffStrategy } from '@xec-sh/ops';
 

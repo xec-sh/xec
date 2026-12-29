@@ -3,6 +3,34 @@ import { it, vi, expect, describe } from 'vitest';
 import { retry, RetryPolicy } from '../../src/retry/index.js';
 
 describe('retry', () => {
+  it.each([
+    { maxAttempts: Infinity }, { maxAttempts: 1.5 }, { initialDelay: NaN },
+    { maxDelay: 2_147_483_648 }, { multiplier: -1 }, { jitter: Infinity },
+  ])('rejects an invalid retry policy %j before any effect', async config => {
+    const run = vi.fn(async () => 'effect');
+    await expect(retry(run, config)).rejects.toThrow(/Invalid retry/);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('caps the actual delay after positive jitter', async () => {
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0.99);
+    try {
+      const onRetry = vi.fn();
+      const run = vi.fn().mockRejectedValueOnce(new Error('again')).mockResolvedValueOnce('done');
+      await expect(retry(run, { initialDelay: 10, maxDelay: 10, jitter: 0.5, onRetry })).resolves.toBe('done');
+      expect(onRetry).toHaveBeenCalledWith(1, expect.any(Error), 10);
+    } finally {
+      random.mockRestore();
+    }
+  });
+
+  it('rejects an unknown strategy from a JavaScript caller before the first attempt', async () => {
+    const run = vi.fn(async () => 'effect');
+    const config = JSON.parse('{"backoff":"unknown"}');
+    await expect(retry(run, config)).rejects.toThrow('Unknown retry backoff strategy');
+    expect(run).not.toHaveBeenCalled();
+  });
+
   it('should succeed on first attempt', async () => {
     const fn = vi.fn().mockResolvedValue('ok');
     const result = await retry(fn);

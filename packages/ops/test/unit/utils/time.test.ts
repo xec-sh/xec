@@ -161,37 +161,17 @@ describe('time utils', () => {
   });
   
   describe('sleep', () => {
-    let originalSetTimeout: typeof setTimeout;
-    let setTimeoutSpy: vi.SpiedFunction<typeof setTimeout>;
-    
-    beforeEach(() => {
-      originalSetTimeout = global.setTimeout;
-      vi.useFakeTimers();
-      setTimeoutSpy = vi.spyOn(global, 'setTimeout');
-    });
-    
-    afterEach(() => {
-      setTimeoutSpy.mockRestore();
-      vi.useRealTimers();
-      global.setTimeout = originalSetTimeout;
-    });
-    
-    it('should sleep for specified duration', async () => {
-      const promise = sleep('100ms');
-      
-      expect(setTimeoutSpy).toHaveBeenCalledWith(expect.any(Function), 100);
-      
-      vi.runAllTimers();
-      await promise;
-    });
-    
-    it('should accept number input', async () => {
-      const promise = sleep(500);
-      
-      expect(setTimeoutSpy).toHaveBeenCalledWith(expect.any(Function), 500);
-      
-      vi.runAllTimers();
-      await promise;
+    beforeEach(() => { vi.useFakeTimers(); });
+    afterEach(() => { vi.useRealTimers(); });
+
+    it.each(['100ms', 100])('waits for %s before resolving', async duration => {
+      const completed = vi.fn();
+      const pending = sleep(duration).then(completed);
+      await vi.advanceTimersByTimeAsync(99);
+      expect(completed).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      await pending;
+      expect(completed).toHaveBeenCalledOnce();
     });
   });
   
@@ -241,6 +221,7 @@ describe('time utils', () => {
       const result = await promise;
       expect(result).toBe('success');
       expect(fn).toHaveBeenCalled();
+      expect(vi.getTimerCount()).toBe(0);
     });
     
     it('should reject if function takes too long', async () => {
@@ -259,6 +240,13 @@ describe('time utils', () => {
       const fn = vi.fn().mockRejectedValue(new Error('Function error'));
       
       await expect(withTimeout(fn, '1s')).rejects.toThrow('Function error');
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('clears the deadline when a callback throws before returning a promise', async () => {
+      const failure = new Error('synchronous failure');
+      await expect(withTimeout(() => { throw failure; }, '1h')).rejects.toBe(failure);
+      expect(vi.getTimerCount()).toBe(0);
     });
   });
   
@@ -299,73 +287,41 @@ describe('time utils', () => {
     
     it('should throw after max retries', async () => {
       const fn = vi.fn().mockRejectedValue(new Error('Always fails'));
-      
-      const promise = retryWithBackoff(fn, { maxRetries: 2, initialDelay: 10 });
-      
-      // Use real timers for this test to avoid issues with async timer handling
-      vi.useRealTimers();
-      
-      await expect(promise).rejects.toThrow('Always fails');
-      expect(fn).toHaveBeenCalledTimes(3); // initial + 2 retries
-      
-      // Restore fake timers
-      vi.useFakeTimers();
-    }, 10000);
-    
+      const rejected = expect(retryWithBackoff(fn, { maxRetries: 2, initialDelay: 10 })).rejects.toThrow('Always fails');
+      await vi.runAllTimersAsync();
+      await rejected;
+      expect(fn).toHaveBeenCalledTimes(3);
+    });
+
     it('should respect maxDelay', async () => {
-      const fn = vi.fn().mockRejectedValue(new Error('Fail'));
-      const delays: number[] = [];
-      
-      // Use real timers for this test
-      vi.useRealTimers();
-      
-      // Mock setTimeout to capture delays
-      const originalSetTimeout = global.setTimeout;
-      global.setTimeout = vi.fn((callback, delay) => {
-        if (delay && delay > 0) delays.push(delay);
-        return originalSetTimeout(callback, delay);
-      }) as any;
-      
-      const promise = retryWithBackoff(fn, {
+      const start = Date.now();
+      const attempts: number[] = [];
+      const rejected = expect(retryWithBackoff(async () => {
+        attempts.push(Date.now() - start);
+        throw new Error('Fail');
+      }, {
         maxRetries: 3,
         initialDelay: '100ms',
         maxDelay: '250ms',
-        factor: 2
-      });
-      
-      await expect(promise).rejects.toThrow();
-      
-      // Check delays: 100ms, 200ms, 250ms (capped at maxDelay)
-      expect(delays[0]).toBe(100);
-      expect(delays[1]).toBe(200);
-      expect(delays[2]).toBe(250);
-      
-      // Restore original setTimeout and fake timers
-      global.setTimeout = originalSetTimeout;
-      vi.useFakeTimers();
-    }, 10000);
-    
+        factor: 2,
+      })).rejects.toThrow('Fail');
+      await vi.runAllTimersAsync();
+      await rejected;
+      expect(attempts).toEqual([0, 100, 300, 550]);
+    });
+
     it('should apply timeout to each attempt', async () => {
-      // Mock a function that never resolves
-      const fn = vi.fn().mockImplementation(() => 
-        new Promise(() => {}) // Never resolves
-      );
-      
-      // Use real timers for this test
-      vi.useRealTimers();
-      
-      const promise = retryWithBackoff(fn, {
+      const fn = vi.fn(() => new Promise<never>(() => {}));
+      const rejected = expect(retryWithBackoff(fn, {
         maxRetries: 1,
-        timeout: '10ms',  // Very short timeout
-        initialDelay: '5ms'  // Very short delay
-      });
-      
-      await expect(promise).rejects.toThrow('Operation timed out');
-      expect(fn).toHaveBeenCalledTimes(2); // Initial attempt + 1 retry
-      
-      // Restore fake timers
-      vi.useFakeTimers();
-    }, 1000); // 1 second should be plenty
+        timeout: '10ms',
+        initialDelay: '5ms',
+      })).rejects.toThrow('Operation timed out');
+      await vi.runAllTimersAsync();
+      await rejected;
+      expect(fn).toHaveBeenCalledTimes(2);
+      expect(vi.getTimerCount()).toBe(0);
+    });
     
     it('should use default options', async () => {
       const fn = vi.fn()

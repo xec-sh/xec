@@ -7,7 +7,8 @@ import { type Command, ExecutionEngine, getExecutionSignal, type ExecutionResult
 
 import { utf8Tail } from '../utils/utf8-tail.js';
 
-export type PipelineCommandResult = Pick<ExecutionResult, 'exitCode' | 'stdout' | 'stderr'>;
+export type PipelineCommandResult = Pick<ExecutionResult, 'exitCode' | 'stdout' | 'stderr'> &
+  Partial<Pick<ExecutionResult, 'ok' | 'signal' | 'aborted'>>;
 export interface StepConfig {
   run: string | Command | ((ctx: PipelineContext) => Promise<void | PipelineCommandResult>);
   dependsOn?: string[];
@@ -26,6 +27,8 @@ export interface StepResult {
   success: boolean;
   duration: number;
   exitCode: number;
+  /** Termination signal reported by the executor, even when it also reports exit code zero. */
+  signal?: string;
   stdout: string;
   stderr: string;
   error?: string;
@@ -105,10 +108,10 @@ export class Pipeline {
     for (const { name, config } of this.steps) {
       if (!name.trim() || names.has(name)) throw new Error(`Invalid or duplicate pipeline step: ${name}`);
       names.add(name);
-      if (config.timeout !== undefined && (!Number.isFinite(config.timeout) || config.timeout <= 0))
+      if (config.timeout !== undefined && (!Number.isInteger(config.timeout) || config.timeout <= 0 || config.timeout > 2_147_483_647))
         throw new Error(`Invalid timeout for step ${name}`);
-      if (config.retry && (!Number.isInteger(config.retry.maxAttempts) || config.retry.maxAttempts < 1 ||
-          (config.retry.delay !== undefined && (!Number.isFinite(config.retry.delay) || config.retry.delay < 0))))
+      if (config.retry && (!Number.isSafeInteger(config.retry.maxAttempts) || config.retry.maxAttempts < 1 ||
+          (config.retry.delay !== undefined && (!Number.isFinite(config.retry.delay) || config.retry.delay < 0 || config.retry.delay > 2_147_483_647))))
         throw new Error(`Invalid retry policy for step ${name}`);
       let variants = 1;
       for (const values of Object.values(config.matrix ?? {})) {
@@ -139,7 +142,10 @@ export class Pipeline {
     const started = Date.now();
     const observerAbort = new AbortController();
     const inherited = getExecutionSignal(options.signal);
-    const signal = inherited ? AbortSignal.any([inherited, observerAbort.signal]) : observerAbort.signal;
+    const signals = [observerAbort.signal];
+    if (inherited) signals.push(inherited);
+    if (context.signal) signals.push(context.signal);
+    const signal = AbortSignal.any(signals);
     let observerError: unknown;
     const failObserver = (error: unknown) => {
       if (observerAbort.signal.aborted) return;
@@ -170,7 +176,8 @@ export class Pipeline {
       error, ...(cancelled ? { cancelled: true } : {}),
     });
     const finishGroup = async (name: string, value: StepResult[]) => {
-      for (const result of value) await emit({ type: 'step-complete', step: result.name, at: Date.now(), result });
+      // An observer may annotate its event. The scheduler owns dependency decisions and outputs.
+      for (const result of value) await emit({ type: 'step-complete', step: result.name, at: Date.now(), result: { ...result } });
       results.set(name, value);
       ctx.outputs[name] = value.map(r => r.stdout).join('');
     };
@@ -245,10 +252,14 @@ export class Pipeline {
       const stdout = new OutputTail(outputLimit);
       const stderr = new OutputTail(outputLimit);
       let exitCode = -1;
+      let terminationSignal: string | undefined;
+      let commandAborted = false;
       let failure: unknown;
       try {
         signal.throwIfAborted();
         await emit({ type: 'step-start', step: name, at: Date.now(), attempt });
+        // Journal writes may take long enough for another step or the caller to cancel the run.
+        signal.throwIfAborted();
         let answer: void | PipelineCommandResult;
         if (typeof config.run === 'function') {
           const functionSignal = config.timeout === undefined ? signal : AbortSignal.any([signal, AbortSignal.timeout(config.timeout)]);
@@ -289,17 +300,24 @@ export class Pipeline {
         if (answer?.stdout) stdout.useReturned(answer.stdout);
         if (answer?.stderr) stderr.useReturned(answer.stderr);
         exitCode = answer?.exitCode ?? 0;
+        terminationSignal = answer?.signal;
+        commandAborted = answer?.aborted === true;
         signal.throwIfAborted();
+        if (commandAborted) throw new Error('Execution aborted');
+        if (terminationSignal) throw new Error(`Command terminated by ${terminationSignal}`);
         if (exitCode !== 0) throw new Error(`Command exited with code ${exitCode}`);
+        if (answer?.ok === false) throw new Error('Executor reported failure');
         return { name, success: true, duration: Date.now() - started, exitCode, stdout: stdout.text, stderr: stderr.text,
           attempts: attempt, outputTruncated: stdout.truncated || stderr.truncated };
       } catch (error) { failure = error; }
-      if (attempt === maxAttempts || signal.aborted) {
-        return { name, success: !signal.aborted && config.continueOnError === true, duration: Date.now() - started,
+      const cancelled = signal.aborted || commandAborted;
+      if (attempt === maxAttempts || cancelled) {
+        return { name, success: !cancelled && config.continueOnError === true, duration: Date.now() - started,
           exitCode, stdout: stdout.text, stderr: stderr.text,
+          ...(terminationSignal ? { signal: terminationSignal } : {}),
           error: failure instanceof Error ? failure.message : String(failure), attempts: attempt,
           outputTruncated: stdout.truncated || stderr.truncated,
-          ...(signal.aborted ? { cancelled: true } : {}), ...(config.continueOnError ? { continued: true } : {}) };
+          ...(cancelled ? { cancelled: true } : config.continueOnError ? { continued: true } : {}) };
       }
       try { await delay(config.retry?.delay ?? 1000, undefined, { signal }); }
       catch { return { name, success: false, duration: Date.now() - started, exitCode, stdout: stdout.text,

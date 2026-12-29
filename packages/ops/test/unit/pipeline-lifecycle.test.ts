@@ -15,6 +15,17 @@ describe('pipeline execution lifecycle', () => {
       .step('b', { run: 'true', dependsOn: ['a'] }).run()).rejects.toThrow('Circular');
   });
 
+  it.each([
+    { retry: { maxAttempts: Number.MAX_SAFE_INTEGER + 1 } },
+    { retry: { maxAttempts: 2, delay: 2_147_483_648 } },
+    { timeout: 2_147_483_648 },
+  ])('rejects limits that cannot be scheduled before starting any step (%j)', async config => {
+    const run = vi.fn(async () => {});
+    const pipeline = Pipeline.create('limits').step('first', { run }).step('invalid', { run, ...config });
+    await expect(pipeline.run()).rejects.toThrow(/Invalid (retry policy|timeout)/);
+    expect(run).not.toHaveBeenCalled();
+  });
+
   it('propagates a failed dependency through reverse-declared steps exactly once', async () => {
     const ran: string[] = [];
     const completed: string[] = [];
@@ -131,6 +142,51 @@ describe('pipeline execution lifecycle', () => {
     expect(ran).toBe(false);
   });
 
+  it('honours cancellation from the context even with a separate run signal', async () => {
+    const run = vi.fn(async () => {});
+    const result = await Pipeline.create('context').step('never', { run })
+      .run({ signal: AbortSignal.abort() }, { signal: new AbortController().signal });
+    expect(result.status).toBe('cancelled');
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it.each(['function', 'command'])('checks cancellation after the start observer before dispatching a %s', async kind => {
+    const controller = new AbortController();
+    const execute = vi.fn(async () => ({ exitCode: 0, stdout: '', stderr: '' }));
+    const result = await Pipeline.create('start').step('never', {
+      run: kind === 'command' ? 'embedded' : execute,
+      retry: { maxAttempts: 2 }, continueOnError: true,
+    }).run({}, {
+      signal: controller.signal, execute,
+      onEvent: async event => {
+        if (event.type !== 'step-start') return;
+        await setImmediate();
+        controller.abort();
+      },
+    });
+    expect(execute).not.toHaveBeenCalled();
+    expect(result.status).toBe('cancelled');
+    expect(result.steps[0]).toMatchObject({ success: false, cancelled: true, attempts: 1 });
+    expect(result.steps[0]?.continued).toBeUndefined();
+  });
+
+  it('keeps dependency decisions independent of edits to completion events', async () => {
+    const dependent = vi.fn(async () => {});
+    const result = await Pipeline.create('snapshot')
+      .step('first', { run: async () => ({ exitCode: 1, stdout: 'original', stderr: '' }) })
+      .step('dependent', { run: dependent, dependsOn: ['first'] })
+      .run({}, { onEvent: event => {
+        if (event.type === 'step-complete') {
+          event.result.success = true;
+          event.result.stdout = 'edited';
+        }
+      } });
+    expect(dependent).not.toHaveBeenCalled();
+    expect(result.status).toBe('failed');
+    expect(result.steps[0]).toMatchObject({ success: false, stdout: 'original' });
+    expect(result.steps[1]?.skipped).toBe(true);
+  });
+
   it('retains a failed matrix variant when deciding dependent readiness', async () => {
     let ran = false;
     const result = await Pipeline.create('matrix-failure').step('matrix', {
@@ -232,6 +288,32 @@ describe('pipeline execution lifecycle', () => {
         });
       expect(result.status).toBe('success');
     } finally { vi.unstubAllEnvs(); }
+  });
+
+  it.each([
+    { signal: 'SIGTERM' }, { ok: false }, { aborted: true },
+  ])('rejects a zero exit code with a conflicting execution result (%j)', async outcome => {
+    const dependent = vi.fn(async () => {});
+    const execute = vi.fn(async () => ({ exitCode: 0, stdout: 'partial', stderr: '', ...outcome }));
+    const result = await Pipeline.create('termination')
+      .step('run', { run: 'embedded' })
+      .step('next', { run: dependent, dependsOn: ['run'] })
+      .run({}, { execute });
+    expect(result.success).toBe(false);
+    expect(result.steps[0]).toMatchObject({ exitCode: 0, stdout: 'partial', success: false });
+    if ('signal' in outcome) expect(result.steps[0]?.signal).toBe(outcome.signal);
+    expect(dependent).not.toHaveBeenCalled();
+  });
+
+  it('does not retry or continue a command cancelled independently of the run', async () => {
+    const execute = vi.fn(async () => ({ exitCode: 0, stdout: '', stderr: '', aborted: true }));
+    const result = await Pipeline.create('aborted-command')
+      .step('run', { run: 'embedded', continueOnError: true, retry: { maxAttempts: 2, delay: 0 } })
+      .run({}, { execute });
+    expect(result.success).toBe(false);
+    expect(result.steps[0]).toMatchObject({ success: false, cancelled: true, attempts: 1 });
+    expect(result.steps[0]?.continued).toBeUndefined();
+    expect(execute).toHaveBeenCalledOnce();
   });
 
   it('allows a host to provide its existing execution engine', async () => {

@@ -150,6 +150,15 @@ export async function sleep(duration: string | number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms));
 }
 
+function deadline(duration: string | number, message = 'Operation timed out') {
+  const ms = parseTimeout(duration);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const promise = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), ms);
+  });
+  return { promise, cancel: () => clearTimeout(timer) };
+}
+
 /**
  * Create a timeout promise that rejects after a specified duration
  * @param duration - Timeout duration (string or milliseconds)
@@ -160,17 +169,11 @@ export function createTimeoutPromise(
   duration: string | number,
   message: string = 'Operation timed out'
 ): Promise<never> {
-  const ms = typeof duration === 'string' ? parseTimeout(duration) : duration;
-  
-  return new Promise((_, reject) => {
-    setTimeout(() => {
-      reject(new Error(message));
-    }, ms);
-  });
+  return deadline(duration, message).promise;
 }
 
 /**
- * Execute a function with a timeout
+ * Limit the wait for a function. Expiry does not cancel the function itself.
  * @param fn - Function to execute
  * @param timeout - Timeout duration
  * @param timeoutMessage - Custom timeout message
@@ -181,8 +184,12 @@ export async function withTimeout<T>(
   timeout: string | number,
   timeoutMessage?: string
 ): Promise<T> {
-  const timeoutPromise = createTimeoutPromise(timeout, timeoutMessage);
-  return Promise.race([fn(), timeoutPromise]);
+  const timeoutTask = deadline(timeout, timeoutMessage);
+  try {
+    return await Promise.race([fn(), timeoutTask.promise]);
+  } finally {
+    timeoutTask.cancel();
+  }
 }
 
 /**
