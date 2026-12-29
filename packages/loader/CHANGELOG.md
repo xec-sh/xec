@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+- Interrupt a pending read on iterator `return()` or `throw()`. Limit the queue to one line per pipe and support an optional `maxLineBytes` for both streaming APIs.
 - Honor abort and timeout in both streaming APIs. Drain final lines before completion and join the direct runtime on cancellation, synchronous callback errors and early iterator exit.
 - Apply polling exclusions to paths below each selected root, matching native watches. An explicit nested root keeps reporting changes even when an ancestor matches an exclusion.
 

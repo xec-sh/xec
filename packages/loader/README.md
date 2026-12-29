@@ -25,6 +25,8 @@ await executor.executeScript('./check.ts', {
 
 Both streaming APIs accept an `AbortSignal` as `signal` and an integer `timeout` in milliseconds (0 disables the deadline, maximum 2147483647). They drain the runtime's output before completing. Cancellation, timeout and synchronous callback errors reject after cleanup. Breaking out of `for await` also stops the direct runtime. Aborting the signal interrupts a pending read and discards queued lines.
 
+`streamLines` queues at most one complete line from each pipe. When the consumer pauses, the pipes can fill and slow the script. Calling `return()` or `throw()` interrupts a pending `next()` even when the script is silent. Both streaming APIs accept an optional positive safe integer `maxLineBytes` to bound each line in UTF-8 bytes, including any carriage return and excluding the newline. Exceeding the limit rejects with `RangeError`. By default a single line can be arbitrarily long.
+
 Cleanup sends `SIGTERM` to the owned runtime and requests `SIGKILL` after one second if it is still running. If the process and pipes have not closed after two seconds, the operation rejects with `Script cleanup unconfirmed`. These guarantees apply to the direct runtime. A script that starts independent processes must manage them itself.
 
 Inline evaluation and in-memory modules share one native

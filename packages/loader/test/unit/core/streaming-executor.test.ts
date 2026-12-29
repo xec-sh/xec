@@ -88,6 +88,102 @@ describe('streaming-executor: error surfacing', () => {
     expect(lines).toEqual(['one']);
   });
 
+  it.each(['return', 'throw'])('interrupts a silent next() on explicit %s()', async action => {
+    const marker = path.join(tempDir, 'completed');
+    await fs.writeFile(script, `
+      import { writeFileSync } from 'node:fs';
+      console.log(process.pid);
+      setTimeout(() => writeFileSync(${JSON.stringify(marker)}, 'too late'), 700);
+    `);
+    const { signal } = new AbortController();
+    const iterator = streamLines(script, { signal });
+    const pid = Number((await iterator.next()).value.line);
+    const pending = iterator.next();
+    if (action === 'return') await expect(iterator.return(undefined)).resolves.toMatchObject({ done: true });
+    else {
+      const failure = new Error('consumer stopped');
+      await expect(iterator.throw(failure)).rejects.toBe(failure);
+    }
+    await expect(pending).resolves.toMatchObject({ done: true });
+    expect(pid).toBeGreaterThan(0);
+    expect(() => process.kill(pid, 0)).toThrow();
+    expect(getEventListeners(signal, 'abort')).toHaveLength(0);
+    await expect(fs.access(marker)).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
+  it('can return during the path check before trying to spawn a runtime', async () => {
+    const iterator = streamLines(script, { runtime: '/no/such/runtime-xyz' });
+    const first = iterator.next();
+    const finished = iterator.return(undefined);
+    await expect(first).resolves.toMatchObject({ done: true });
+    await expect(finished).resolves.toMatchObject({ done: true });
+  });
+
+  it('delivers both final unterminated lines to a slow reader', async () => {
+    await fs.writeFile(script, 'process.stdout.write("1\\n2\\n3"); process.stderr.write("a\\nb\\nc");');
+    const lines = { stdout: [] as string[], stderr: [] as string[] };
+    for await (const event of streamLines(script)) {
+      lines[event.type].push(event.line);
+      await new Promise(resolve => setTimeout(resolve, 5));
+    }
+    expect(lines).toEqual({ stdout: ['1', '2', '3'], stderr: ['a', 'b', 'c'] });
+  });
+
+  it('applies backpressure to a stalled consumer without losing lines', async () => {
+    const marker = path.join(tempDir, 'flushed');
+    await fs.writeFile(script, `
+      import { once } from 'node:events';
+      import { writeFileSync } from 'node:fs';
+      console.log('ready');
+      for (let i = 0; i < 512; i++) {
+        if (!process.stdout.write(i + ':' + 'x'.repeat(8192) + '\\n')) await once(process.stdout, 'drain');
+      }
+      writeFileSync(${JSON.stringify(marker)}, 'flushed');
+    `);
+    const iterator = streamLines(script);
+    let count = 0;
+    try {
+      expect((await iterator.next()).value.line).toBe('ready');
+      await new Promise(resolve => setTimeout(resolve, 250));
+      await expect(fs.access(marker)).rejects.toMatchObject({ code: 'ENOENT' });
+      for await (const event of iterator) {
+        expect(event.line).toBe(count + ':' + 'x'.repeat(8192));
+        count++;
+      }
+      expect(count).toBe(512);
+      expect(await fs.readFile(marker, 'utf8')).toBe('flushed');
+    } finally {
+      await iterator.return(undefined);
+    }
+  });
+
+  it('decodes split UTF-8, newlines and a final unterminated line with a byte limit', async () => {
+    await fs.writeFile(script, `
+      process.stdout.write(Buffer.from([0xf0, 0x9f]));
+      setTimeout(() => {
+        process.stdout.write(Buffer.from([0x98, 0x80]));
+        process.stdout.write('\\n\\na\\r');
+        setTimeout(() => process.stdout.write('\\nb'), 20);
+      }, 20);
+    `);
+    const lines: string[] = [];
+    for await (const event of streamLines(script, { maxLineBytes: 4 })) lines.push(event.line);
+    expect(lines).toEqual(['😀', 'a\r', 'b']);
+    await expect(streamLines(script, { maxLineBytes: 3 }).next()).rejects.toThrow(RangeError);
+  });
+
+  it('fails on excess bytes before an unbounded line ends', async () => {
+    await fs.writeFile(script, 'process.stdout.write("12"); setTimeout(() => process.stdout.write("345"), 20);');
+    await expect(streamExecute(script, { maxLineBytes: 4 })).rejects.toThrow(RangeError);
+    await expect(streamLines(script, { maxLineBytes: 4 }).next()).rejects.toThrow(RangeError);
+  });
+
+  it.each([0, -1, 1.5, Infinity])('rejects invalid maxLineBytes (%s) before spawning', async maxLineBytes => {
+    const options = { maxLineBytes, runtime: '/no/such/runtime-xyz' };
+    await expect(streamExecute(script, options)).rejects.toThrow(RangeError);
+    await expect(streamLines(script, options).next()).rejects.toThrow(RangeError);
+  });
+
   it('joins the runtime and preserves a synchronous callback failure', async () => {
     await fs.writeFile(script, 'console.log(process.pid); setTimeout(() => {}, 3500);');
     const failure = new Error('observer failed');

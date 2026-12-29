@@ -25,6 +25,8 @@ export interface StreamingExecutionOptions {
   timeout?: number;
   /** AbortSignal for cancellation */
   signal?: AbortSignal;
+  /** Optional positive UTF-8 byte limit per line, excluding the newline. */
+  maxLineBytes?: number;
   /** Custom node/bun/deno binary path */
   runtime?: string;
   /** Additional runtime flags (e.g., --experimental-specifier-resolution) */
@@ -84,17 +86,21 @@ export async function streamExecute(
 async function runStreaming(
   scriptPath: string,
   options: StreamingExecutionOptions,
-  onEvent: (event: StreamEvent) => void,
-  iteratorClosed?: AbortSignal
+  onEvent: (event: StreamEvent) => void | Promise<void>,
+  iterator?: { signal: AbortSignal; release(): void }
 ): Promise<StreamingResult> {
-  const { signal, timeout = 0 } = options;
+  const { signal, timeout = 0, maxLineBytes } = options;
   if (signal?.aborted) throw new Error('Execution aborted');
   if (!Number.isInteger(timeout) || timeout < 0 || timeout > 2_147_483_647) {
     throw new RangeError('Script timeout must be an integer between 0 and 2147483647ms');
   }
+  if (maxLineBytes !== undefined && (!Number.isSafeInteger(maxLineBytes) || maxLineBytes < 1)) {
+    throw new RangeError('maxLineBytes must be a positive safe integer');
+  }
   const absolutePath = path.resolve(scriptPath);
   await fs.access(absolutePath);
   if (signal?.aborted) throw new Error('Execution aborted');
+  iterator?.signal.throwIfAborted();
 
   const isTS = absolutePath.endsWith('.ts') || absolutePath.endsWith('.tsx');
   const args = [...(options.runtimeFlags ?? []), ...(isTS ? ['--import', 'tsx'] : []), absolutePath];
@@ -120,7 +126,7 @@ async function runStreaming(
       clearTimeout(forceId);
       clearTimeout(cleanupId);
       signal?.removeEventListener('abort', abort);
-      iteratorClosed?.removeEventListener('abort', close);
+      iterator?.signal.removeEventListener('abort', close);
       if (failure) reject(failure.error);
       else resolve({ exitCode, signal: termination, duration: Date.now() - startTime });
     };
@@ -135,6 +141,7 @@ async function runStreaming(
       if (settled || stopping) return;
       stopping = true;
       clearTimeout(timeoutId);
+      iterator?.release();
       terminate('SIGTERM');
       forceId = setTimeout(() => terminate('SIGKILL'), 1000);
       cleanupId = setTimeout(() => {
@@ -152,23 +159,21 @@ async function runStreaming(
     };
     const abort = () => fail(new Error('Execution aborted'));
     child.on('error', fail);
-    // "exit" may precede the last stdout/stderr data and unterminated line.
-    child.once('close', finish);
-    for (const type of ['stdout', 'stderr'] as const) {
-      child[type].on('error', fail);
-      processLines(child[type], line => {
-        if (stopping || settled) return;
-        try { onEvent({ type, line, timestamp: Date.now() }); }
-        catch (error) { fail(error); }
-      });
-    }
+    const drains = Promise.all((['stdout', 'stderr'] as const).map(type =>
+      processLines(child[type], line => onEvent({ type, line, timestamp: Date.now() }),
+        () => stopping || settled, maxLineBytes).catch(fail)
+    ));
+    // "close" can precede delivery of a final line to a slow iterator.
+    child.once('close', (code, termination) => {
+      void drains.then(() => finish(code, termination));
+    });
     if (timeout) {
       timeoutId = setTimeout(() => fail(new Error(`Script execution timed out after ${timeout}ms`)), timeout);
     }
     signal?.addEventListener('abort', abort, { once: true });
-    iteratorClosed?.addEventListener('abort', close, { once: true });
+    iterator?.signal.addEventListener('abort', close, { once: true });
     if (signal?.aborted) abort();
-    if (iteratorClosed?.aborted) close();
+    if (iterator?.signal.aborted) close();
   });
 }
 
@@ -184,12 +189,27 @@ async function runStreaming(
  * }
  * ```
  */
-export async function* streamLines(
+export function streamLines(
   scriptPath: string,
   options: StreamingExecutionOptions = {}
 ): AsyncGenerator<StreamEvent> {
-  const events: StreamEvent[] = [];
   const closed = new AbortController();
+  const iterator = readLines(scriptPath, options, closed);
+  // Native async generators queue return/throw behind an outstanding next().
+  // Signal the owned runtime now, even when a silent script has no next line.
+  const finish = iterator.return.bind(iterator);
+  const fail = iterator.throw.bind(iterator);
+  iterator.return = value => { closed.abort(); return finish(value); };
+  iterator.throw = error => { closed.abort(); return fail(error); };
+  return iterator;
+}
+
+async function* readLines(
+  scriptPath: string,
+  options: StreamingExecutionOptions,
+  closed: AbortController
+): AsyncGenerator<StreamEvent> {
+  const events: { event: StreamEvent; resume(): void }[] = [];
   let done = false;
   let resolveWait: (() => void) | undefined;
   const wake = () => {
@@ -200,18 +220,32 @@ export async function* streamLines(
     done = true;
     wake();
   };
-  const execution = runStreaming(scriptPath, options, event => {
-    events.push(event);
+  const release = () => {
+    for (const queued of events) queued.resume();
+    events.length = 0;
     wake();
-  }, closed.signal);
+  };
+  // Each pipe awaits acceptance before parsing its next line, so at most
+  // one stdout event and one stderr event are queued at any time.
+  const execution = runStreaming(scriptPath, options, event => new Promise<void>(resume => {
+    events.push({ event, resume });
+    wake();
+  }), { signal: closed.signal, release }).catch((error: unknown) => {
+    // An explicit return during the path check cancels before spawn.
+    if (!closed.signal.aborted || error !== closed.signal.reason) throw error;
+  });
   // Observe rejection even if the consumer is currently processing a line.
   void execution.then(completed, completed);
   try {
-    while (!done || events.length) {
-      // One data chunk can enqueue several lines before the consumer cancels.
+    while (!closed.signal.aborted && (!done || events.length)) {
       if (options.signal?.aborted) throw new Error('Execution aborted');
-      if (events.length) yield events.shift()!;
-      else await new Promise<void>(resolve => { resolveWait = resolve; });
+      const queued = events.shift();
+      if (queued) {
+        queued.resume();
+        yield queued.event;
+      } else {
+        await new Promise<void>(resolve => { resolveWait = resolve; });
+      }
     }
   } finally {
     closed.abort();
@@ -219,21 +253,36 @@ export async function* streamLines(
   }
 }
 
-/**
- * Process a readable stream line-by-line.
- */
-function processLines(stream: Readable, handler: (line: string) => void): void {
+/** Decode UTF-8 across chunk boundaries and apply backpressure between lines. */
+async function processLines(
+  stream: Readable,
+  handler: (line: string) => void | Promise<void>,
+  stopped: () => boolean,
+  maxLineBytes?: number
+): Promise<void> {
   let buffer = '';
-  stream.setEncoding('utf-8');
-  stream.on('data', (chunk: string) => {
-    buffer += chunk;
-    const lines = buffer.split('\n');
-    buffer = lines.pop() ?? '';
-    for (const line of lines) {
-      if (line) handler(line);
+  let bytes = 0;
+  stream.setEncoding('utf8');
+  for await (const chunk of stream) {
+    if (typeof chunk !== 'string') throw new TypeError('Expected UTF-8 script output');
+    let start = 0;
+    while (start < chunk.length && !stopped()) {
+      const end = chunk.indexOf('\n', start);
+      const fragment = end < 0 ? chunk.slice(start) : chunk.slice(start, end);
+      if (maxLineBytes !== undefined) {
+        bytes += Buffer.byteLength(fragment);
+        if (bytes > maxLineBytes) throw new RangeError(`Script output line exceeds ${maxLineBytes} bytes`);
+      }
+      buffer += fragment;
+      if (end < 0) break;
+      if (buffer) {
+        const accepted = handler(buffer);
+        if (accepted) await accepted;
+      }
+      buffer = '';
+      bytes = 0;
+      start = end + 1;
     }
-  });
-  stream.on('end', () => {
-    if (buffer) handler(buffer);
-  });
+  }
+  if (buffer && !stopped()) await handler(buffer);
 }
