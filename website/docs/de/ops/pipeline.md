@@ -6,7 +6,7 @@ description: "Sequentielle und parallele Schrittausführung mit der Klasse Pipel
 slug: "/de/docs/ops/pipeline"
 locale: "de"
 canonicalId: "ops/pipeline"
-canonicalSha256: "569e116bd97b4efe"
+canonicalSha256: "5a4ca4271de47010"
 ---
 
 # Pipeline-Engine {#pipeline-engine}
@@ -84,6 +84,9 @@ const result = await Pipeline.create('example')
 ```
 
 ### Wiederholungsversuche (Retry) {#retry}
+
+Der aktuelle Quellcode prüft vor dem Start alle Schritte. Geben Sie für die Anzahl der Versuche eine positive, in JavaScript sicher darstellbare ganze Zahl an. Das Zeitlimit eines Schritts muss eine positive ganze Zahl in Millisekunden sein, die Wartezeit vor einem weiteren Versuch mindestens null. `run.timeout` eines Befehls hat Vorrang vor dem Zeitlimit des Schritts und akzeptiert Zeitangaben von Core wie `'1.5s'`. Der Wert 0 deaktiviert das Zeitlimit des Befehls. Zeitlimit und Wartezeit dürfen jeweils höchstens 2.147.483.647 ms betragen.
+
 Wiederholen Sie nur Schritte, deren Wirkungen gefahrlos wiederholt werden können. Diese Richtlinie wiederholt einen fehlgeschlagenen Schritt; sie gleicht kein unsicheres früheres Remote-Ergebnis ab:
 
 ```typescript
@@ -176,7 +179,11 @@ Jeder Schritt behält ein begrenztes UTF-8-Ausgabeende pro Stream; `outputTrunca
 
 **Im aktuellen Quellcode** breitet ein fehlgeschlagener Schritt Überspringungen über vor ihm deklarierte abhängige Schritte aus. Das aufbewahrte Ausgabeende enthält nur vollständige Zeichen und kann leer sein, wenn das letzte Zeichen das Byte-Limit überschreitet. Die beiden Ausgabestreams können Observer gleichzeitig benachrichtigen. Der Schrittabschluss wartet auf beide Streams und ihre ausstehenden Callbacks, selbst wenn ein Stream vorzeitig schließt. Der erste Observer-Fehler lässt den Lauf fehlschlagen.
 
+Ein Observer erhält bei Abschluss eine Momentaufnahme. Änderungen daran beeinflussen weder die aufgezeichnete Ausgabe noch die Prüfung der Abhängigkeiten. Ein Abbruch über den Kontext oder die Ausführungsoptionen während des Wartens auf einen `step-start`-Observer verhindert den Start dieses Versuchs.
+
 Zeichenketten-Befehle verwenden eine Shell. Ein `Command`-Objekt nutzt standardmäßig die direkte Ausführung; verwenden Sie also `{ command: process.execPath, args: ['script.mjs', userInput] }`, wenn Werte reine Daten bleiben müssen. `execute` kann die bestehende Xec-Engine des Hosts bereitstellen.
+
+Liefert der Host ein vollständiges Core-Ergebnis, prüft der aktuelle Quellcode neben dem Exitcode auch `ok`, `signal` und `aborted`. Das Beendigungssignal bleibt beim Schritt gespeichert, selbst wenn ein Ausgabestream vorzeitig schließt. Meldet ein Befehl einen Abbruch, wird er weder wiederholt noch als erfolgreicher Schritt gewertet. Das eigene `signal` eines `Command`-Objekts gilt vor dem Start, während der Ausführung und während der Wartezeiten zwischen Versuchen. Ein Abbruch über dieses Signal beendet den Schritt. Unabhängige Schritte können weiterhin ausgeführt werden.
 
 Ein Abbruch stoppt die Aufnahme weiterer Schritte und wartet auf aktive Executoren. Funktionsschritte müssen mit `ctx.signal` kooperieren; eine JavaScript-Funktion kann innerhalb ihres Hosts nicht sicher zwangsbeendet werden. Verwenden Sie für benutzerdefinierte Skripte die nachstehende API für separate Prozesse. Ein Remote-Abbruch signalisiert den SSH-Kanal; er kann nicht garantieren, dass ein Remote-Job, der sich als Daemon abgekoppelt hat oder Signale ignoriert, angehalten wurde. Prüfen Sie dessen Zustand, bevor Sie Wirkungen wiederholen. Wiederholungsversuche erfordern idempotente Schritte. `cache` bleibt ein reserviertes Feld und speichert keine Ausführungsergebnisse zwischen.
 

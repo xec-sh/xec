@@ -6,7 +6,7 @@ description: "불안정한 작업을 위한 백오프 기반 재시도 정책"
 slug: "/ko/docs/ops/retry"
 locale: "ko"
 canonicalId: "ops/retry"
-canonicalSha256: "b87ad24c048b43c5"
+canonicalSha256: "a4be23336a687c5e"
 ---
 
 # 재시도 정책 {#retry-policies}
@@ -53,6 +53,8 @@ const result = await policy.execute(() => $`node --version`);
 | `exponential` | 지연 시간이 두 배씩 증가 (기본값) | 200, 400, 800, 1600 |
 
 ## 설정 {#configuration}
+
+현재 소스에서 `retry`는 작업을 호출하기 전에 정책을 검증합니다. `maxAttempts`에는 양의 안전한 정수를, 지연 시간과 배수에는 0 이상의 유한한 수를 지정하세요. `jitter`는 0 이상 1 이하로 설정하세요. 지터를 포함한 최종 지연 시간은 `maxDelay`를 넘지 않으며, `maxDelay`의 상한은 2,147,483,647밀리초입니다. 안전하게 반복할 수 있는 작업만 재시도하세요. 타임아웃이 발생했다는 사실만으로는 원격 작업이 실제로 반영되었는지 판단할 수 없습니다.
 
 ```typescript
 import { BackoffStrategy } from '@xec-sh/ops';

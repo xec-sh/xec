@@ -4,7 +4,7 @@ description: "Surveiller des répertoires ciblés et exécuter des commandes, de
 slug: "/fr/docs/commands/built-in/watch"
 locale: "fr"
 canonicalId: "commands/built-in/watch"
-canonicalSha256: "ba7eb2ac0654fde5"
+canonicalSha256: "6b3ef19a55d62c93"
 ---
 
 # watch {#watch}
@@ -59,6 +59,8 @@ xec watch local --interactive
 ## Syntaxe des motifs {#pattern-syntax}
 
 `--pattern` correspond à un **nom de base**, et non à un chemin relatif complet. Utilisez des motifs simples avec `*` et `?`, par exemple `*.ts` ou `config?.json`. Répétez l'option pour plusieurs types de fichiers. L'expansion d'accolades et les motifs glob récursifs sur les chemins ne font pas partie du contrat de correspondance pris en charge.
+
+Dans le code source actuel, tous les signes de ponctuation d'un motif de nom de fichier sont interprétés littéralement, à l'exception de `*` et `?`. Par exemple, le motif `*.ts` sélectionne `report.ts` et ignore `reports`.
 
 Un chemin positionnel local tel que `src/**/*.ts` sélectionne la racine de surveillance `src` et fait correspondre son dernier segment de nom de base de manière récursive. Préférez une racine explicite et `--pattern '*.ts'` ; cela rend également la portée analysée plus claire.
 
@@ -126,6 +128,8 @@ commands:
 ## Surveillance programmatique {#programmatic-watching}
 
 L'observateur partagé est disponible depuis `@xec-sh/loader/watch`. Ses valeurs par défaut diffèrent de celles de la CLI : un anti-rebond de `200` ms, uniquement les extensions de script et des exclusions pour `node_modules`, `.git`, `dist`, `coverage` et `.turbo`. Définissez `extensions: []` pour observer tous les types de fichiers. `ignore` contient des fragments de chemin littéraux.
+
+Dans le code source actuel, les observateurs natifs et les observateurs par scrutation recherchent ces fragments dans les chemins relatifs à chaque racine sélectionnée. Par exemple, si vous choisissez explicitement `dist/src` comme racine de surveillance, les filtres par défaut incluent `dist/src/index.ts` et continuent d'exclure `dist/src/dist/generated.ts`.
 
 ```typescript
 import { FileWatcher } from '@xec-sh/loader/watch';

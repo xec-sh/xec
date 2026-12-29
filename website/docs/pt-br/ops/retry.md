@@ -6,7 +6,7 @@ description: "Políticas de nova tentativa com backoff para operações instáve
 slug: "/pt-br/docs/ops/retry"
 locale: "pt-br"
 canonicalId: "ops/retry"
-canonicalSha256: "b87ad24c048b43c5"
+canonicalSha256: "a4be23336a687c5e"
 ---
 
 # Políticas de Nova Tentativa {#retry-policies}
@@ -53,6 +53,8 @@ const result = await policy.execute(() => $`node --version`);
 | `exponential` | O atraso dobra (padrão) | 200, 400, 800, 1600 |
 
 ## Configuração {#configuration}
+
+No código-fonte atual, `retry` valida a política antes de chamar a operação. Para `maxAttempts`, use um inteiro positivo dentro do intervalo de inteiros seguros do JavaScript. Para os atrasos e o multiplicador, use números finitos maiores ou iguais a zero. Defina `jitter` entre 0 e 1, inclusive. O atraso final, já com o jitter, não ultrapassa `maxDelay`, cujo valor máximo é de 2.147.483.647 ms. Só repita operações que possam ser executadas novamente com segurança. O simples fato de o tempo limite ter expirado não permite saber se uma ação remota surtiu efeito.
 
 ```typescript
 import { BackoffStrategy } from '@xec-sh/ops';

@@ -6,7 +6,7 @@ description: "Politiques de nouvelle tentative avec backoff pour les opérations
 slug: "/fr/docs/ops/retry"
 locale: "fr"
 canonicalId: "ops/retry"
-canonicalSha256: "b87ad24c048b43c5"
+canonicalSha256: "a4be23336a687c5e"
 ---
 
 # Politiques de nouvelle tentative {#retry-policies}
@@ -54,6 +54,8 @@ const result = await policy.execute(() => $`node --version`);
 | `exponential` | Le délai double (par défaut) | 200, 400, 800, 1600 |
 
 ## Configuration {#configuration}
+
+Dans le code source actuel, `retry` valide la politique avant d'appeler l'opération. Pour `maxAttempts`, choisissez un entier strictement positif dans la plage des entiers sûrs de JavaScript. Pour les délais et le multiplicateur, utilisez des nombres finis supérieurs ou égaux à zéro. Réglez `jitter` entre 0 et 1 inclus. Le délai final, variation aléatoire comprise, ne dépasse pas `maxDelay`, dont la valeur maximale est de 2 147 483 647 ms. Ne relancez que les opérations que vous pouvez répéter sans risque. L'expiration du délai ne suffit pas à déterminer si une action distante a pris effet.
 
 ```typescript
 import { BackoffStrategy } from '@xec-sh/ops';

@@ -6,7 +6,7 @@ description: "Sekwencyjne i równoległe wykonywanie kroków z użyciem klasy Pi
 slug: "/pl/docs/ops/pipeline"
 locale: "pl"
 canonicalId: "ops/pipeline"
-canonicalSha256: "569e116bd97b4efe"
+canonicalSha256: "5a4ca4271de47010"
 ---
 
 # Silnik potoków {#pipeline-engine}
@@ -100,6 +100,9 @@ const result = await Pipeline.create('example')
 ```
 
 ### Ponawianie prób {#retry}
+
+W aktualnym kodzie źródłowym wszystkie kroki są sprawdzane przed rozpoczęciem wykonania. Liczba prób musi być dodatnią liczbą całkowitą z bezpiecznego zakresu JavaScript. Limit czasu kroku podaj jako dodatnią całkowitą liczbę milisekund, a opóźnienie przed ponowieniem jako liczbę nieujemną. Ustawienie `run.timeout` polecenia ma pierwszeństwo przed limitem kroku i przyjmuje czasy w formacie Core, np. `'1.5s'`. Wartość 0 wyłącza limit czasu polecenia. Limit i opóźnienie nie mogą przekraczać 2 147 483 647 ms każde.
+
 Ponawiaj wyłącznie kroki, których efekty można bezpiecznie powtórzyć. Ta polityka
 powtarza nieudany krok; nie uzgadnia wcześniejszego niepewnego efektu zdalnego:
 
@@ -210,10 +213,14 @@ strumienie wyjściowe mogą powiadamiać obserwatorów współbieżnie. Zakończ
 czeka na oba strumienie oraz ich zaległe wywołania zwrotne, nawet jeśli jeden ze
 strumieni zamknie się przedwcześnie. Pierwszy błąd obserwatora odrzuca uruchomienie.
 
+Po zakończeniu kroku obserwator otrzymuje migawkę. Jej edycja nie zmienia zapisanego wyjścia ani wyników sprawdzania zależności. Jeśli podczas oczekiwania na obserwatora `step-start` nastąpi anulowanie przez kontekst lub opcje uruchomienia, ta próba się nie rozpocznie.
+
 Polecenia tekstowe używają powłoki. Obiekt `Command` domyślnie używa wykonania
 bezpośredniego, więc stosuj `{ command: process.execPath, args: ['script.mjs', userInput] }`,
 gdy wartości muszą pozostać danymi. Pole `execute` może dostarczyć istniejący silnik
 Xec hosta.
+
+Gdy host zwraca pełny wynik Core, aktualny kod sprawdza oprócz kodu wyjścia także `ok`, `signal` i `aborted`. Sygnał zakończenia pozostaje zapisany w kroku nawet po przedwczesnym zamknięciu strumienia wyjściowego. Polecenie zgłaszające anulowanie nie jest ponawiane ani uznawane za udany krok. Własne pole `signal` obiektu `Command` działa przed uruchomieniem, podczas wykonywania i w przerwach między próbami. Anulowanie za pomocą tego sygnału zatrzymuje krok. Kroki niezależne nadal mogą się wykonać.
 
 Anulowanie zatrzymuje dopuszczanie kolejnych kroków i czeka na aktywne wykonawcy.
 Kroki funkcyjne muszą współpracować z `ctx.signal`; funkcji JavaScript nie można

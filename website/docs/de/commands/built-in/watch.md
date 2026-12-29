@@ -4,7 +4,7 @@ description: "Eingegrenzte Verzeichnisse überwachen und Befehle, Aufgaben oder 
 slug: "/de/docs/commands/built-in/watch"
 locale: "de"
 canonicalId: "commands/built-in/watch"
-canonicalSha256: "ba7eb2ac0654fde5"
+canonicalSha256: "6b3ef19a55d62c93"
 ---
 
 # watch {#watch}
@@ -59,6 +59,8 @@ xec watch local --interactive
 ## Muster-Syntax {#pattern-syntax}
 
 `--pattern` prüft gegen einen **Basename** (Dateinamen ohne Pfad), nicht gegen einen vollständigen relativen Pfad. Verwenden Sie einfache `*`- und `?`-Muster, zum Beispiel `*.ts` oder `config?.json`. Wiederholen Sie die Option für mehrere Dateitypen. Klammer-Expansion (Brace Expansion) und rekursive Pfad-Globs werden im Matcher-Vertrag nicht unterstützt.
+
+Im aktuellen Quellcode gelten alle Satzzeichen außer `*` und `?` wörtlich. Das Muster `*.ts` erfasst zum Beispiel `report.ts` und überspringt `reports`.
 
 Ein lokaler Positions-Pfad wie `src/**/*.ts` wählt `src` als Überwachungs-Stammverzeichnis und gleicht sein letztes Basename-Segment rekursiv ab. Bevorzugen Sie eine explizite Wurzel und `--pattern '*.ts'`; das macht auch den gescannten Bereich klarer.
 
@@ -126,6 +128,8 @@ commands:
 ## Programmatische Überwachung {#programmatic-watching}
 
 Der gemeinsame Watcher ist über `@xec-sh/loader/watch` verfügbar. Seine Standardwerte unterscheiden sich von denen der CLI: `200` ms Debounce, nur Skript-Erweiterungen sowie Ausschlüsse für `node_modules`, `.git`, `dist`, `coverage` und `.turbo`. Setzen Sie `extensions: []`, um jeden Dateityp zu beobachten. `ignore` enthält wörtliche Pfadfragmente.
+
+Im aktuellen Quellcode prüfen sowohl die native Überwachung als auch das Polling diese Fragmente relativ zum jeweiligen Stammverzeichnis. Wenn Sie `dist/src` ausdrücklich auswählen, erfassen die Standardfilter `dist/src/index.ts` und schließen `dist/src/dist/generated.ts` weiterhin aus.
 
 ```typescript
 import { FileWatcher } from '@xec-sh/loader/watch';

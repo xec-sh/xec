@@ -4,7 +4,7 @@ description: "Observa directorios delimitados y ejecuta comandos, tareas o scrip
 slug: "/es/docs/commands/built-in/watch"
 locale: "es"
 canonicalId: "commands/built-in/watch"
-canonicalSha256: "ba7eb2ac0654fde5"
+canonicalSha256: "6b3ef19a55d62c93"
 ---
 
 # watch {#watch}
@@ -59,6 +59,8 @@ xec watch local --interactive
 ## Sintaxis de patrones {#pattern-syntax}
 
 `--pattern` coincide con un **nombre base**, no con una ruta relativa completa. Usa patrones simples `*` y `?`, por ejemplo `*.ts` o `config?.json`. Repite la opción para varios tipos de archivo. La expansión de llaves y los globs de ruta recursivos no forman parte del contrato de coincidencia admitido.
+
+En el código fuente actual, todos los signos de puntuación de un patrón de nombre de archivo se interpretan literalmente, salvo `*` y `?`. Por ejemplo, `*.ts` coincide con `report.ts` y omite `reports`.
 
 Una ruta posicional local como `src/**/*.ts` selecciona la raíz de observación `src` y coincide de forma recursiva con su segmento de nombre base final. Es preferible usar una raíz explícita y `--pattern '*.ts'`; esto también deja claro el alcance analizado.
 
@@ -126,6 +128,8 @@ commands:
 ## Observación programática {#programmatic-watching}
 
 El observador compartido está disponible en `@xec-sh/loader/watch`. Sus valores predeterminados difieren de los de la CLI: un antirrebote de `200` ms, solo extensiones de script y exclusiones para `node_modules`, `.git`, `dist`, `coverage` y `.turbo`. Establece `extensions: []` para observar todo tipo de archivos. `ignore` contiene fragmentos literales de ruta.
+
+En el código fuente actual, tanto los observadores nativos como los de sondeo buscan estos fragmentos en las rutas relativas a cada raíz seleccionada. Por ejemplo, si eliges explícitamente `dist/src` como raíz, los filtros predeterminados incluyen `dist/src/index.ts` y siguen excluyendo `dist/src/dist/generated.ts`.
 
 ```typescript
 import { FileWatcher } from '@xec-sh/loader/watch';

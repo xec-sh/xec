@@ -4,7 +4,7 @@ description: "Pantau direktori tertentu dan jalankan perintah, tugas, atau skrip
 slug: "/id/docs/commands/built-in/watch"
 locale: "id"
 canonicalId: "commands/built-in/watch"
-canonicalSha256: "ba7eb2ac0654fde5"
+canonicalSha256: "6b3ef19a55d62c93"
 ---
 
 # watch {#watch}
@@ -59,6 +59,8 @@ xec watch local --interactive
 ## Sintaks Pola {#pattern-syntax}
 
 `--pattern` mencocokkan **nama dasar** (basename), bukan path relatif lengkap. Gunakan pola sederhana `*` dan `?`, misalnya `*.ts` atau `config?.json`. Ulangi opsi ini untuk beberapa jenis berkas. Ekspansi kurung kurawal dan glob path rekursif bukan merupakan kontrak pencocokan yang didukung.
+
+Dalam kode sumber saat ini, semua tanda baca selain `*` dan `?` dicocokkan secara harfiah. Misalnya, pola `*.ts` cocok dengan `report.ts` dan melewatkan `reports`.
 
 Path posisional lokal seperti `src/**/*.ts` memilih root pemantauan `src` dan mencocokkan segmen nama dasar akhirnya secara rekursif. Sebaiknya gunakan root eksplisit dan `--pattern '*.ts'`; cara ini juga memperjelas cakupan yang dipindai.
 
@@ -126,6 +128,8 @@ commands:
 ## Pemantauan Terprogram {#programmatic-watching}
 
 Pemantau bersama tersedia dari `@xec-sh/loader/watch`. Nilai default-nya berbeda dari CLI: debounce `200` md, hanya ekstensi skrip, serta pengecualian untuk `node_modules`, `.git`, `dist`, `coverage`, dan `.turbo`. Atur `extensions: []` untuk mengamati setiap jenis berkas. `ignore` berisi fragmen path literal.
+
+Dalam kode sumber saat ini, baik pemantau bawaan sistem maupun pemantau yang menggunakan polling mencocokkan fragmen ini dengan path relatif terhadap setiap direktori akar yang dipilih. Jika Anda memilih `dist/src` secara eksplisit, filter bawaan menyertakan `dist/src/index.ts` dan tetap mengecualikan `dist/src/dist/generated.ts`.
 
 ```typescript
 import { FileWatcher } from '@xec-sh/loader/watch';

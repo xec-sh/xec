@@ -6,7 +6,7 @@ description: "Eksekusi langkah berurutan dan paralel dengan kelas Pipeline"
 slug: "/id/docs/ops/pipeline"
 locale: "id"
 canonicalId: "ops/pipeline"
-canonicalSha256: "569e116bd97b4efe"
+canonicalSha256: "5a4ca4271de47010"
 ---
 
 # Mesin Pipeline {#pipeline-engine}
@@ -84,6 +84,9 @@ const result = await Pipeline.create('example')
 ```
 
 ### Percobaan Ulang {#retry}
+
+Kode sumber saat ini memvalidasi semua langkah sebelum menjalankannya. Gunakan bilangan bulat positif dalam rentang aman JavaScript untuk jumlah percobaan, bilangan bulat positif dalam milidetik untuk batas waktu langkah, dan nilai nonnegatif untuk jeda percobaan ulang. Pengaturan `run.timeout` pada perintah mengesampingkan batas waktu langkah dan menerima durasi dalam format Core seperti `'1.5s'`. Nilai 0 menonaktifkan batas waktu perintah. Batas waktu dan jeda masing-masing tidak boleh lebih dari 2.147.483.647 ms.
+
 Ulangi hanya langkah yang efeknya aman untuk diulang. Kebijakan ini mengulang langkah yang gagal; kebijakan ini tidak merekonsiliasi efek jarak jauh sebelumnya yang tidak pasti:
 
 ```typescript
@@ -176,7 +179,11 @@ Setiap langkah mempertahankan tail output UTF-8 terbatas per aliran; `outputTrun
 
 **Dalam sumber saat ini**, langkah yang gagal menyebarkan pelompatan (skip) ke dependen yang dideklarasikan sebelumnya. Tail yang dipertahankan hanya berisi karakter lengkap dan bisa kosong ketika karakter terakhir melebihi batas byte. Kedua aliran output dapat memberi tahu pengamat secara bersamaan. Penyelesaian langkah menunggu kedua aliran dan callback-nya yang tertunda, meskipun salah satu aliran ditutup lebih awal. Kesalahan pengamat pertama menolak run tersebut.
 
+Saat langkah selesai, pengamat menerima salinan keadaan saat itu. Perubahan pada salinan ini tidak memengaruhi keluaran yang tercatat atau pemeriksaan dependensi. Jika pembatalan melalui konteks atau opsi eksekusi terjadi saat menunggu pengamat `step-start`, percobaan itu tidak akan dimulai.
+
 Perintah string menggunakan shell. Objek `Command` secara default menggunakan eksekusi langsung, jadi gunakan `{ command: process.execPath, args: ['script.mjs', userInput] }` ketika nilai harus tetap menjadi data. `execute` dapat menyediakan mesin Xec yang sudah ada milik host.
+
+Jika host mengembalikan hasil Core lengkap, kode sumber saat ini memeriksa kode keluar beserta `ok`, `signal`, dan `aborted`. Sinyal penghentian tetap tercatat pada langkah meskipun aliran keluaran ditutup lebih awal. Perintah yang melaporkan pembatalan tidak dicoba ulang ataupun dianggap berhasil. Properti `signal` milik objek `Command` berlaku sebelum eksekusi, selama eksekusi, dan sepanjang jeda percobaan ulang. Pembatalan lewat sinyal ini menghentikan langkah tersebut. Langkah lain yang independen tetap dapat dijalankan.
 
 Pembatalan menghentikan penerimaan langkah lebih lanjut dan menunggu eksekutor yang aktif. Langkah fungsi harus bekerja sama dengan `ctx.signal`; fungsi JavaScript tidak dapat dihentikan secara paksa dengan aman di dalam host-nya. Untuk skrip yang ditulis pengguna gunakan API proses terpisah di bawah ini. Pembatalan jarak jauh memberi sinyal ke channel SSH; pembatalan ini tidak dapat menjamin bahwa pekerjaan jarak jauh yang berubah menjadi daemon atau mengabaikan sinyal telah berhenti. Verifikasi statusnya sebelum mencoba ulang efek. Percobaan ulang memerlukan langkah yang idempoten. `cache` tetap menjadi bidang cadangan dan tidak meng-cache eksekusi.
 

@@ -4,7 +4,7 @@ description: "指定したディレクトリを監視し、コマンド、タス
 slug: "/ja/docs/commands/built-in/watch"
 locale: "ja"
 canonicalId: "commands/built-in/watch"
-canonicalSha256: "ba7eb2ac0654fde5"
+canonicalSha256: "6b3ef19a55d62c93"
 ---
 
 # watch {#watch}
@@ -59,6 +59,8 @@ xec watch local --interactive
 ## パターン構文 {#pattern-syntax}
 
 `--pattern` は完全な相対パスではなく、**ベースネーム** に一致します。`*.ts` や `config?.json` のようなシンプルな `*` および `?` パターンを使用してください。複数のファイルタイプを指定する場合はオプションを繰り返し指定します。ブレース展開や再帰的なパスグロブはサポートされているマッチャー仕様ではありません。
+
+現在のソースでは、ファイル名のパターンに含まれる記号のうち、`*` と `?` 以外はすべてその文字自体に一致します。たとえば、`*.ts` は `report.ts` に一致しますが、`reports` には一致しません。
 
 `src/**/*.ts` のようなローカルの位置引数パスを指定すると、`src` を監視ルートとして選択し、最後のベースネームセグメントに再帰的に一致させます。スキャン範囲を明確にするためにも、明示的なルートと `--pattern '*.ts'` を指定することを推奨します。
 
@@ -126,6 +128,8 @@ commands:
 ## プログラムからの監視 {#programmatic-watching}
 
 共通のウォッチャーは `@xec-sh/loader/watch` から利用できます。デフォルト設定は CLI とは異なり、デバウンスは `200` ms、対象はスクリプト拡張子のみ、除外対象は `node_modules`、`.git`、`dist`、`coverage`、および `.turbo` となっています。すべてのファイルタイプを監視するには `extensions: []` を設定してください。`ignore` にはリテラルのパス断片を指定します。
+
+現在のソースでは、ネイティブ監視とポーリングのどちらでも、指定した監視ルートごとに、そのルートからの相対パスと各断片を照合します。たとえば、`dist/src` を監視ルートに明示的に指定すると、デフォルトのフィルターでは `dist/src/index.ts` が監視対象に含まれ、`dist/src/dist/generated.ts` は引き続き除外されます。
 
 ```typescript
 import { FileWatcher } from '@xec-sh/loader/watch';

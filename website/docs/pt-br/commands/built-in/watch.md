@@ -4,7 +4,7 @@ description: "Monitore diretórios específicos e execute comandos, tarefas ou s
 slug: "/pt-br/docs/commands/built-in/watch"
 locale: "pt-br"
 canonicalId: "commands/built-in/watch"
-canonicalSha256: "ba7eb2ac0654fde5"
+canonicalSha256: "6b3ef19a55d62c93"
 ---
 
 # watch {#watch}
@@ -59,6 +59,8 @@ xec watch local --interactive
 ## Sintaxe de padrões {#pattern-syntax}
 
 `--pattern` corresponde a um **nome base** (basename), não a um caminho relativo completo. Use padrões simples com `*` e `?`, por exemplo `*.ts` ou `config?.json`. Repita a opção para vários tipos de arquivo. Expansão de chaves e globs de caminho recursivos não são um contrato de correspondência suportado.
+
+No código-fonte atual, todos os sinais de pontuação em um padrão de nome de arquivo são interpretados literalmente, exceto `*` e `?`. Por exemplo, o padrão `*.ts` corresponde a `report.ts` e ignora `reports`.
 
 Um caminho posicional local como `src/**/*.ts` seleciona a raiz de monitoramento `src` e corresponde recursivamente ao segmento final do seu nome base. Prefira uma raiz explícita e `--pattern '*.ts'`; isso também deixa claro o escopo verificado.
 
@@ -126,6 +128,8 @@ commands:
 ## Monitoramento programático {#programmatic-watching}
 
 O observador compartilhado está disponível em `@xec-sh/loader/watch`. Seus padrões diferem dos da CLI: debounce de `200` ms, apenas extensões de script e exclusões para `node_modules`, `.git`, `dist`, `coverage` e `.turbo`. Defina `extensions: []` para observar todos os tipos de arquivo. `ignore` contém fragmentos literais de caminho.
+
+No código-fonte atual, tanto os observadores nativos quanto os que usam polling procuram esses fragmentos nos caminhos relativos a cada raiz selecionada. Por exemplo, se você definir explicitamente `dist/src` como raiz de monitoramento, os filtros padrão incluirão `dist/src/index.ts` e continuarão a excluir `dist/src/dist/generated.ts`.
 
 ```typescript
 import { FileWatcher } from '@xec-sh/loader/watch';

@@ -6,7 +6,7 @@ description: "不安定な操作向けのバックオフ付きリトライポリ
 slug: "/ja/docs/ops/retry"
 locale: "ja"
 canonicalId: "ops/retry"
-canonicalSha256: "b87ad24c048b43c5"
+canonicalSha256: "a4be23336a687c5e"
 ---
 
 # リトライポリシー {#retry-policies}
@@ -53,6 +53,8 @@ const result = await policy.execute(() => $`node --version`);
 | `exponential` | 遅延時間が倍増（デフォルト） | 200, 400, 800, 1600 |
 
 ## 設定 {#configuration}
+
+現在のソースでは、`retry` は操作を呼び出す前にポリシーを検証します。`maxAttempts` には正の安全な整数を、待ち時間と倍率には 0 以上の有限の数値を指定してください。`jitter` は 0 以上 1 以下に設定します。ジッターを加えた最終的な待ち時間は `maxDelay` を超えません。`maxDelay` の上限は 2,147,483,647 ミリ秒です。安全に繰り返せる操作だけをリトライしてください。タイムアウトしたという事実だけでは、リモートでの操作が実際に反映されたかどうかは判断できません。
 
 ```typescript
 import { BackoffStrategy } from '@xec-sh/ops';

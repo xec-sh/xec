@@ -6,7 +6,7 @@ description: "Políticas de reintento con retroceso exponencial para operaciones
 slug: "/es/docs/ops/retry"
 locale: "es"
 canonicalId: "ops/retry"
-canonicalSha256: "b87ad24c048b43c5"
+canonicalSha256: "a4be23336a687c5e"
 ---
 
 # Políticas de reintento {#retry-policies}
@@ -53,6 +53,8 @@ const result = await policy.execute(() => $`node --version`);
 | `exponential` | El retardo se duplica (predeterminado) | 200, 400, 800, 1600 |
 
 ## Configuración {#configuration}
+
+En el código fuente actual, `retry` valida la política antes de invocar la operación. Utilice un entero positivo dentro del rango seguro de JavaScript para `maxAttempts` y números finitos mayores o iguales a cero para los retardos y el multiplicador. Elija un valor de `jitter` entre 0 y 1, ambos incluidos. El retardo final, incluida la variación aleatoria, no supera `maxDelay`, cuyo valor máximo es de 2 147 483 647 ms. Reintente solo las operaciones que pueda repetir de forma segura. El vencimiento del tiempo de espera por sí solo no permite saber si una acción remota surtió efecto.
 
 ```typescript
 import { BackoffStrategy } from '@xec-sh/ops';

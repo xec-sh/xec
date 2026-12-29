@@ -6,7 +6,7 @@ description: "Kararsız işlemler için geri çekilme (backoff) destekli yeniden
 slug: "/tr/docs/ops/retry"
 locale: "tr"
 canonicalId: "ops/retry"
-canonicalSha256: "b87ad24c048b43c5"
+canonicalSha256: "a4be23336a687c5e"
 ---
 
 # Yeniden Deneme Politikaları {#retry-policies}
@@ -53,6 +53,8 @@ const result = await policy.execute(() => $`node --version`);
 | `exponential` | Gecikme ikiye katlanır (varsayılan) | 200, 400, 800, 1600 |
 
 ## Yapılandırma {#configuration}
+
+Güncel kaynak kodunda `retry`, işlemi çağırmadan önce politikayı doğrular. `maxAttempts` için JavaScript’in güvenli tam sayı aralığında pozitif bir tam sayı, gecikmeler ve çarpan için sonlu ve negatif olmayan sayılar kullanın. `jitter` değerini 0 ile 1 arasında seçin. Rastgele sapma dâhil son gecikme `maxDelay` değerini aşmaz. Bu değer en fazla 2.147.483.647 ms olabilir. Yalnızca güvenle tekrarlanabilen işlemleri yeniden deneyin. Uzak sistemdeki işlemin etkili olup olmadığını yalnızca zaman aşımına bakarak anlayamazsınız.
 
 ```typescript
 import { BackoffStrategy } from '@xec-sh/ops';

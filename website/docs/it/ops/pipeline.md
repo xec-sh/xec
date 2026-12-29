@@ -6,7 +6,7 @@ description: "Esecuzione sequenziale e parallela degli step con la classe Pipeli
 slug: "/it/docs/ops/pipeline"
 locale: "it"
 canonicalId: "ops/pipeline"
-canonicalSha256: "569e116bd97b4efe"
+canonicalSha256: "5a4ca4271de47010"
 ---
 
 # Motore di Pipeline {#pipeline-engine}
@@ -84,6 +84,8 @@ const result = await Pipeline.create('example')
 ```
 
 ### Ripetizione (`retry`) {#retry}
+Nel codice sorgente attuale, Xec convalida tutti gli step prima di avviare l'esecuzione. Per il numero di tentativi usa un intero positivo compreso nell'intervallo degli interi sicuri di JavaScript. Per il timeout dello step indica un numero intero positivo di millisecondi e per il ritardo tra i tentativi un valore maggiore o uguale a zero. Il parametro `run.timeout` del comando ha la precedenza sul timeout dello step e accetta durate nel formato di Core, come `'1.5s'`. Se lo imposti a zero, disattivi il limite di tempo del comando. Il timeout e il ritardo possono raggiungere al massimo 2.147.483.647 ms ciascuno.
+
 Ripeti solo gli step i cui effetti possono essere rieseguiti in sicurezza. Questa policy ripete uno step fallito; non riconcilia un effetto remoto precedente dall'esito incerto:
 
 ```typescript
@@ -176,7 +178,11 @@ Ogni step conserva una coda UTF-8 limitata dell'output per ciascuno stream; `out
 
 **Nel codice sorgente attuale**, uno step fallito propaga l'omissione (`skip`) attraverso i dipendenti dichiarati prima di esso. La coda conservata contiene solo caratteri completi e può risultare vuota quando il carattere finale supera il limite in byte. I due stream di output possono notificare gli observer in modo concorrente. Il completamento dello step attende entrambi gli stream e i relativi callback in sospeso, anche se uno stream si chiude prematuramente. Il primo errore di un observer fa fallire l'esecuzione.
 
+L'observer di fine step riceve un'istantanea. Modificarla non influisce sull'output registrato né sui controlli delle dipendenze. Se richiedi la cancellazione tramite il contesto o le opzioni di esecuzione mentre Xec attende che l'observer di `step-start` termini l'elaborazione, il tentativo in questione non viene avviato.
+
 I comandi in formato stringa utilizzano una shell. Un oggetto `Command` usa per impostazione predefinita l'esecuzione diretta, quindi utilizza `{ command: process.execPath, args: ['script.mjs', userInput] }` quando i valori devono restare dati. `execute` può fornire il motore Xec esistente dell'host.
+
+Quando l'host restituisce un risultato completo di Core, il codice sorgente attuale controlla `ok`, `signal` e `aborted` oltre al codice di uscita. Lo step conserva il segnale di terminazione anche se uno stream di output si chiude in anticipo. Se un comando segnala la cancellazione, la pipeline non ripete lo step né prosegue come se fosse riuscito. Il campo `signal` dell'oggetto `Command` è attivo prima dell'avvio, durante l'esecuzione e per tutta l'attesa tra i tentativi. Una richiesta di interruzione tramite questo segnale annulla lo step e consente comunque l'esecuzione degli step indipendenti.
 
 La cancellazione arresta l'ammissione di ulteriori step e attende gli esecutori attivi. Gli step di funzione devono cooperare con `ctx.signal`; una funzione JavaScript non può essere terminata forzatamente in sicurezza all'interno del proprio host. Per gli script scritti dall'utente utilizza l'API in processo separato riportata di seguito. La cancellazione remota invia un segnale al canale SSH; non può garantire che un job remoto che si è trasformato in demone o che ignora i segnali si sia arrestato. Verifica il suo stato prima di riprovare gli effetti. I tentativi di ripetizione richiedono step idempotenti. `cache` rimane un campo riservato e non effettua caching dell'esecuzione.
 

@@ -6,7 +6,7 @@ description: "Exécution séquentielle et parallèle d'étapes avec la classe Pi
 slug: "/fr/docs/ops/pipeline"
 locale: "fr"
 canonicalId: "ops/pipeline"
-canonicalSha256: "569e116bd97b4efe"
+canonicalSha256: "5a4ca4271de47010"
 ---
 
 # Moteur de pipeline {#pipeline-engine}
@@ -84,6 +84,8 @@ const result = await Pipeline.create('example')
 ```
 
 ### Reprise sur échec {#retry}
+Dans le code source actuel, Xec valide toutes les étapes avant de lancer l'exécution. Pour le nombre de tentatives, utilisez un entier strictement positif dans la plage des entiers sûrs de JavaScript. Exprimez le délai d'expiration de l'étape en millisecondes entières, avec une valeur strictement positive. Le délai entre deux tentatives peut être nul ou positif. Le paramètre `run.timeout` de la commande prime sur le délai d'expiration de l'étape et accepte les durées au format Core, par exemple `'1.5s'`. Une valeur de zéro désactive la limite de temps de la commande. Les deux délais sont plafonnés à 2 147 483 647 ms chacun.
+
 Ne réessayez que les étapes dont les effets peuvent être répétés sans danger. Cette politique répète une étape en échec ; elle ne réconcilie pas un effet distant antérieur incertain :
 
 ```typescript
@@ -176,7 +178,11 @@ Chaque étape conserve une fin de sortie UTF-8 bornée par flux ; `outputTruncat
 
 **Dans la source actuelle**, une étape en échec propage le statut ignoré aux étapes dépendantes déclarées avant elle. La queue conservée ne contient que des caractères complets et peut être vide lorsque le dernier caractère dépasse la limite d'octets. Les deux flux de sortie peuvent notifier les observateurs simultanément. La fin de l'étape attend les deux flux et leurs rappels en cours, même si l'un des flux se ferme prématurément. La première erreur d'observateur rejette l'exécution.
 
+L'observateur de fin d'étape reçoit un instantané. Le modifier n'a aucun effet sur la sortie enregistrée ni sur les vérifications de dépendances. Si une annulation est demandée via le contexte ou les options d'exécution pendant que Xec attend la fin du traitement de l'observateur `step-start`, la tentative en question ne démarre pas.
+
 Les commandes sous forme de chaîne utilisent un shell. Un objet `Command` utilise par défaut l'exécution directe ; utilisez donc `{ command: process.execPath, args: ['script.mjs', userInput] }` lorsque des valeurs doivent rester des données. `execute` peut fournir le moteur Xec existant de l'hôte.
+
+Lorsque l'hôte renvoie un résultat complet de Core, le code source actuel vérifie `ok`, `signal` et `aborted` en plus du code de sortie. L'étape conserve le signal de terminaison même si un flux de sortie se ferme prématurément. Si une commande signale une annulation, le pipeline ne relance pas l'étape et ne poursuit pas l'exécution comme si elle avait réussi. Le champ `signal` propre à l'objet `Command` s'applique avant le lancement, pendant l'exécution et tout au long des délais entre les tentatives. Une demande d'annulation via ce signal annule l'étape sans empêcher l'exécution des étapes indépendantes.
 
 L'annulation interrompt l'admission de nouvelles étapes et attend les exécuteurs actifs. Les étapes de fonction doivent coopérer avec `ctx.signal` ; une fonction JavaScript ne peut pas être interrompue de force en toute sécurité à l'intérieur de son hôte. Pour les scripts rédigés par l'utilisateur, utilisez l'API de processus séparé ci-dessous. L'annulation distante envoie un signal au canal SSH ; elle ne peut pas garantir qu'une tâche distante passée en démon ou ayant ignoré les signaux s'est arrêtée. Vérifiez son état avant de réessayer des effets. Les tentatives de reprise exigent des étapes idempotentes. `cache` reste un champ réservé et ne met pas l'exécution en cache.
 

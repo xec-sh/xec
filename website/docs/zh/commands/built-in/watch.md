@@ -4,7 +4,7 @@ description: "监听限定目录并在变更时运行命令、任务或脚本"
 slug: "/zh/docs/commands/built-in/watch"
 locale: "zh"
 canonicalId: "commands/built-in/watch"
-canonicalSha256: "ba7eb2ac0654fde5"
+canonicalSha256: "6b3ef19a55d62c93"
 ---
 
 # watch {#watch}
@@ -59,6 +59,8 @@ xec watch local --interactive
 ## 模式语法 {#pattern-syntax}
 
 `--pattern` 匹配的是**文件名（basename）**，而非完整相对路径。请使用简单的 `*` 和 `?` 模式，例如 `*.ts` 或 `config?.json`。需要匹配多种文件类型时请重复传入该选项。大括号展开和递归路径 glob 不属于受支持的匹配器契约。
+
+在当前源码中，文件名模式里除 `*` 和 `?` 以外的所有标点符号都按字面匹配。例如，`*.ts` 会匹配 `report.ts`，但会跳过 `reports`。
 
 诸如 `src/**/*.ts` 的本地位置参数会选择 `src` 作为监听根目录，并递归匹配其最后一段文件名模式。建议显式指定根目录并配合 `--pattern '*.ts'`，这样也能让扫描范围更加清晰。
 
@@ -126,6 +128,8 @@ commands:
 ## 编程式监听 {#programmatic-watching}
 
 共享监听器可从 `@xec-sh/loader/watch` 获取。其默认值与 CLI 不同：防抖为 `200` ms、仅限脚本扩展名，并排除了 `node_modules`、`.git`、`dist`、`coverage` 和 `.turbo`。将 `extensions: []` 设为数组空值可观察所有文件类型。`ignore` 包含字面量路径片段。
+
+在当前源码中，原生监听器和轮询监听器都会针对每个选定的根目录，用相对于该目录的路径匹配这些片段。例如，显式指定 `dist/src` 为监听根目录时，默认过滤规则会将 `dist/src/index.ts` 纳入监听范围，同时仍会排除 `dist/src/dist/generated.ts`。
 
 ```typescript
 import { FileWatcher } from '@xec-sh/loader/watch';

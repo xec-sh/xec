@@ -6,7 +6,7 @@ description: "Polityki ponawiania z opóźnieniem (backoff) dla niestabilnych op
 slug: "/pl/docs/ops/retry"
 locale: "pl"
 canonicalId: "ops/retry"
-canonicalSha256: "b87ad24c048b43c5"
+canonicalSha256: "a4be23336a687c5e"
 ---
 
 # Polityki ponawiania {#retry-policies}
@@ -53,6 +53,8 @@ const result = await policy.execute(() => $`node --version`);
 | `exponential` | Opóźnienie podwaja się (domyślne) | 200, 400, 800, 1600 |
 
 ## Konfiguracja {#configuration}
+
+W aktualnym kodzie źródłowym `retry` sprawdza zasady przed wywołaniem operacji. Dla `maxAttempts` wybierz dodatnią liczbę całkowitą z bezpiecznego zakresu JavaScript. Opóźnienia i mnożnik muszą być skończonymi liczbami nieujemnymi. Ustaw `jitter` w zakresie od 0 do 1. Końcowe opóźnienie wraz z losową zmianą nie przekroczy `maxDelay`, które może wynosić najwyżej 2 147 483 647 ms. Ponawiaj tylko operacje, które można bezpiecznie powtórzyć. Samo przekroczenie limitu czasu nie przesądza o tym, czy zdalna operacja odniosła skutek.
 
 ```typescript
 import { BackoffStrategy } from '@xec-sh/ops';

@@ -6,7 +6,7 @@ description: "Pipeline sınıfı ile sıralı ve paralel adım yürütme"
 slug: "/tr/docs/ops/pipeline"
 locale: "tr"
 canonicalId: "ops/pipeline"
-canonicalSha256: "569e116bd97b4efe"
+canonicalSha256: "5a4ca4271de47010"
 ---
 
 # Pipeline Motoru {#pipeline-engine}
@@ -84,6 +84,9 @@ const result = await Pipeline.create('example')
 ```
 
 ### Yeniden Deneme {#retry}
+
+Güncel kaynak kodu çalıştırmaya başlamadan önce tüm adımları doğrular. Deneme sayısı için JavaScript’in güvenli tam sayı aralığında pozitif bir tam sayı, adımın zaman aşımı için milisaniye cinsinden pozitif bir tam sayı ve yeniden deneme gecikmesi için negatif olmayan bir değer kullanın. Komutun `run.timeout` ayarı adımın zaman aşımından önceliklidir ve `'1.5s'` gibi Core sürelerini kabul eder. Komutta 0 değeri zaman aşımını devre dışı bırakır. Zaman aşımı ve gecikme ayrı ayrı en fazla 2.147.483.647 ms olabilir.
+
 Yalnızca etkilerinin tekrarlanması güvenli olan adımları yeniden deneyin. Bu politika başarısız olan bir adımı tekrarlar; belirsiz bir önceki uzak etkiyi uzlaştırmaz:
 
 ```typescript
@@ -176,7 +179,11 @@ Her adım, akış başına sınırlı bir UTF-8 çıktı kuyruğu (tail) tutar; 
 
 **Mevcut kaynakta**, başarısız olan bir adım, kendisinden önce bildirilmiş bağımlı adımlara atlama (skip) durumunu yayar. Tutulan kuyruk yalnızca tam karakterleri içerir ve son karakter bayt sınırını aştığında boş olabilir. İki çıktı akışı gözlemcileri eşzamanlı olarak bilgilendirebilir. Adım tamamlanması, bir akış erken kapansa bile her iki akışı ve bekleyen geri çağırmalarını bekler. İlk gözlemci hatası çalıştırmayı reddeder.
 
+Adım tamamlandığında gözlemciye anlık bir görüntü iletilir. Bu görüntüdeki değişiklikler kayıtlı çıktıyı veya bağımlılık denetimlerini etkilemez. `step-start` gözlemcisi beklenirken bağlam veya çalıştırma seçenekleri üzerinden iptal istenirse o deneme başlatılmaz.
+
 Dize komutları bir kabuk kullanır. Bir `Command` nesnesi varsayılan olarak doğrudan yürütme kullanır; bu nedenle değerlerin veri olarak kalması gerektiğinde `{ command: process.execPath, args: ['script.mjs', userInput] }` kullanın. `execute`, konak tarafının mevcut Xec motorunu sağlayabilir.
+
+Ana sistem tam bir Core sonucu döndürürse güncel kaynak kodu çıkış koduyla birlikte `ok`, `signal` ve `aborted` alanlarını denetler. Çıktı akışı erken kapansa bile sonlandırma sinyali adımda kayıtlı kalır. İptal bildiren bir komut yeniden denenmez ve başarılı bir adım sayılmaz. `Command` nesnesinin kendi `signal` alanı çalıştırma öncesinde, çalıştırma sırasında ve yeniden denemeler arasındaki bekleme sürelerinde geçerlidir. Bu sinyal üzerinden iptal etmek ilgili adımı durdurur. Bağımsız adımlar çalıştırılabilir.
 
 İptal işlemi, yeni adımların kabulünü durdurur ve etkin yürütücüleri bekler. Fonksiyon adımları `ctx.signal` ile iş birliği yapmalıdır; bir JavaScript fonksiyonu kendi konağı içinde güvenli bir şekilde zorla sonlandırılamaz. Kullanıcı tarafından yazılan betikler için aşağıdaki ayrı süreç API'sini kullanın. Uzak iptal SSH kanalına sinyal gönderir; arka plan sürecine (daemon) dönüşen veya sinyalleri yok sayan bir uzak işin durduğunu garanti edemez. Etkileri yeniden denemeden önce durumunu doğrulayın. Yeniden denemeler idempotent adımlar gerektirir. `cache` ayrılmış bir alan olarak kalır ve yürütmeyi önbelleğe almaz.
 

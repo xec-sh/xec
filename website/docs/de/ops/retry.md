@@ -6,7 +6,7 @@ description: "Wiederholungsrichtlinien mit Backoff für instabile Operationen"
 slug: "/de/docs/ops/retry"
 locale: "de"
 canonicalId: "ops/retry"
-canonicalSha256: "b87ad24c048b43c5"
+canonicalSha256: "a4be23336a687c5e"
 ---
 
 # Wiederholungsrichtlinien {#retry-policies}
@@ -53,6 +53,8 @@ const result = await policy.execute(() => $`node --version`);
 | `exponential` | Verzögerung verdoppelt sich (Standard) | 200, 400, 800, 1600 |
 
 ## Konfiguration {#configuration}
+
+Im aktuellen Quellcode prüft `retry` die Richtlinie vor dem Aufruf der Operation. Verwenden Sie für `maxAttempts` eine positive, in JavaScript sicher darstellbare ganze Zahl und für die Wartezeiten und den Multiplikator endliche, nichtnegative Zahlen. Wählen Sie `jitter` zwischen 0 und 1. Auch mit Zufallsschwankungen überschreitet die Wartezeit nie `maxDelay`. Dieser Wert darf höchstens 2.147.483.647 ms betragen. Wiederholen Sie nur Operationen, die sich gefahrlos wiederholen lassen. Aus einer Zeitüberschreitung allein geht nicht hervor, ob eine entfernte Aktion wirksam wurde.
 
 ```typescript
 import { BackoffStrategy } from '@xec-sh/ops';

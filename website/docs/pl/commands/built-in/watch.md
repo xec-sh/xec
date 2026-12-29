@@ -4,7 +4,7 @@ description: "Obserwuj wskazane katalogi i uruchamiaj polecenia, zadania lub skr
 slug: "/pl/docs/commands/built-in/watch"
 locale: "pl"
 canonicalId: "commands/built-in/watch"
-canonicalSha256: "ba7eb2ac0654fde5"
+canonicalSha256: "6b3ef19a55d62c93"
 ---
 
 # watch {#watch}
@@ -59,6 +59,8 @@ xec watch local --interactive
 ## Składnia wzorców {#pattern-syntax}
 
 `--pattern` dopasowuje **nazwę bazową pliku**, a nie pełną ścieżkę względną. Używaj prostych wzorców `*` oraz `?`, na przykład `*.ts` lub `config?.json`. Powtarzaj tę opcję dla wielu typów plików. Rozwijanie nawiasów klamrowych oraz rekurencyjne wzorce glob ścieżek nie są obsługiwanym kontraktem dopasowywania.
+
+W aktualnym kodzie źródłowym wszystkie znaki interpunkcyjne poza `*` i `?` są dopasowywane dosłownie. Na przykład wzorzec `*.ts` pasuje do nazwy `report.ts` i pomija `reports`.
 
 Lokalna ścieżka pozycyjna taka jak `src/**/*.ts` wybiera katalog główny obserwacji `src` i rekurencyjnie dopasowuje jego końcowy segment nazwy bazowej. Zalecamy podanie jawnego katalogu głównego oraz `--pattern '*.ts'`; dzięki temu skanowany zakres pozostaje przejrzysty.
 
@@ -126,6 +128,8 @@ commands:
 ## Programowa obserwacja zmian {#programmatic-watching}
 
 Wspólny obserwator jest dostępny w `@xec-sh/loader/watch`. Jego ustawienia domyślne różnią się od CLI: opóźnienie `200` ms, tylko rozszerzenia skryptów oraz wykluczenia dla `node_modules`, `.git`, `dist`, `coverage` i `.turbo`. Ustaw `extensions: []`, aby obserwować każdy typ pliku. `ignore` zawiera dosłowne fragmenty ścieżek.
+
+W aktualnym kodzie źródłowym zarówno obserwator natywny, jak i okresowe odpytywanie dopasowują te fragmenty do ścieżek względem każdego wybranego katalogu głównego. Jeśli wskażesz wprost `dist/src`, filtry domyślne uwzględnią `dist/src/index.ts` i nadal będą wykluczać `dist/src/dist/generated.ts`.
 
 ```typescript
 import { FileWatcher } from '@xec-sh/loader/watch';

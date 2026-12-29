@@ -4,7 +4,7 @@ description: "Kapsamlı dizinleri izleyin ve komutlar, görevler veya betikler �
 slug: "/tr/docs/commands/built-in/watch"
 locale: "tr"
 canonicalId: "commands/built-in/watch"
-canonicalSha256: "ba7eb2ac0654fde5"
+canonicalSha256: "6b3ef19a55d62c93"
 ---
 
 # watch {#watch}
@@ -59,6 +59,8 @@ xec watch local --interactive
 ## Desen Sözdizimi {#pattern-syntax}
 
 `--pattern`, tam bir göreli yolu değil, bir **temel adı** (basename) eşleştirir. Örneğin `*.ts` veya `config?.json` gibi basit `*` ve `?` desenlerini kullanın. Birden fazla dosya türü için seçeneği tekrarlayın. Küme parantezi genişletmesi ve özyinelemeli yol glob'ları desteklenen bir eşleştirici sözleşmesi değildir.
+
+Güncel kaynak kodunda dosya desenlerindeki `*` ve `?` dışındaki tüm noktalama işaretleri olduğu gibi eşleştirilir. Örneğin `*.ts` deseni `report.ts` ile eşleşir ve `reports` dosyasını atlar.
 
 `src/**/*.ts` gibi yerel bir konumsal yol, `src` izleme kökünü seçer ve son temel ad segmentini özyinelemeli olarak eşleştirir. Açık bir kök ve `--pattern '*.ts'` kullanmayı tercih edin; bu ayrıca taranan kapsamı da netleştirir.
 
@@ -126,6 +128,8 @@ commands:
 ## Programatik İzleme {#programmatic-watching}
 
 Paylaşılan izleyici `@xec-sh/loader/watch` üzerinden kullanılabilir. Varsayılanları CLI'dan farklıdır: `200` ms gecikmeli tetikleme, yalnızca betik uzantıları ve `node_modules`, `.git`, `dist`, `coverage` ile `.turbo` için hariç tutmalar. Her dosya türünü gözlemlemek için `extensions: []` ayarlayın. `ignore` düz metin yol parçaları içerir.
+
+Güncel kaynak kodunda hem yerel dosya sistemi bildirimleriyle hem de düzenli yoklamayla çalışan izleyiciler bu parçaları seçilen her kök dizine göre göreli yollarda arar. Örneğin `dist/src` dizinini açıkça seçerseniz varsayılan filtreler `dist/src/index.ts` dosyasını kapsar ve `dist/src/dist/generated.ts` dosyasını dışarıda tutmaya devam eder.
 
 ```typescript
 import { FileWatcher } from '@xec-sh/loader/watch';

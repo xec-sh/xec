@@ -4,7 +4,7 @@ description: "지정한 디렉터리를 감시하고 명령어, 태스크 또는
 slug: "/ko/docs/commands/built-in/watch"
 locale: "ko"
 canonicalId: "commands/built-in/watch"
-canonicalSha256: "ba7eb2ac0654fde5"
+canonicalSha256: "6b3ef19a55d62c93"
 ---
 
 # watch {#watch}
@@ -59,6 +59,8 @@ xec watch local --interactive
 ## 패턴 문법 {#pattern-syntax}
 
 `--pattern`은 전체 상대 경로가 아니라 **기본 이름(basename)**과 일치합니다. 예를 들어 `*.ts` 또는 `config?.json`과 같은 단순 `*` 및 `?` 패턴을 사용하십시오. 여러 파일 형식을 지정하려면 옵션을 반복하십시오. 중괄호 확장(brace expansion) 및 재귀 경로 글로브는 지원되는 매처 계약이 아닙니다.
+
+현재 소스에서는 파일 패턴에 포함된 문장 부호 중 `*`와 `?`를 제외한 모든 기호를 문자 그대로 비교합니다. 예를 들어 `*.ts`는 `report.ts`와 일치하지만 `reports`와는 일치하지 않습니다.
 
 `src/**/*.ts`와 같은 로컬 위치 인수는 `src` 감시 루트를 선택하고 마지막 기본 이름 세그먼트를 재귀적으로 일치시킵니다. 명시적인 루트와 `--pattern '*.ts'`를 사용하는 것이 좋으며, 이렇게 하면 스캔 범위도 명확해집니다.
 
@@ -126,6 +128,8 @@ commands:
 ## 프로그래밍 방식 감시 {#programmatic-watching}
 
 공유 감시기는 `@xec-sh/loader/watch`에서 사용할 수 있습니다. 기본값은 CLI와 다르며, `200`ms 디바운스, 스크립트 확장자 전용, 그리고 `node_modules`, `.git`, `dist`, `coverage`, `.turbo` 제외가 적용됩니다. 모든 파일 형식을 관찰하려면 `extensions: []`로 설정하십시오. `ignore`에는 리터럴 경로 조각이 포함됩니다.
+
+현재 소스에서는 네이티브 감시기와 폴링 감시기 모두 선택한 각 루트를 기준으로 한 상대 경로에서 이 조각들을 찾습니다. 예를 들어 감시 루트로 `dist/src`를 명시하면 기본 필터를 사용해도 `dist/src/index.ts`는 감시 대상에 포함되고 `dist/src/dist/generated.ts`는 여전히 제외됩니다.
 
 ```typescript
 import { FileWatcher } from '@xec-sh/loader/watch';

@@ -6,7 +6,7 @@ description: "Politiche di retry con backoff per operazioni instabili"
 slug: "/it/docs/ops/retry"
 locale: "it"
 canonicalId: "ops/retry"
-canonicalSha256: "b87ad24c048b43c5"
+canonicalSha256: "a4be23336a687c5e"
 ---
 
 # Politiche di retry {#retry-policies}
@@ -54,6 +54,8 @@ const result = await policy.execute(() => $`node --version`);
 | `exponential` | Il ritardo raddoppia (predefinito) | 200, 400, 800, 1600 |
 
 ## Configurazione {#configuration}
+
+Nel codice sorgente attuale, `retry` convalida la politica prima di invocare l'operazione. Per `maxAttempts` usa un intero positivo compreso nell'intervallo degli interi sicuri di JavaScript. Per i ritardi e il moltiplicatore usa numeri finiti maggiori o uguali a zero. Imposta `jitter` su un valore compreso tra 0 e 1 inclusi. Il ritardo finale, compreso il jitter, non supera `maxDelay`, il cui valore massimo è 2.147.483.647 ms. Riprova solo le operazioni che puoi ripetere in sicurezza. Il solo scadere del timeout non permette di stabilire se un'azione remota abbia avuto effetto.
 
 ```typescript
 import { BackoffStrategy } from '@xec-sh/ops';

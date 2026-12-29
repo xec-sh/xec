@@ -4,7 +4,7 @@ description: "Theo dõi các thư mục trong phạm vi chỉ định và chạy
 slug: "/vi/docs/commands/built-in/watch"
 locale: "vi"
 canonicalId: "commands/built-in/watch"
-canonicalSha256: "ba7eb2ac0654fde5"
+canonicalSha256: "6b3ef19a55d62c93"
 ---
 
 # watch {#watch}
@@ -59,6 +59,8 @@ xec watch local --interactive
 ## Cú pháp mẫu {#pattern-syntax}
 
 `--pattern` khớp với **tên tệp cơ sở (basename)**, không phải toàn bộ đường dẫn tương đối. Hãy sử dụng các mẫu `*` và `?` đơn giản, ví dụ `*.ts` hoặc `config?.json`. Lặp lại tùy chọn này để khớp nhiều loại tệp. Mở rộng dấu ngoặc nhọn (brace expansion) và glob đường dẫn đệ quy không thuộc quy ước khớp mẫu được hỗ trợ.
+
+Trong mã nguồn hiện tại, mọi dấu câu trong mẫu tên tệp ngoài `*` và `?` đều được so khớp theo nghĩa đen. Ví dụ, mẫu `*.ts` khớp với `report.ts` và bỏ qua `reports`.
 
 Một đường dẫn vị trí cục bộ như `src/**/*.ts` sẽ chọn `src` làm thư mục gốc theo dõi và khớp đệ quy đoạn tên tệp cơ sở cuối cùng. Nên ưu tiên chỉ định thư mục gốc tường minh kèm `--pattern '*.ts'`; cách này cũng làm rõ phạm vi được quét.
 
@@ -126,6 +128,8 @@ commands:
 ## Theo dõi bằng lập trình {#programmatic-watching}
 
 Trình theo dõi dùng chung được cung cấp từ `@xec-sh/loader/watch`. Các giá trị mặc định của nó khác với CLI: thời gian debounce là `200` ms, chỉ theo dõi phần mở rộng của script và loại trừ `node_modules`, `.git`, `dist`, `coverage` và `.turbo`. Đặt `extensions: []` để quan sát mọi loại tệp. `ignore` chứa các đoạn chuỗi đường dẫn nguyên văn.
+
+Trong mã nguồn hiện tại, cả trình theo dõi dùng thông báo của hệ thống và trình theo dõi dùng cơ chế thăm dò đều đối chiếu các đoạn này với đường dẫn tương đối tính từ từng thư mục gốc đã chọn. Nếu bạn chỉ định rõ `dist/src`, bộ lọc mặc định sẽ bao gồm `dist/src/index.ts` và vẫn loại trừ `dist/src/dist/generated.ts`.
 
 ```typescript
 import { FileWatcher } from '@xec-sh/loader/watch';

@@ -6,7 +6,7 @@ description: "Chính sách thử lại kèm thời gian chờ tăng dần cho c�
 slug: "/vi/docs/ops/retry"
 locale: "vi"
 canonicalId: "ops/retry"
-canonicalSha256: "b87ad24c048b43c5"
+canonicalSha256: "a4be23336a687c5e"
 ---
 
 # Chính sách thử lại {#retry-policies}
@@ -53,6 +53,8 @@ const result = await policy.execute(() => $`node --version`);
 | `exponential` | Thời gian chờ tăng gấp đôi (mặc định) | 200, 400, 800, 1600 |
 
 ## Cấu hình {#configuration}
+
+Trong mã nguồn hiện tại, `retry` kiểm tra chính sách trước khi gọi thao tác. Dùng số nguyên dương trong phạm vi số nguyên an toàn của JavaScript cho `maxAttempts` và các số hữu hạn không âm cho thời gian chờ và hệ số nhân. Chọn `jitter` trong khoảng từ 0 đến 1. Thời gian chờ cuối cùng, kể cả phần biến thiên ngẫu nhiên, không vượt quá `maxDelay`. Giá trị tối đa của tham số này là 2.147.483.647 ms. Chỉ thử lại các thao tác có thể lặp lại an toàn. Chỉ dựa vào việc hết thời gian chờ thì không thể biết thao tác từ xa đã có hiệu lực hay chưa.
 
 ```typescript
 import { BackoffStrategy } from '@xec-sh/ops';

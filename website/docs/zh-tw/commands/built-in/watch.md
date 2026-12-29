@@ -4,7 +4,7 @@ description: "監看指定範圍目錄並在偵測到變更時執行命令、任
 slug: "/zh-tw/docs/commands/built-in/watch"
 locale: "zh-tw"
 canonicalId: "commands/built-in/watch"
-canonicalSha256: "ba7eb2ac0654fde5"
+canonicalSha256: "6b3ef19a55d62c93"
 ---
 
 # watch {#watch}
@@ -59,6 +59,8 @@ xec watch local --interactive
 ## 模式語法 {#pattern-syntax}
 
 `--pattern` 比對的是**檔案名稱（basename）**，而非完整的相對路徑。請使用簡單的 `*` 與 `?` 模式，例如 `*.ts` 或 `config?.json`。若要指定多種檔案類型，請重複使用此選項。大括號展開（brace expansion）與遞迴路徑 glob 並非受支援的比對契約。
+
+在現行原始碼中，檔名模式裡除了 `*` 和 `?` 之外，所有標點符號都會按字面比對。例如，`*.ts` 會比對到 `report.ts`，但會略過 `reports`。
 
 像 `src/**/*.ts` 這樣的本機位置路徑會選取 `src` 作為監看根目錄，並遞迴比對其最後的 basename 區段。建議改用明確的根目錄搭配 `--pattern '*.ts'`，這也能讓掃描範圍更清楚。
 
@@ -126,6 +128,8 @@ commands:
 ## 程式化監看 {#programmatic-watching}
 
 共用監看器可從 `@xec-sh/loader/watch` 取得。其預設值與 CLI 不同：去抖動為 `200` 毫秒、僅限指令碼副檔名，且預設排除 `node_modules`、`.git`、`dist`、`coverage` 與 `.turbo`。設定 `extensions: []` 可觀察所有檔案類型。`ignore` 包含字面上的路徑片段。
+
+在現行原始碼中，原生監看器和輪詢監看器都會以各自選取的根目錄為基準，將相對路徑與這些片段比對。例如，明確指定 `dist/src` 為監看根目錄時，預設篩選規則會將 `dist/src/index.ts` 納入監看範圍，同時仍會排除 `dist/src/dist/generated.ts`。
 
 ```typescript
 import { FileWatcher } from '@xec-sh/loader/watch';

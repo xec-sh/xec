@@ -6,7 +6,7 @@ description: "Thực thi các bước tuần tự và song song với lớp Pipe
 slug: "/vi/docs/ops/pipeline"
 locale: "vi"
 canonicalId: "ops/pipeline"
-canonicalSha256: "569e116bd97b4efe"
+canonicalSha256: "5a4ca4271de47010"
 ---
 
 # Bộ thực thi Pipeline {#pipeline-engine}
@@ -84,6 +84,9 @@ const result = await Pipeline.create('example')
 ```
 
 ### Thử lại {#retry}
+
+Mã nguồn hiện tại kiểm tra tất cả các bước trước khi thực thi. Số lần thử phải là số nguyên dương trong phạm vi số nguyên an toàn của JavaScript. Thời hạn của bước phải là số nguyên dương tính bằng mili giây, còn thời gian chờ trước khi thử lại phải không âm. Trường `run.timeout` của lệnh được ưu tiên hơn thời hạn của bước và chấp nhận thời lượng theo định dạng Core, chẳng hạn như `'1.5s'`. Giá trị 0 tắt giới hạn thời gian của lệnh. Thời hạn và thời gian chờ đều không được vượt quá 2.147.483.647 ms.
+
 Chỉ thử lại những bước mà tác động của chúng an toàn khi lặp lại. Chính sách này lặp lại một bước thất bại; nó không đối chiếu một tác động từ xa trước đó vốn chưa rõ kết quả:
 
 ```typescript
@@ -176,7 +179,11 @@ Mỗi bước giữ lại một phần đuôi đầu ra UTF-8 có giới hạn k
 
 **Trong mã nguồn hiện tại**, một bước thất bại lan truyền trạng thái bỏ qua qua các bước phụ thuộc được khai báo trước nó. Phần đuôi được giữ lại chỉ chứa các ký tự hoàn chỉnh và có thể rỗng khi ký tự cuối cùng vượt quá giới hạn byte. Hai luồng đầu ra có thể thông báo cho trình quan sát đồng thời. Việc hoàn tất bước chờ cả hai luồng và các callback còn tồn đọng của chúng, ngay cả khi một luồng đóng sớm. Lỗi đầu tiên từ trình quan sát sẽ hủy bỏ (reject) lần chạy đó.
 
+Khi bước hoàn tất, trình quan sát nhận được bản chụp trạng thái. Chỉnh sửa bản chụp này không ảnh hưởng đến đầu ra đã ghi hay việc kiểm tra các phụ thuộc. Nếu có yêu cầu hủy qua ngữ cảnh hoặc tùy chọn chạy trong khi chờ trình quan sát `step-start`, lần thử đó sẽ không bắt đầu.
+
 Lệnh dạng chuỗi sử dụng shell. Một đối tượng `Command` mặc định thực thi trực tiếp, vì vậy hãy dùng `{ command: process.execPath, args: ['script.mjs', userInput] }` khi các giá trị phải giữ nguyên vai trò là dữ liệu. `execute` có thể cung cấp Xec engine hiện có của máy chủ.
+
+Khi hệ thống chủ trả về kết quả Core đầy đủ, mã nguồn hiện tại kiểm tra cả mã thoát lẫn các trường `ok`, `signal` và `aborted`. Bước vẫn lưu tín hiệu kết thúc ngay cả khi luồng đầu ra đóng sớm. Lệnh báo đã hủy sẽ không được thử lại và cũng không được tính là một bước thành công. Trường `signal` riêng của đối tượng `Command` có hiệu lực trước khi chạy, trong khi chạy và trong thời gian chờ giữa các lần thử. Việc hủy qua tín hiệu này sẽ dừng bước đó. Các bước độc lập vẫn có thể chạy.
 
 Việc hủy bỏ dừng tiếp nhận thêm bước mới và chờ các bộ thực thi đang hoạt động. Các bước hàm phải hợp tác với `ctx.signal`; một hàm JavaScript không thể bị chấm dứt cưỡng bức một cách an toàn bên trong tiến trình chủ của nó. Đối với script do người dùng viết, hãy sử dụng API tiến trình riêng biệt bên dưới. Việc hủy bỏ từ xa gửi tín hiệu tới kênh SSH; nó không thể đảm bảo một tác vụ từ xa đã chạy nền (daemonize) hoặc phớt lờ tín hiệu đã dừng lại. Hãy xác minh trạng thái của nó trước khi thử lại các tác động. Việc thử lại đòi hỏi các bước có tính lũy đẳng (idempotent). `cache` vẫn là trường dự phòng và không lưu đệm việc thực thi.
 

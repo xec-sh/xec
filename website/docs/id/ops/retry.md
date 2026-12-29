@@ -6,7 +6,7 @@ description: "Kebijakan percobaan ulang dengan backoff untuk operasi yang tidak 
 slug: "/id/docs/ops/retry"
 locale: "id"
 canonicalId: "ops/retry"
-canonicalSha256: "b87ad24c048b43c5"
+canonicalSha256: "a4be23336a687c5e"
 ---
 
 # Kebijakan Percobaan Ulang {#retry-policies}
@@ -53,6 +53,8 @@ const result = await policy.execute(() => $`node --version`);
 | `exponential` | Jeda berlipat ganda (default) | 200, 400, 800, 1600 |
 
 ## Konfigurasi {#configuration}
+
+Dalam kode sumber saat ini, `retry` memvalidasi kebijakan sebelum memanggil operasi. Gunakan bilangan bulat positif dalam rentang aman JavaScript untuk `maxAttempts` serta bilangan nonnegatif dan berhingga untuk jeda dan faktor pengali. Pilih nilai `jitter` antara 0 dan 1. Jeda akhir, termasuk variasi acak, tidak akan melebihi `maxDelay`. Nilai maksimum parameter ini adalah 2.147.483.647 ms. Ulangi hanya operasi yang aman untuk diulang. Terlampauinya batas waktu saja tidak menunjukkan apakah tindakan jarak jauh sudah berdampak.
 
 ```typescript
 import { BackoffStrategy } from '@xec-sh/ops';

@@ -6,7 +6,7 @@ description: "为不稳定操作提供带退避机制的重试策略"
 slug: "/zh/docs/ops/retry"
 locale: "zh"
 canonicalId: "ops/retry"
-canonicalSha256: "b87ad24c048b43c5"
+canonicalSha256: "a4be23336a687c5e"
 ---
 
 # 重试策略 {#retry-policies}
@@ -53,6 +53,8 @@ const result = await policy.execute(() => $`node --version`);
 | `exponential` | 延迟时间翻倍增长（默认） | 200, 400, 800, 1600 |
 
 ## 配置 {#configuration}
+
+在当前源码中，`retry` 会在调用操作前校验重试策略。`maxAttempts` 必须是正的安全整数，延迟和倍数必须是非负的有限数值。请将 `jitter` 设为 0 到 1 之间的值（含两端）。计入抖动后的最终延迟不会超过 `maxDelay`，而 `maxDelay` 最大可设为 2,147,483,647 毫秒。只重试可以安全重复执行的操作。仅凭超时无法判断远程操作是否已生效。
 
 ```typescript
 import { BackoffStrategy } from '@xec-sh/ops';

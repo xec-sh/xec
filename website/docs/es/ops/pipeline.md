@@ -6,7 +6,7 @@ description: "Ejecución de pasos secuencial y paralela con la clase Pipeline"
 slug: "/es/docs/ops/pipeline"
 locale: "es"
 canonicalId: "ops/pipeline"
-canonicalSha256: "569e116bd97b4efe"
+canonicalSha256: "5a4ca4271de47010"
 ---
 
 # Motor de pipelines {#pipeline-engine}
@@ -84,6 +84,8 @@ const result = await Pipeline.create('example')
 ```
 
 ### Reintentos {#retry}
+En el código fuente actual, Xec valida todos los pasos antes de iniciar la ejecución. Indique un entero positivo dentro del rango seguro de JavaScript para el número de intentos, un entero positivo en milisegundos para el tiempo de espera del paso y un retardo mayor o igual a cero entre intentos. El valor de `run.timeout` del comando prevalece sobre el tiempo de espera del paso y admite duraciones de Core como `'1.5s'`. Si lo establece en cero, desactiva el límite de tiempo del comando. Tanto el tiempo de espera como el retardo tienen un máximo de 2 147 483 647 ms.
+
 Reintente únicamente pasos cuyos efectos sea seguro repetir. Esta política repite un paso fallido; no reconcilia un efecto remoto anterior incierto:
 
 ```typescript
@@ -176,7 +178,11 @@ Cada paso conserva una cola de salida UTF-8 acotada por flujo; `outputTruncated`
 
 **En el código fuente actual**, un paso fallido propaga omisiones a través de los dependientes declarados antes que él. La cola retenida contiene solo caracteres completos y puede quedar vacía cuando el carácter final supera el límite de bytes. Los dos flujos de salida pueden notificar a los observadores simultáneamente. La finalización del paso espera a ambos flujos y a sus devoluciones de llamada pendientes, incluso si un flujo se cierra prematuramente. El primer error de observador rechaza la ejecución.
 
+El observador de finalización recibe una instantánea. Modificarla no altera la salida registrada ni las comprobaciones de dependencias. Si se solicita la cancelación mediante el contexto o las opciones de ejecución mientras Xec espera a que termine el observador de `step-start`, ese intento no se inicia.
+
 Los comandos de cadena utilizan una shell. Un objeto `Command` usa de forma predeterminada la ejecución directa, por lo que debe usar `{ command: process.execPath, args: ['script.mjs', userInput] }` cuando los valores deban permanecer como datos. `execute` puede proporcionar el motor Xec existente del host.
+
+Cuando el host devuelve un resultado completo de Core, el código fuente actual comprueba `ok`, `signal` y `aborted` además del código de salida. El paso conserva la señal de terminación incluso si un flujo de salida se cierra antes de tiempo. Si un comando informa de una cancelación, el pipeline no reintenta el paso ni continúa como si hubiera tenido éxito. El campo `signal` del propio objeto `Command` se aplica antes de iniciar el comando, durante su ejecución y durante toda la espera entre intentos. Solicitar la cancelación mediante esa señal cancela el paso y permite que se sigan ejecutando los pasos independientes.
 
 La cancelación detiene la admisión de nuevos pasos y espera a los ejecutores activos. Los pasos de función deben cooperar con `ctx.signal`; una función JavaScript no puede terminarse de forma forzada y segura dentro de su host. Para scripts escritos por el usuario, utilice la API de proceso separado descrita más abajo. La cancelación remota envía una señal al canal SSH; no puede garantizar que un trabajo remoto que se haya convertido en demonio o ignore señales se haya detenido. Verifique su estado antes de reintentar efectos. Los reintentos requieren pasos idempotentes. `cache` sigue siendo un campo reservado y no almacena en caché la ejecución.
 
