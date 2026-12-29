@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { join, dirname } from 'node:path';
-import { it, expect, describe, afterEach } from 'vitest';
+import { it, expect, describe, afterEach, onTestFinished } from 'vitest';
 import { rm, mkdir, chmod, mkdtemp, readdir, readFile, copyFile, writeFile } from 'node:fs/promises';
 
 import { windowsPackageManager } from '../../src/release/package-manager.js';
@@ -869,24 +869,24 @@ describe('release inventory, refs and sealed artifacts', () => {
   });
 });
 
-it('recovers partial publication and lost replies without replay, retagging or overwriting conflicts', async () => {
-  const { root, release, run } = await prepared();
+// Each scenario owns its repository, packed archives, npm cache, journal and loopback server.
+async function publicationRegistry() {
+  const { root, release, run: execute } = await prepared();
   const versions = new Map<string, { name: string; version: string; dist: { integrity: string } }>();
   const downloads = new Map<string, Buffer>();
   const tags = new Map<string, string>(), channelOverrides = new Map<string, string>();
-  let puts = 0, loseResponse = true, rejectedName = '@fixture/b', unavailable = false;
-  let laggingIndex = false, staleReads = 0;
+  const state = { puts: 0, loseResponse: false, rejectedName: '', unavailable: false, laggingIndex: false, staleReads: 0 };
   const server = createServer((request, response) => {
     const name = decodeURIComponent(request.url!.split('?')[0]!).replace(/^\//, '');
     response.setHeader('content-type', 'application/json');
     if (request.method === 'GET') {
-      if (unavailable) { response.statusCode = 503; response.end('{"error":"unavailable"}'); return; }
+      if (state.unavailable) { response.statusCode = 503; response.end('{"error":"unavailable"}'); return; }
       const bytes = downloads.get(name);
       if (bytes) { response.setHeader('content-type', 'application/octet-stream'); response.end(bytes); return; }
       const value = versions.get(name);
       if (!value) { response.statusCode = 404; response.end(JSON.stringify({ error: 'not found' })); }
-      else if (laggingIndex && request.headers.accept?.includes('application/vnd.npm.install-v1+json')) {
-        staleReads++;
+      else if (state.laggingIndex && request.headers.accept?.includes('application/vnd.npm.install-v1+json')) {
+        state.staleReads++;
         response.setHeader('vary', 'Accept');
         response.end(JSON.stringify({ name, versions: { '0.9.0': { ...value, version: '0.9.0' } }, 'dist-tags': { latest: '0.9.0' } }));
       }
@@ -895,7 +895,7 @@ it('recovers partial publication and lost replies without replay, retagging or o
         response.end(JSON.stringify({ name, versions: { [value.version]: value, [channel]: { ...value, version: channel } }, 'dist-tags': { [tags.get(name)!]: channel } }));
       }
     } else if (request.method === 'PUT') {
-      if (name === rejectedName) { request.resume(); response.statusCode = 403; response.end('{"error":"fixture write denied"}'); return; }
+      if (name === state.rejectedName) { request.resume(); response.statusCode = 403; response.end('{"error":"fixture write denied"}'); return; }
       const chunks: Buffer[] = []; request.on('data', chunk => chunks.push(Buffer.from(chunk)));
       request.on('end', () => {
         const body = JSON.parse(Buffer.concat(chunks).toString());
@@ -905,61 +905,86 @@ it('recovers partial publication and lost replies without replay, retagging or o
         if (integrity !== record.dist.integrity) { response.statusCode = 400; response.end('{"error":"integrity"}'); return; }
         const pathname = new URL((record.dist as { tarball?: string }).tarball!).pathname;
         downloads.set(decodeURIComponent(pathname).slice(1), Buffer.from(archive.data, 'base64'));
-        puts++; versions.set(name, record); tags.set(name, Object.keys(body['dist-tags'])[0]!);
-        if (loseResponse) { loseResponse = false; response.statusCode = 503; response.end('{"error":"reply lost after write"}'); }
+        state.puts++; versions.set(name, record); tags.set(name, Object.keys(body['dist-tags'])[0]!);
+        if (state.loseResponse) { state.loseResponse = false; response.statusCode = 503; response.end('{"error":"reply lost after write"}'); }
         else response.end('{"ok":true}');
       });
     } else { response.statusCode = 405; response.end('{}'); }
   });
   server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  onTestFinished(() => new Promise<void>(resolve => {
+    server.close(() => resolve());
+    server.closeAllConnections();
+  }));
   const address = server.address() as { port: number };
   const registry = `http://127.0.0.1:${address.port}/`;
   const userconfig = join(root, '.release-artifacts', 'test-user.npmrc'), globalconfig = userconfig + '.global';
   await writeFile(userconfig, `//127.0.0.1:${address.port}/:_authToken=isolated-fixture-token\n`); await writeFile(globalconfig, '');
-  const env = { NPM_CONFIG_USERCONFIG: userconfig, NPM_CONFIG_GLOBALCONFIG: globalconfig, npm_config_fetch_retries: '0', npm_config_cache: join(root, '.release-artifacts/cache') };
-  try {
-    versions.set('@fixture/b', { name: '@fixture/b', version: release.version, dist: { integrity: artifactIntegrity(Buffer.from('conflict before the first write')) } });
-    tags.set('@fixture/b', 'rc');
-    await expect(publishPreparedRelease(root, release.version, { run, registry, env })).rejects.toThrow('differs');
-    expect(puts).toBe(0); versions.clear(); tags.clear();
-    await expect(publishPreparedRelease(root, release.version, { run, registry, env })).rejects.toThrow('Publication interrupted');
-    expect(puts).toBe(1); await assertReleaseHead(root, release.version);
-    rejectedName = '';
-    await publishPreparedRelease(root, release.version, { run, registry, env });
-    expect(puts).toBe(2); expect([...tags.values()]).toEqual(['rc', 'rc']);
-    const journal = await readFile(join(dirname(release.artifacts[0]!.file), 'publication.jsonl'), 'utf8');
-    expect(journal).toContain('dispatching'); expect(journal).toContain('registry-confirmed');
-    await publishPreparedRelease(root, release.version, { run, registry, env }); expect(puts).toBe(2);
-    laggingIndex = true;
-    const pending = await publishPreparedRelease(root, release.version, { run, registry, env, confirmationTimeoutMs: 0 }).catch((error: unknown) => error);
-    expect(pending).toBeInstanceOf(Error);
-    const message = (pending as Error).message;
-    expect(message).toContain('npm version index');
-    expect(message).not.toContain('npm stage');
-    expect(message).toContain(join(dirname(release.artifacts[0]!.file), 'publication.jsonl'));
-    expect(message).toContain('Resume this prepared release');
-    const inspection = message.split('\n').find(line => line.startsWith('npm view '));
-    expect(inspection).toBeDefined();
-    // This fixture uses only simple argv tokens. Execute the suggested read with
-    // the real npm CLI and loopback registry, and prove it performs no PUT.
-    const observed = JSON.parse(await run(root, 'npm', inspection!.split(' ').slice(1), { env }));
-    expect(observed.version).toBe(release.version);
-    expect(JSON.stringify(observed)).toContain(release.artifacts[0]!.integrity);
-    expect(staleReads).toBeGreaterThan(0); expect(puts).toBe(2);
-    laggingIndex = false;
-    channelOverrides.set('@fixture/a', '1.0.0-rc.2');
-    const progress: string[] = [];
-    await publishPreparedRelease(root, release.version, { run, registry, env, progress: message => progress.push(message) });
-    expect(progress.join(' ')).toContain('preserving newer'); expect(puts).toBe(2);
-    unavailable = true;
-    await expect(publishPreparedRelease(root, release.version, { run, registry, env })).rejects.toThrow('Cannot verify registry state');
-    expect(puts).toBe(2); unavailable = false;
-    versions.get('@fixture/a')!.dist.integrity = artifactIntegrity(Buffer.from('different bytes'));
-    await expect(registryArtifactMatches(root, release.artifacts[0]!, { run, registry, env })).rejects.toThrow('differs');
-    await expect(publishPreparedRelease(root, release.version, { run, registry, env })).rejects.toThrow('differs');
-    expect(puts).toBe(2);
-  } finally { server.closeAllConnections(); await new Promise<void>(resolve => server.close(() => resolve())); }
-}, 60000);
+  const env = {
+    NPM_CONFIG_USERCONFIG: userconfig, NPM_CONFIG_GLOBALCONFIG: globalconfig, NPM_CONFIG_REGISTRY: registry,
+    npm_config_fetch_retries: '0', npm_config_cache: join(root, '.release-artifacts/cache'),
+  };
+  const run: ReleaseCommand = async (cwd, executable, args, options) => {
+    if (executable === 'npm' && args[0] === 'publish') {
+      expect(args[args.indexOf('--registry') + 1]).toBe(registry);
+      expect(args).toContain('--@fixture:registry=' + registry);
+    }
+    return execute(cwd, executable, args, options);
+  };
+  return { root, release, run, registry, env, state, versions, tags, channelOverrides };
+}
+
+it('recovers partial publication and lost replies without replay or overwriting conflicts', async () => {
+  const { root, release, run, registry, env, state, versions, tags } = await publicationRegistry();
+  state.loseResponse = true;
+  state.rejectedName = '@fixture/b';
+  versions.set('@fixture/b', { name: '@fixture/b', version: release.version, dist: { integrity: artifactIntegrity(Buffer.from('conflict before the first write')) } });
+  tags.set('@fixture/b', 'rc');
+  await expect(publishPreparedRelease(root, release.version, { run, registry, env })).rejects.toThrow('differs');
+  expect(state.puts).toBe(0); versions.clear(); tags.clear();
+  await expect(publishPreparedRelease(root, release.version, { run, registry, env })).rejects.toThrow('Publication interrupted');
+  expect(state.puts).toBe(1); await assertReleaseHead(root, release.version);
+  state.rejectedName = '';
+  await publishPreparedRelease(root, release.version, { run, registry, env });
+  expect(state.puts).toBe(2); expect([...tags.values()]).toEqual(['rc', 'rc']);
+  const journal = await readFile(join(dirname(release.artifacts[0]!.file), 'publication.jsonl'), 'utf8');
+  expect(journal).toContain('dispatching'); expect(journal).toContain('registry-confirmed');
+  await publishPreparedRelease(root, release.version, { run, registry, env }); expect(state.puts).toBe(2);
+}, 60_000);
+
+it('rechecks a published release without replay or retagging when the index lags or changes', async () => {
+  const { root, release, run, registry, env, state, versions, channelOverrides } = await publicationRegistry();
+  await publishPreparedRelease(root, release.version, { run, registry, env });
+  expect(state.puts).toBe(2);
+  state.laggingIndex = true;
+  const pending = await publishPreparedRelease(root, release.version, { run, registry, env, confirmationTimeoutMs: 0 }).catch((error: unknown) => error);
+  expect(pending).toBeInstanceOf(Error);
+  const message = (pending as Error).message;
+  expect(message).toContain('npm version index');
+  expect(message).not.toContain('npm stage');
+  expect(message).toContain(join(dirname(release.artifacts[0]!.file), 'publication.jsonl'));
+  expect(message).toContain('Resume this prepared release');
+  const inspection = message.split('\n').find(line => line.startsWith('npm view '));
+  expect(inspection).toBeDefined();
+  // This fixture uses only simple argv tokens. Execute the suggested read with
+  // the real npm CLI and loopback registry, and prove it performs no PUT.
+  const observed = JSON.parse(await run(root, 'npm', inspection!.split(' ').slice(1), { env }));
+  expect(observed.version).toBe(release.version);
+  expect(JSON.stringify(observed)).toContain(release.artifacts[0]!.integrity);
+  expect(state.staleReads).toBeGreaterThan(0); expect(state.puts).toBe(2);
+  state.laggingIndex = false;
+  channelOverrides.set('@fixture/a', '1.0.0-rc.2');
+  const progress: string[] = [];
+  await publishPreparedRelease(root, release.version, { run, registry, env, progress: message => progress.push(message) });
+  expect(progress.join(' ')).toContain('preserving newer'); expect(state.puts).toBe(2);
+  state.unavailable = true;
+  await expect(publishPreparedRelease(root, release.version, { run, registry, env })).rejects.toThrow('Cannot verify registry state');
+  expect(state.puts).toBe(2); state.unavailable = false;
+  versions.get('@fixture/a')!.dist.integrity = artifactIntegrity(Buffer.from('different bytes'));
+  await expect(registryArtifactMatches(root, release.artifacts[0]!, { run, registry, env })).rejects.toThrow('differs');
+  await expect(publishPreparedRelease(root, release.version, { run, registry, env })).rejects.toThrow('differs');
+  expect(state.puts).toBe(2);
+}, 60_000);
 
 it.each(['dispatching', 'unconfirmed'])('reconciles an interrupted %s upload without a second PUT', async state => {
   const { root, release, run: real } = await prepared();
