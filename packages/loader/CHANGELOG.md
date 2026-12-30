@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## [0.13.11] - 2026-12-30
+
 - Include adjacent source maps and the sources they reference in the npm package.
 - Interrupt a pending read on iterator `return()` or `throw()`. Limit the queue to one line per pipe and support an optional `maxLineBytes` for both streaming APIs.
 - Honor abort and timeout in both streaming APIs. Drain final lines before completion and join the direct runtime on cancellation, synchronous callback errors and early iterator exit.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [0.13.11] - 2026-12-30
+
 - Include adjacent source maps and the sources they reference in the npm package.
 - Validate command durations before starting the pipeline. Preserve cancellation and termination details when the executor closes an output stream early.
 - Check executor failure, termination and cancellation alongside the exit code. A cancelled command cannot retry or continue as a success.

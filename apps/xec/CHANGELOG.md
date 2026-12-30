@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [0.13.11] - 2026-12-30
+
 - Include TypeScript sources for the CLI maps. The Xec workspace release checks the maps and source paths in every package before acceptance.
 - Treat punctuation literally in watch file patterns. Only `*` and `?` match arbitrary characters.
 
